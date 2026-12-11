@@ -1040,7 +1040,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T22:05';
+window.MALAFFI_BUILD = '2026-12-11T22:30';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1172,6 +1172,28 @@ async function shareBlob(blob, name, title) {
   toast('المشاركة مش متاحة هنا، الملف اتنزل في التنزيلات');
   return false;
 }
+/* Send the finished file to WhatsApp through the phone's own share sheet. The
+   sheet is the only road that can attach a file to WhatsApp, and nothing leaves
+   the phone until he picks WhatsApp there and presses send himself. */
+async function shareToWhatsApp(blob, name, title) {
+  const fileName = downloadName(name);
+  const file = new File([blob], fileName, { type: blob.type || 'application/pdf' });
+  let can = false;
+  try { can = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); }
+  catch (e) { can = false; }
+  if (can) {
+    try {
+      await navigator.share({ files: [file], title: fileName, text: fileName });
+      return true;
+    } catch (e) {
+      /* he closed the sheet: nothing was sent, and that is his choice */
+      if (e && e.name === 'AbortError') return false;
+    }
+  }
+  downloadBlob(blob, name);
+  toast('المشاركة مش متاحة هنا — الملف اتنزل في التنزيلات، افتح واتساب وابعته', 5400);
+  return false;
+}
 function resultCard(host, { title, sub, blob, name, kind }) {
   const url = URL.createObjectURL(blob);
   host.innerHTML =
@@ -1181,12 +1203,14 @@ function resultCard(host, { title, sub, blob, name, kind }) {
     (downloadName(name) !== name ? '<div class="r-s">هيتنزل باسم <span dir="ltr" style="font-weight:600">' + esc(downloadName(name)) + '</span></div>' : '') +
     '<div class="r-b">' +
     '<button class="btn btn-primary btn-sm" type="button" data-act="dl">نزّل الملف</button>' +
+    (kind === 'pdf' ? '<button class="btn btn-soft btn-sm" type="button" data-act="wa">ابعتها على واتساب</button>' : '') +
     '<button class="btn btn-line btn-sm" type="button" data-act="share">شارك</button>' +
     (kind === 'pdf' || kind === 'img' ? '<button class="btn btn-line btn-sm" type="button" data-act="view">اتفرج</button>' : '') +
     '</div></div>';
   const btn = s => host.querySelector('[data-act="' + s + '"]');
   btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });
   btn('share').addEventListener('click', () => { void shareBlob(blob, name, title); });
+  if (btn('wa')) btn('wa').addEventListener('click', () => { void shareToWhatsApp(blob, name, title); });
   if (kind === 'pdf') {
     btn('view').addEventListener('click', () => {
       try { window.open(url, '_blank'); } catch (e) { toast('المتصفح منع الفتح، نزّل الملف وشوفه'); }

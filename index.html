@@ -190,7 +190,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .chip .o{position:absolute;inset-block-start:3px;inset-inline-start:5px;font-size:9.5px;font-weight:700;opacity:.85}
 /* result */
 .result{margin-top:12px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:14px;padding:13px;
-  scroll-margin-block-end:150px}
+  scroll-margin-block-start:78px;scroll-margin-block-end:150px}
 .result .r-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;color:var(--accent)}
 .result .r-h svg{width:17px;height:17px}
 .result .r-s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
@@ -434,7 +434,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   animation:barSlide 1.15s var(--m-ease) infinite}
 @keyframes barSlide{from{transform:translate3d(-110%,0,0)}to{transform:translate3d(320%,0,0)}}
 /* one quiet undo line at the bottom, above the tab bar */
-.undo{position:fixed;inset-inline:14px;inset-block-end:calc(78px + env(safe-area-inset-bottom));z-index:96;
+.undo{position:fixed;inset-inline:14px;inset-block-end:calc(var(--tab-h, 86px) + 8px);z-index:96;
   display:flex;align-items:center;gap:12px;justify-content:center;max-width:420px;margin:0 auto;
   background:var(--ink);color:var(--bg);border-radius:14px;padding:9px 10px 9px 16px;font-size:13px;font-weight:600;
   opacity:0;transform:translate3d(0,10px,0);pointer-events:none;
@@ -1207,7 +1207,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:10';
+window.MALAFFI_BUILD = '2026-12-11T20:31';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1578,6 +1578,29 @@ function doneWord(title) {
   if (/مسح/.test(t)) return 'تم المسح';
   return 'الملف جاهز';
 }
+/* the bars at the top and the bottom of the screen, measured, so a result card can be
+   placed in the space between them instead of under them */
+function tabBarHeight() {
+  const tb = document.querySelector('.tabbar');
+  return tb ? Math.round(tb.getBoundingClientRect().height) : 86;
+}
+function syncTabMetrics() {
+  try { document.documentElement.style.setProperty('--tab-h', tabBarHeight() + 'px'); } catch (e) { /* ignore */ }
+}
+function revealResult(host) {
+  const card = host && host.querySelector('.result');
+  if (!card) return;
+  requestAnimationFrame(() => {
+    const r = card.getBoundingClientRect();
+    const top = 78;
+    const bottom = window.innerHeight - (tabBarHeight() + 58);
+    if (bottom - top < 80) return;
+    let dy;
+    if (r.height <= bottom - top) dy = r.top - (top + (bottom - top - r.height) / 2);
+    else dy = r.top - top;
+    if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: 'smooth' });
+  });
+}
 function resultCard(host, { title, sub, blob, name, kind }) {
   /* the sound belongs to the badge landing: it fires when the badge settles into its
      row, which is about 320ms in, not on the tap that asked for the file */
@@ -1607,6 +1630,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 12S6 6.5 12 6.5 21.6 12 21.6 12 18 17.5 12 17.5 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3"/></svg>' +
       '</button>' : '') +
     '</div></div>';
+  revealResult(host);
   const btn = s => host.querySelector('[data-act="' + s + '"]');
   btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });
   if (btn('share')) btn('share').addEventListener('click', () => { void shareBlob(blob, name, title); });
@@ -2250,6 +2274,7 @@ function undoExpire() {
 }
 function undoOffer(msg, restore, after, voice) {
   const bar = $('#undoBar'), m = $('#undoMsg');
+  syncTabMetrics();
   if (!bar || !m || typeof restore !== 'function') return;
   if (UNDO && UNDO.timer) clearTimeout(UNDO.timer);
   UNDO = { restore, after, voice: voice || 'back', timer: setTimeout(undoExpire, 6500) };
@@ -2789,11 +2814,13 @@ async function buildProjectPdfInner(items, nameIn) {
   let ocrEmpty = 0;
   state.ocrSkipped = false;
   if (state.ocrText && geo.length) {
-    busy(true, 'بنقرا الكلام العربي…', 'بنجهز القارئ — أول مرة بياخد وقت أطول');
     try {
+      busy(true, 'بنجهز قارئ العربي…', 'بنزّل بياناته — أول مرة بس');
+      await ocrPrefetch((i, n, label) => busy(true, 'بنجهز قارئ العربي…', label + ' — ' + i + ' من ' + n));
+      busy(true, 'بنقرا الكلام العربي…', '');
       ocrEmpty = await withTimeout(addOcrLayers(doc, geo, p => {
         if (p && p.progress != null) busy(true, 'بنقرا الكلام العربي…', Math.round(p.progress * 100) + '%');
-      }), 75000, 'ocr');
+      }), Math.min(180000, Math.max(75000, geo.length * 12000)), 'ocr');
     } catch (e) {
       ocrEmpty = geo.length;
       state.ocrSkipped = true;
@@ -2826,7 +2853,13 @@ async function buildProjectPdfInner(items, nameIn) {
   const bytes = await doc.save();
   const blob = new Blob([bytes], { type: 'application/pdf' });
   if (state.ocrSkipped) {
-    toast('الشبكة ما ساعدتش نقرا الكلام العربي المرة دي — الملف طلع بالصور عادي، وجرّب تاني لما النت يبقى أحسن', 7000);
+    /* it did not run, so the switch must not keep reading "on" */
+    state.ocrText = false;
+    storeSet('malaffi.ocrText', '0');
+    const ob = document.getElementById('ocrTextBtn');
+    if (ob) { ob.classList.remove('is-on'); ob.setAttribute('aria-checked', 'false'); }
+    if (await netIsDown()) toast('مفيش نت، فقارئ النص العربي مشتغلش — الملف طلع بالصور عادي، والسويتش اتقفل', 7000);
+    else toast('قارئ النص العربي ما اشتغلش المرة دي — الملف طلع بالصور عادي، وجرّب تشغله تاني', 7000);
   } else if (state.ocrText && ocrEmpty > 0) {
     const one = ocrEmpty === 1;
     toast(one ? 'صفحة واحدة مفيهاش كلام مقروء — حطيناها صورة عادي' : ocrEmpty + ' صفحات مفيهمش كلام مقروء — حطيناهم صور عادي', 5600);
@@ -5153,27 +5186,46 @@ function ocrAssetText(id) {
   const el = document.getElementById(id);
   return el ? el.textContent.trim() : '';
 }
-/* the hosted build keeps the OCR data in files next to the page */
+/* the hosted build keeps the OCR data in files next to the page. It is a few megabytes,
+   so it is fetched once, kept in Cache Storage so the next run is instant, and given as
+   long as it needs: a slow download is not a failure */
+const OCR_CACHE_NAME = 'malaffi-ocr-v1';
+async function ocrCacheOpen() {
+  try { if (typeof caches === 'undefined') return null; return await caches.open(OCR_CACHE_NAME); }
+  catch (e) { return null; }
+}
 async function ocrAssetFetch(id) {
   if (OCR_ASSET_CACHE[id]) return OCR_ASSET_CACHE[id];
   const url = OCR_ASSET_URL[id];
   if (!url) throw new Error('asset ' + id + ' missing');
-  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  const work = (async () => {
-    const res = await fetch(url, ctrl ? { cache: 'force-cache', signal: ctrl.signal } : { cache: 'force-cache' });
-    if (!res.ok) throw new Error('asset ' + id + ' ' + res.status);
-    const text = (await res.text()).trim();
-    if (!text) throw new Error('asset ' + id + ' empty');
-    return text;
-  })();
-  try {
-    const text = await withTimeout(work, 20000, id);
-    OCR_ASSET_CACHE[id] = text;
-    return text;
-  } catch (e) {
-    if (ctrl) { try { ctrl.abort(); } catch (e2) { /* ignore */ } }
-    if (await netIsDown()) netNote(ocrNetAnchor(), NET_WORDS.ocr);
-    throw e;
+  const store = await ocrCacheOpen();
+  if (store) {
+    try {
+      const hit = await store.match(url);
+      if (hit) {
+        const t = (await hit.text()).trim();
+        if (t) { OCR_ASSET_CACHE[id] = t; return t; }
+      }
+    } catch (e) { /* fall through to the network */ }
+  }
+  const res = await fetch(url, { cache: 'force-cache' });
+  if (!res.ok) throw new Error('asset ' + id + ' ' + res.status);
+  const text = (await res.text()).trim();
+  if (!text) throw new Error('asset ' + id + ' empty');
+  if (store) {
+    try { await store.put(url, new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })); }
+    catch (e) { /* the copy in memory is enough for this run */ }
+  }
+  OCR_ASSET_CACHE[id] = text;
+  return text;
+}
+/* fetch everything the engine needs before the build starts, so the wait is a download
+   with a real number on it, not a spinner that looks stuck */
+const OCR_PARTS = [['ocrCoreGz', 'المحرك'], ['ocrWorkerGz', 'المشغل'], ['ocrEngGz', 'الإنجليزي'], ['ocrAraGz', 'العربي']];
+async function ocrPrefetch(onStep) {
+  for (let i = 0; i < OCR_PARTS.length; i++) {
+    if (onStep) onStep(i + 1, OCR_PARTS.length, OCR_PARTS[i][1]);
+    await ocrAsset(OCR_PARTS[i][0]);
   }
 }
 async function ocrAsset(id) {
@@ -5192,7 +5244,7 @@ async function ocrWorker(onProgress) {
   if (OCR.loading) return OCR.loading;
   OCR.loading = (async () => {
     if (typeof toast === 'function') toast('بنجهز قارئ الكلام العربي — أول مرة بس', 4000);
-    await withTimeout(ensureLib('tesseract'), 20000, 'tesseract');
+    await withTimeout(ensureLib('tesseract'), 60000, 'tesseract');
     if (typeof Tesseract === 'undefined') throw new Error('nocore');
     const coreJs = await ocrAssetDecoded('ocrCoreGz', true);
     const workerJs = await ocrAssetDecoded('ocrWorkerGz', true);
@@ -5306,6 +5358,22 @@ async function addOcrLayers(doc, geo, onProgress) {
   const bytes = await arabicFontBytes();
   try { doc.registerFontkit(fk); } catch (e) { /* already registered */ }
   const font = await doc.embedFont(bytes, { subset: true });
+  /* the Arabic font's subset has no usable Latin glyphs: digits and English came out as
+     NUL characters in the text layer. Latin runs are written with Helvetica instead */
+  let latin = null;
+  try { latin = await doc.embedFont(PDFLib.StandardFonts.Helvetica); } catch (e) { latin = null; }
+  const isAr = ch => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(ch);
+  const splitScript = t => {
+    const runs = [];
+    let cur = '', ar = null;
+    for (const ch of t) {
+      const a = isAr(ch);
+      if (ar === null || a === ar) { cur += ch; ar = a; }
+      else { runs.push({ text: cur, arabic: ar }); cur = ch; ar = a; }
+    }
+    if (cur) runs.push({ text: cur, arabic: !!ar });
+    return runs;
+  };
   let empty = 0;
   for (let g = 0; g < geo.length; g++) {
     const it = geo[g];
@@ -5324,8 +5392,18 @@ async function addOcrLayers(doc, geo, onProgress) {
       const hgt = Math.max(1, (L.y1 - L.y0) * it.k);
       const size = Math.max(4, Math.min(60, hgt * 1.18));
       if (x > it.bx + it.w + 2 || x < it.bx - 2) return;      /* outside the visible part */
-      try { it.page.drawText(L.text, { x: x, y: yBottom, size: size, font: font, opacity: 0 }); }
-      catch (e) { /* one line that cannot be written must not stop the rest */ }
+      let cx = x;
+      splitScript(L.text).forEach(run => {
+        const useLatin = !run.arabic && latin;
+        const f = useLatin ? latin : font;
+        /* Helvetica can only carry WinAnsi, so anything else is dropped rather than NUL */
+        const t = useLatin ? run.text.replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '') : run.text;
+        if (!t) return;
+        try {
+          it.page.drawText(t, { x: cx, y: yBottom, size: size, font: f, opacity: 0 });
+          try { cx += f.widthOfTextAtSize(t, size); } catch (e2) { cx += t.length * size * 0.5; }
+        } catch (e) { /* one run that cannot be written must not stop the rest */ }
+      });
     });
   }
   return empty;
@@ -6446,6 +6524,9 @@ function buildLabel(v) {
 
 function init() {
   applyTheme();
+  syncTabMetrics();
+  window.addEventListener('resize', syncTabMetrics);
+  window.addEventListener('orientationchange', syncTabMetrics);
   /* one press sound for the whole app, on the same beat as the press */
   document.addEventListener('pointerdown', e => {
     const t = e.target;

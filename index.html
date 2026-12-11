@@ -943,7 +943,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <span>تحويل</span>
       </button>
       <button class="tab" id="tabSettings" type="button" aria-label="إعدادات">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.6a1.5 1.5 0 0 0 .3 1.66l.05.05a1.8 1.8 0 1 1-2.55 2.55l-.05-.05a1.5 1.5 0 0 0-1.66-.3 1.5 1.5 0 0 0-.9 1.37v.14a1.8 1.8 0 1 1-3.6 0v-.08a1.5 1.5 0 0 0-.98-1.37 1.5 1.5 0 0 0-1.66.3l-.05.05a1.8 1.8 0 1 1-2.55-2.55l.05-.05a1.5 1.5 0 0 0 .3-1.66 1.5 1.5 0 0 0-1.37-.9h-.14a1.8 1.8 0 1 1 0-3.6h.08a1.5 1.5 0 0 0 1.37-.98 1.5 1.5 0 0 0-.3-1.66l-.05-.05a1.8 1.8 0 1 1 2.55-2.55l.05.05a1.5 1.5 0 0 0 1.66.3h.07a1.5 1.5 0 0 0 .9-1.37v-.14a1.8 1.8 0 1 1 3.6 0v.08a1.5 1.5 0 0 0 .9 1.37 1.5 1.5 0 0 0 1.66-.3l.05-.05a1.8 1.8 0 1 1 2.55 2.55l-.05.05a1.5 1.5 0 0 0-.3 1.66v.07a1.5 1.5 0 0 0 1.37.9h.14a1.8 1.8 0 1 1 0 3.6h-.08a1.5 1.5 0 0 0-1.37.9z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M10.10 4.69 L10.71 1.73 L13.29 1.73 L13.90 4.69 L15.82 5.49 L18.35 3.83 L20.17 5.65 L18.51 8.18 L19.31 10.10 L22.27 10.71 L22.27 13.29 L19.31 13.90 L18.51 15.82 L20.17 18.35 L18.35 20.17 L15.82 18.51 L13.90 19.31 L13.29 22.27 L10.71 22.27 L10.10 19.31 L8.18 18.51 L5.65 20.17 L3.83 18.35 L5.49 15.82 L4.69 13.90 L1.73 13.29 L1.73 10.71 L4.69 10.10 L5.49 8.18 L3.83 5.65 L5.65 3.83 L8.18 5.49 Z M8.85 12.00 a3.15 3.15 0 1 0 6.30 0 a3.15 3.15 0 1 0 -6.30 0 Z"/></svg>
         <span>إعدادات</span>
       </button>
     </div>
@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:29';
+window.MALAFFI_BUILD = '2026-12-11T19:34';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1334,6 +1334,22 @@ function sndDone() {
   sndNote(659.25, 0.12, 'sine', 0.024);
   sndNote(987.77, 0.17, 'sine', 0.02, 0.06);
 }
+/* the appearance change gets its own voice, so it never sounds like the other switches:
+   a soft two-step glide, brighter going to light, deeper going to dark */
+function sndTheme(mode) {
+  if (!state.sound) return;
+  if (mode === 'dark') {
+    /* night: lower, a little longer, settling downwards */
+    sndTick(1700, 0.02, 0.030);
+    sndNote(349.23, 0.10, 'sine', 0.017);
+    sndNote(233.08, 0.16, 'sine', 0.014, 0.055);
+  } else {
+    /* day: brighter and open, rising */
+    sndTick(2800, 0.018, 0.030);
+    sndNote(587.33, 0.085, 'sine', 0.017);
+    sndNote(880, 0.125, 'sine', 0.015, 0.045);
+  }
+}
 function soundSet(on) {
   state.sound = !!on;
   storeSet('malaffi.sound', on ? '1' : '0');
@@ -1373,6 +1389,8 @@ function themeSet(pref) {
   if (!storeSet(THEME_KEY, themePref)) { /* private mode: applies for this session only */ }
   applyTheme();
   settingsSync();
+  /* its own sound, chosen by the appearance that is now showing */
+  sndTheme(themePref === 'auto' ? systemTheme() : themePref);
 }
 function settingsOpen() {
   const el = $('#settings');

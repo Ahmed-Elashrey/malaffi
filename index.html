@@ -546,6 +546,13 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
             <div class="trm-s">رقم صغير في وسط الهامش تحت كل صفحة. مقفول افتراضيًا.</div>
           </div>
         </div>
+        <div class="trimbar" style="margin-top:10px">
+          <button class="tsw" id="ocrTextBtn" type="button" role="switch" aria-checked="false" aria-label="نص عربي قابل للبحث"><span class="tsw-k"></span></button>
+          <div class="trm">
+            <div class="trm-t">نص عربي قابل للبحث</div>
+            <div class="trm-s">بيقرى الكلام اللي في الصور ويحطه في الـPDF كلام حقيقي تقدر تبحث عنه وتحدده. مقفول افتراضيًا، وبياخد وقت أطول.</div>
+          </div>
+        </div>
         <button class="btn btn-primary btn-block" id="makePdfBtn" type="button" style="margin-top:12px" disabled>
           اعمل PDF
         </button>
@@ -1063,7 +1070,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T23:20';
+window.MALAFFI_BUILD = '2026-12-11T23:50';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1799,6 +1806,7 @@ const state = {
   projFilter: 'orig',
   trimAll: true,          /* the project-wide switch for the automatic black-edge crop */
   pageNum: false,         /* print a small page number under every page */
+  ocrText: false,         /* put the words of every picture into the PDF as real text */
   merge: [],
   conv: [],
   shrink: [],
@@ -2237,6 +2245,7 @@ async function buildProjectPdf(items, nameIn) {
   const q = { high: { maxW: 0, q: 1 }, medium: { maxW: 2400, q: 0.85 }, light: { maxW: 1600, q: 0.68 } }[qOpt] || { maxW: 0, q: 1 };
   const doc = await PDFLib.PDFDocument.create();
   let skipped = 0;
+  const geo = [];              /* where each picture sits, for the searchable text layer */
   const filtered = !!(state.projFilter && state.projFilter !== 'orig');
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
@@ -2282,8 +2291,9 @@ async function buildProjectPdf(items, nameIn) {
     const scale = Math.min(boxW / vis.w, boxH / vis.h);
     const w = vis.w * scale, h = vis.h * scale;
     const bx = (pw - w) / 2, by = (ph - h) / 2;
+    const k = w / vis.w;                         /* page units per image pixel */
+    geo.push({ page: page, bx: bx, by: by, w: w, h: h, vis: vis, k: k, blob: it.blob, name: it.name || '' });
     if (crop) {
-      const k = w / vis.w;                       /* page units per image pixel */
       const W = img.width * k, H = img.height * k;
       const x0 = bx - vis.x * k;
       const y0 = by + h - H + vis.y * k;
@@ -2298,6 +2308,12 @@ async function buildProjectPdf(items, nameIn) {
     } else {
       page.drawImage(img, { x: bx, y: by, width: w, height: h });
     }
+  }
+  /* the searchable text goes on first, so the page numbers stay on top of it */
+  let ocrEmpty = 0;
+  if (state.ocrText && geo.length) {
+    try { ocrEmpty = await addOcrLayers(doc, geo); }
+    catch (e) { ocrEmpty = geo.length; }
   }
   /* page numbers go on last, so the total is the real number of pages even when
      a picture had to be skipped */
@@ -2324,6 +2340,10 @@ async function buildProjectPdf(items, nameIn) {
   doc.setProducer('ملفّي');
   const bytes = await doc.save();
   const blob = new Blob([bytes], { type: 'application/pdf' });
+  if (state.ocrText && ocrEmpty > 0) {
+    const one = ocrEmpty === 1;
+    toast(one ? 'صفحة واحدة مفيهاش كلام مقروء — حطيناها صورة عادي' : ocrEmpty + ' صفحات مفيهمش كلام مقروء — حطيناهم صور عادي', 5600);
+  }
   return { blob: blob, name: name, count: doc.getPageCount(), extra: skipped ? skipped + ' صورة اتجاهلت' : '' };
 }
 function makePdf() {
@@ -4710,6 +4730,77 @@ function blobToDataURL(blob) {
     fr.readAsDataURL(blob);
   });
 }
+/* pdf-lib can only embed a custom font once fontkit is registered on the document.
+   Both the font and fontkit are fetched the first time a searchable PDF is asked
+   for, so the normal path never pays for them. */
+const ARFONT = { promise: null };
+async function ensureFontkit() {
+  if (window.fontkit) return window.fontkit;
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'lib/fontkit.umd.min.js';
+    s.async = false;
+    s.onload = res;
+    s.onerror = () => rej(new Error('NOFONTKIT'));
+    document.head.appendChild(s);
+  });
+  if (!window.fontkit) throw new Error('NOFONTKIT');
+  return window.fontkit;
+}
+function arabicFontBytes() {
+  if (!ARFONT.promise) {
+    ARFONT.promise = (async () => {
+      const res = await fetch('lib/NotoNaskhArabic-Regular.ttf', { cache: 'force-cache' });
+      if (!res.ok) throw new Error('NOFONT');
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.length < 1000) throw new Error('NOFONT');
+      return bytes;
+    })();
+    ARFONT.promise.catch(() => { ARFONT.promise = null; });
+  }
+  return ARFONT.promise;
+}
+/* OCR that keeps where every line sits, which is what a text layer needs */
+async function ocrLines(blob, onProgress) {
+  const worker = await ocrWorker(onProgress);
+  const src = await blobToDataURL(blob);
+  const data = (await worker.recognize(src)).data;
+  const out = [];
+  const lines = (data && data.lines) || [];
+  lines.forEach(l => {
+    const t = String(l.text || '').replace(/[\u200e\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
+    const b = l.bbox;
+    if (!b || typeof b.x0 !== 'number' || typeof b.y1 !== 'number') return;
+    if (!(b.x1 > b.x0) || !(b.y1 > b.y0)) return;
+    out.push({ text: t, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+  });
+  return out;
+}
+/* draw the words of every page on top of its picture, invisible but selectable */
+async function addOcrLayers(doc, geo, onProgress) {
+  const fk = await ensureFontkit();
+  const bytes = await arabicFontBytes();
+  try { doc.registerFontkit(fk); } catch (e) { /* already registered */ }
+  const font = await doc.embedFont(bytes, { subset: true });
+  let empty = 0;
+  for (let g = 0; g < geo.length; g++) {
+    const it = geo[g];
+    let lines = [];
+    try { lines = await ocrLines(it.blob, onProgress); } catch (e) { lines = []; }
+    if (!lines.length) { empty += 1; continue; }
+    lines.forEach(L => {
+      const x = it.bx + (L.x0 - it.vis.x) * it.k;
+      const yBottom = it.by + it.h - (L.y1 - it.vis.y) * it.k;
+      const hgt = Math.max(1, (L.y1 - L.y0) * it.k);
+      const size = Math.max(4, Math.min(60, hgt * 1.18));
+      if (x > it.bx + it.w + 2 || x < it.bx - 2) return;      /* outside the visible part */
+      try { it.page.drawText(L.text, { x: x, y: yBottom, size: size, font: font, opacity: 0 }); }
+      catch (e) { /* one line that cannot be written must not stop the rest */ }
+    });
+  }
+  return empty;
+}
 async function ocrImage(blob, onProgress) {
   const worker = await ocrWorker(onProgress);
   /* a data URL needs no fetch inside the worker, which is where the phone browsers failed */
@@ -5018,6 +5109,13 @@ function trimToggle(i) {
 }
 
 /* project-wide switch for the automatic crop */
+function ocrTextSet(on, quiet) {
+  state.ocrText = !!on;
+  storeSet('malaffi.ocrText', on ? '1' : '0');
+  const b = document.getElementById('ocrTextBtn');
+  if (b) { b.classList.toggle('is-on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  if (!quiet) toast(on ? 'النص القابل للبحث شغال' : 'النص القابل للبحث مقفول');
+}
 /* page numbers: a small centred number in the bottom margin of every page */
 function pageNumSet(on, quiet) {
   state.pageNum = !!on;
@@ -5835,6 +5933,11 @@ function init() {
     tab.classList.toggle('is-on', state.trimAll);
     tab.setAttribute('aria-checked', state.trimAll ? 'true' : 'false');
     tab.addEventListener('click', () => trimSetAll(!state.trimAll));
+  }
+  const ocrBtn = $('#ocrTextBtn');
+  if (ocrBtn) {
+    ocrTextSet(storeGet('malaffi.ocrText') === '1', true);
+    ocrBtn.addEventListener('click', () => ocrTextSet(!state.ocrText));
   }
   const pnBtn = $('#pageNumBtn');
   if (pnBtn) {

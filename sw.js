@@ -1,7 +1,7 @@
-const CACHE = 'malaffi-hosted-v15';
+const CACHE = 'malaffi-hosted-v16';
 /* the page itself plus the PDF libraries: small, cached first so the app opens offline */
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/tesseract.min.js', './lib/jpegjs.js'];
+  './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/tesseract.min.js', './lib/jpegjs.js', './lib/fontkit.umd.min.js', './lib/NotoNaskhArabic-Regular.ttf'];
 /* the OCR data: large, cached right after so text recognition works offline too */
 const EXTRA = ['./ocr/core.js.gz.b64', './ocr/ara.gz.b64', './ocr/eng.gz.b64', './ocr/worker.gz.b64'];
 self.addEventListener('install', e => {

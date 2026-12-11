@@ -379,11 +379,19 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     <section class="view" id="view-images">
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>من المعرض لـPDF</h2></div>
-        <p class="card-sub">أسرع طريق: اختار الصور من معرض الموبايل، والتطبيق يعمل الـPDF على طول.</p>
-        <input id="quickGalleryInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff,.heic" multiple hidden>
+        <p class="card-sub">أسرع طريق: اختار الصور من ملفات الموبايل، والتطبيق يعمل الـPDF على طول.</p>
+        <!-- accept="*/*" opens the phone's own file picker. accept="image/*" alone
+             is what sends Android to the Google Photos picker, and a photo that is
+             still in the cloud there cannot be read. The bytes decide later what is
+             a picture, so a wide picker costs nothing. -->
+        <input id="quickGalleryInput" type="file" accept="*/*" multiple hidden>
         <button class="btn btn-primary btn-block" id="quickGalleryBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           اختار صور واعمل PDF على طول
+        </button>
+        <input id="quickPhotoInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff,.heic" multiple hidden>
+        <button class="btn btn-line btn-sm btn-block" id="quickPhotoBtn" type="button" style="margin-top:8px">
+          أو من صور الموبايل (جوجل فوتوز)
         </button>
         <p class="card-note" id="quickErr" hidden></p>
         <p class="card-note tech" id="quickErrTech" hidden></p>
@@ -1031,7 +1039,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:05';
+window.MALAFFI_BUILD = '2026-12-11T20:30';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -5146,7 +5154,7 @@ function imgErrText(code) {
   if (code === 'HEICLIB' || code === 'HEICDECODE') {
     return 'الصورة بصيغة HEIC ومش عارف أقراها. حوّلها JPG من تطبيق الصور وارجع ضيفها.';
   }
-  if (code === 'NOTIMG') return 'الملف ده فيديو مش صورة. اختار صورة JPG أو PNG.';
+  if (code === 'NOTIMG') return 'الملف ده مش صورة. التطبيق بياخد صور بس (JPG أو PNG أو HEIC).';
   if (code === 'NOBYTES') return 'الصورة دي جاية من جوجل فوتوز والتليفون مدّاهاش للتطبيق. نزّلها على الجهاز الأول، أو اختارها من معرض الصور اللي على التليفون.';
   if (code === 'BIG') return 'الصورة كبيرة أوي على المتصفح. صغّرها شوية وارجع ضيفها.';
   return 'الملف ده مش صورة المتصفح بيعرف يقراها. جرّب صيغة تانية زي JPG أو PNG.';
@@ -5264,7 +5272,7 @@ async function imgPrep(file) {
   }
   if (!head || !head.length) throw new Error('NOBYTES|' + factsLine(await fileFacts(file, owned)));
   const kind = sniffImageKind(head);
-  if (kind === 'video') throw new Error('NOTIMG|' + factsLine(await fileFacts(file, owned)));
+  if (kind === 'video' || kind === 'unknown') throw new Error('NOTIMG|' + factsLine(await fileFacts(file, owned)));
   let f = retypeFile(owned, kind);
   let converted = false;
   let probe = null;
@@ -5614,7 +5622,9 @@ function init() {
   });
   $('#manualBtn').addEventListener('click', onManual);
   $('#quickGalleryBtn').addEventListener('click', () => openPicker($('#quickGalleryInput')));
-  pickFiles($('#quickGalleryInput'), files => {
+  if ($('#quickPhotoBtn')) $('#quickPhotoBtn').addEventListener('click', () => openPicker($('#quickPhotoInput')));
+  /* one handler for both doors: the file picker and the photo picker */
+  const onQuickPick = files => {
     void (async () => {
       const err = $('#quickErr');
       const tech = $('#quickErrTech');
@@ -5635,7 +5645,9 @@ function init() {
       const host = $('#imgResult');
       if (host && host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'center' });
     })();
-  });
+  };
+  pickFiles($('#quickGalleryInput'), onQuickPick);
+  pickFiles($('#quickPhotoInput'), onQuickPick);
   $('#pickImagesBtn').addEventListener('click', () => openPicker($('#fileInput')));
   pickFiles($('#fileInput'), files => { void addImageFiles(files); });
   $('#pickAll').addEventListener('click', () => { state.found.forEach(f => { if (!f.bad) f.picked = true; }); renderFound(); });

@@ -455,12 +455,13 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 .done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:14.5px;font-weight:900;line-height:1;
   color:var(--accent);letter-spacing:0;white-space:nowrap}
 .done-tick svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickDraw 420ms var(--m-ease) 130ms both}
+/* it springs down out of the card's top edge, holds for a beat, then leaves */
 @keyframes tickBeat{
-  0%{opacity:0;transform:scale(.55)}
-  22%{opacity:1;transform:scale(1.06)}
-  34%{transform:scale(1)}
-  72%{opacity:1;transform:scale(1)}
-  100%{opacity:0;transform:scale(.96)}
+  0%{opacity:0;transform:translateY(-118%)}
+  16%{opacity:1;transform:translateY(6%)}
+  26%{transform:translateY(0)}
+  72%{opacity:1;transform:translateY(0)}
+  100%{opacity:0;transform:translateY(-8%)}
 }
 @keyframes tickDraw{to{stroke-dashoffset:0}}
 @keyframes tickFold{0%,70%{max-height:26px;margin-block-end:8px}100%{max-height:0;margin-block-end:0}}
@@ -1206,7 +1207,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:04';
+window.MALAFFI_BUILD = '2026-12-11T20:06';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

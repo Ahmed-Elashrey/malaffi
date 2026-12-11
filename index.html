@@ -552,7 +552,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>ضيف صور للمشروع</h2></div>
-        <p class="card-sub">بتتضاف في القايمة اللي تحت، وتقدر ترتبها وتختار فلتر وتعمل الـPDF وقت ما تحب.</p>
+        <p class="card-sub">نسيت صورة؟ ضيفها من هنا بدل ما ترجع من الأول، وهتنضم للي في المشروع.</p>
         <input id="fileInput" type="file" accept="*/*" data-accepts="image" multiple hidden>
         <button class="btn btn-soft btn-block" id="pickImagesBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
@@ -1210,7 +1210,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:48';
+window.MALAFFI_BUILD = '2026-12-11T21:01';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1333,6 +1333,49 @@ function sndTap() {
   sndTick(2400, 0.028, 0.055);
   sndNote(660, 0.05, 'sine', 0.016);
 }
+/* one low touch at a time. the bottom bar and the camera screen share this family,
+   and a second press fades the first one out instead of stacking on top of it */
+const SND_NAV_PEAK = 0.0103;   /* measured: 4.3 dB under the tap, the same as the file he heard */
+const SND_CAM_PEAK = 0.0100;   /* measured: 4.5 dB under the tap, a touch quieter than the nav */
+let SND_LOW = null;
+function sndLow(from, to, dur, peak) {
+  if (!state.sound) return;
+  try {
+    const c = sndCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    if (SND_LOW && now < SND_LOW.endAt) {
+      const old = SND_LOW;
+      try {
+        const g = old.gain;
+        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now);
+        else { const v = g.value; g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, v), now); }
+        g.setTargetAtTime(0.0001, now, 0.004);
+      } catch (e) { /* ignore */ }
+      old.osc.forEach(o => { try { o.stop(now + 0.03); } catch (e) { /* ignore */ } });
+    }
+    const t0 = now;
+    const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(from, t0);
+    o.frequency.exponentialRampToValueAtTime(to, t0 + dur * 0.82);
+    lp.type = 'lowpass';
+    lp.frequency.value = 600;
+    lp.Q.value = 0.4;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(lp); lp.connect(g); g.connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+    SND_LOW = { gain: g, osc: [o], endAt: t0 + dur + 0.02 };
+  } catch (e) { /* no audio here, and that is fine */ }
+}
+/* the bottom bar: a low touch that falls, so it reads as a step and not a note */
+function sndNav() { sndLow(240, 185, 0.105, SND_NAV_PEAK); }
+/* the camera screen: it opens upward and closes downward, low and quiet like the nav */
+function sndCamOn() { sndLow(200, 245, 0.110, SND_CAM_PEAK); }
+function sndCamOff() { sndLow(245, 180, 0.115, SND_CAM_PEAK); }
 /* the switch: two tiny clicks a step apart, so the two positions are audible */
 function sndSwitch() {
   if (!state.sound) return;
@@ -1501,9 +1544,11 @@ function themeSet(pref) {
 function settingsOpen() {
   const el = $('#settings');
   if (!el) return;
+  const was = !el.hidden;
   settingsSync();
   el.hidden = false;
   document.documentElement.classList.add('no-scroll');
+  if (!was) sndNav();
 }
 function settingsClose() {
   const el = $('#settings');
@@ -2478,12 +2523,16 @@ function newProject() {
 
 /* ============ tabs ============ */
 function setTab(name) {
+  const on = document.querySelector('.tab[data-tab].is-on');
+  const changed = !on || on.getAttribute('data-tab') !== name;
   ['images', 'pdf', 'edit', 'convert'].forEach(n => {
     const v = document.getElementById('view-' + n);
     if (v) v.hidden = n !== name;
   });
   $$('.tab').forEach(b => b.classList.toggle('is-on', b.getAttribute('data-tab') === name));
   window.scrollTo(0, 0);
+  /* the tab he is already on stays silent: the touch belongs to the change */
+  if (changed) sndNav();
 }
 
 /* ============ found images ============ */
@@ -4554,6 +4603,7 @@ function scanFsOff() {
 /* the phone's own camera app: the flash works there, and the photo comes back
    into the corner/filter screen. This is the only capture path in the app. */
 function scanOpenNative() {
+  sndCamOn();
   scanCloseCamera();
   const inp = document.getElementById('scanCamInput');
   if (inp) { try { inp.value = ''; } catch (e) { /* ignore */ } inp.click(); }
@@ -6551,7 +6601,11 @@ function init() {
     if (t.closest('.tsw')) { sndSwitch(); return; }
     /* a delete press is answered by the vanish itself, so the press sound stays out of it */
     if (t.closest('[data-act="del"], #clearProj, #scanDocClear, #undoBtn, #reverseBtn')) return;
-    if (t.closest('.btn,.chip,.tab,.icon-btn,.vbtn,.sw')) sndTap();
+    /* the bottom bar answers in setTab, once per real change */
+    if (t.closest('.tab')) return;
+    /* the capture answers with its own low touch when the camera opens and when the shot lands */
+    if (t.closest('#scanCamBtn, #scanLiveNative, #scanAddNative, #scanLiveClose, #scanLiveGallery, .live-shot')) return;
+    if (t.closest('.btn,.chip,.icon-btn,.vbtn,.sw')) sndTap();
   }, true);
   /* the label beside a switch gives a small tick when it changes */
   document.addEventListener('click', e => {
@@ -6737,7 +6791,7 @@ function init() {
   $('#scanAddNative').addEventListener('click', () => scanOpenNative());
   $('#scanEdFs').addEventListener('click', () => { scanFsOn(); });
   $('#scanAddPick').addEventListener('click', () => openPicker($('#scanPickInput')));
-  pickFiles($('#scanCamInput'), files => { void scanAddFiles(files); });
+  pickFiles($('#scanCamInput'), files => { if (files && files.length) sndCamOff(); void scanAddFiles(files); });
   pickFiles($('#scanPickInput'), files => { void scanAddFiles(files); });
   $('#scanEdClose').addEventListener('click', scanEditorClose);
   $('#scanReset').addEventListener('click', () => { scanResetCorners(); scanUpdateStage(); });

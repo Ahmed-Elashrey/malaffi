@@ -1,5 +1,5 @@
 /* Malaffi offline shell */
-const VERSION = 'malaffi-v7';
+const VERSION = 'malaffi-v8';
 const ASSETS = ['./index.html', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', (e) => {

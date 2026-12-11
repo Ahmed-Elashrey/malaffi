@@ -164,6 +164,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .c-sw{left:-15px;bottom:-15px}.c-s{left:50%;margin-left:-15px;bottom:-15px}.c-se{right:-15px;bottom:-15px}
 .crop-note{padding:0 16px 12px;font-size:12.5px;color:var(--ink-2);text-align:center}
 .vw-stage img.bad{visibility:hidden}
+#quickErr{color:var(--danger);font-weight:700}
 .pic.badpic{background:var(--surface-2);outline:1.5px dashed var(--danger)}
 .crop-stage.dragging .crop-box{border-color:var(--accent)}
 [data-theme="dark"] .crop-shade{background:rgba(0,0,0,.62)}
@@ -383,6 +384,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           اختار صور واعمل PDF على طول
         </button>
+        <p class="card-note" id="quickErr" hidden></p>
         <p class="card-note">بيستخدم نفس إعدادات الملف اللي تحت (A4، هامش عادي، جودة عالية). هتشوف الصفحات وتختار فلتر قبل الحفظ.</p>
       </div>
 
@@ -1025,7 +1027,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T15:55';
+window.MALAFFI_BUILD = '2026-12-11T17:55';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1294,11 +1296,17 @@ function pickFiles(input, handler) {
   const key = input.id || ('pick' + Math.random());
   input.addEventListener('change', ev => {
     const all = Array.from(ev.target.files || []);
+    if (!all.length) return;
+    /* Android fires change twice for one pick. Skip only a repeat of the SAME
+       selection - a genuinely new pick must never be thrown away. */
+    const sig = all.map(f => [f.name, f.size, f.lastModified].join(':')).join('|');
     const now = Date.now();
-    const last = PICK_LOCK[key] || 0;
-    PICK_LOCK[key] = now;
-    if (now - last < 800) return;
+    const last = PICK_LOCK[key];
+    if (last && last.sig === sig && now - last.t < 900) return;
+    PICK_LOCK[key] = { sig: sig, t: now };
     const files = all.filter(f => f && f.size > 0);
+    const empty = all.length - files.length;
+    if (empty && typeof toast === 'function') toast(empty + ' ملف فاضي (0 بايت) واتخطى', 4200);
     if (!files.length) return;
     handler(files, ev);
   });
@@ -1861,6 +1869,8 @@ async function addImageFiles(files) {
   renderProject();
   if (added) toast(added + ' صورة اتضافت' + (converted ? ' · ' + converted + ' كانت HEIC واتحوّلت' : ''));
   if (reasons.length) toast(reasons[0], 5200);
+  state.lastImgErr = reasons.length ? reasons[0] : '';
+  state.lastImgAdded = added;
 }
 async function addFoundPicked() {
   const picks = state.found.filter(f => f.picked);
@@ -5292,7 +5302,17 @@ function init() {
   $('#quickGalleryBtn').addEventListener('click', () => openPicker($('#quickGalleryInput')));
   pickFiles($('#quickGalleryInput'), files => {
     void (async () => {
+      const err = $('#quickErr');
+      if (err) { err.hidden = true; err.textContent = ''; }
+      const before = state.project.length;
       await addImageFiles(files);
+      if (state.project.length === before) {
+        if (err) {
+          err.hidden = false;
+          err.textContent = state.lastImgErr || 'الصور دي مش اتقرأت. جرّب صور تانية بصيغة JPG.';
+        }
+        return;
+      }
       if (!state.project.length) return;
       await makePdf();
       const host = $('#imgResult');
@@ -5474,7 +5494,7 @@ function init() {
     mk('manifest', 'manifest.webmanifest');
     mk('icon', 'icon-192.png');
     mk('apple-touch-icon', 'icon-192.png');
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
   if (/[?&]selftest=1/.test(location.search)) window.__selftestDone = selfTest();
 }

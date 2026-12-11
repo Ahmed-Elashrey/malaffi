@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:56';
+window.MALAFFI_BUILD = '2026-12-11T19:58';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1421,6 +1421,28 @@ function sndBack() {
     const stop = t0 + 0.66;
     o1.stop(stop); o2.stop(stop); o3.stop(stop);
   } catch (e) { /* no audio here, and that is fine */ }
+}
+/* something shifting place: two light steps a whole tone apart, quick and soft,
+   so it reads as a nudge in the order and not as leaving or arriving */
+function sndMove() {
+  if (!state.sound) return;
+  sndTick(2600, 0.016, 0.030);
+  sndNote(523.25, 0.075, 'sine', 0.014, 0.012);
+  sndNote(587.33, 0.09, 'sine', 0.014, 0.105);
+}
+/* a tool being picked up: a bright short snap, the frame arriving, gone in a blink */
+function sndCrop() {
+  if (!state.sound) return;
+  sndTick(3600, 0.014, 0.042);
+  sndNote(1046.5, 0.055, 'triangle', 0.013, 0.004);
+  sndTick(2100, 0.018, 0.026, 0.046);
+}
+/* the frame going away: the same bright family as the crop opening, but it drops
+   instead of rising, so the pair is related and still tells them apart */
+function sndCropOff() {
+  if (!state.sound) return;
+  sndTick(2400, 0.016, 0.036);
+  sndNote(783.99, 0.095, 'triangle', 0.013, 0.004, 523.25);
 }
 function soundSet(on) {
   state.sound = !!on;
@@ -2167,11 +2189,11 @@ function undoExpire() {
   undoHide();
   if (pending && pending.after) { try { pending.after(); } catch (e) { /* ignore */ } }
 }
-function undoOffer(msg, restore, after) {
+function undoOffer(msg, restore, after, voice) {
   const bar = $('#undoBar'), m = $('#undoMsg');
   if (!bar || !m || typeof restore !== 'function') return;
   if (UNDO && UNDO.timer) clearTimeout(UNDO.timer);
-  UNDO = { restore, after, timer: setTimeout(undoExpire, 6500) };
+  UNDO = { restore, after, voice: voice || 'back', timer: setTimeout(undoExpire, 6500) };
   m.textContent = msg;
   bar.classList.add('show');
   bar.setAttribute('aria-hidden', 'false');
@@ -2183,7 +2205,8 @@ function undoRun() {
   UNDO = null;
   undoHide();
   try { u.restore(); } catch (e) { toast('مقدرتش أرجّعها'); return; }
-  sndBack();
+  /* a reorder undo only puts things back in place, so it moves rather than returns */
+  if (u.voice === 'move') sndMove(); else sndBack();
   toast('رجعت زي ما كانت', 2200);
 }
 /* a snapshot of the project list: items keep their order, their crop and their settings */
@@ -5552,6 +5575,7 @@ function trimToggle(i) {
   if (!it || !it.crop) return;
   it.trim = !it.trim;
   renderProject();
+  if (it.trim) sndCrop(); else sndCropOff();
   toast(it.trim ? 'الحواف اتقصّت' : 'الصورة زي ما هي');
 }
 
@@ -5592,6 +5616,7 @@ function cropEl(id) { return document.getElementById(id); }
 function cropOpen(i) {
   const it = state.project[i];
   if (!it || !it.blob) return;
+  sndCrop();
   CROPUI.i = i;
   CROPUI.rect = null;
   CROPUI.drag = null;
@@ -5618,6 +5643,7 @@ function cropOpen(i) {
 function cropClose() {
   const scr = cropEl('cropScr');
   if (!scr) return;
+  sndCropOff();
   scr.hidden = true;
   document.documentElement.classList.remove('no-scroll');
   const im = cropEl('cropImg');
@@ -6278,7 +6304,7 @@ function onProjectClick(ev) {
     return;
   } else if (a === 'up' || a === 'down') {
     const restore = snapProject();
-    if (moveIn(state.project, i, a === 'up' ? -1 : 1)) undoOffer('الترتيب اتغيّر', restore);
+    if (moveIn(state.project, i, a === 'up' ? -1 : 1)) { sndMove(); undoOffer('الترتيب اتغيّر', restore, null, 'move'); }
   }
   else if (a === 'trim') { trimToggle(i); return; }
   else if (a === 'dup') {
@@ -6360,7 +6386,7 @@ function init() {
     if (!e.isTrusted || !t || !t.closest) return;
     if (t.closest('.tsw')) { sndSwitch(); return; }
     /* a delete press is answered by the vanish itself, so the press sound stays out of it */
-    if (t.closest('[data-act="del"], #clearProj, #scanDocClear, #undoBtn')) return;
+    if (t.closest('[data-act="del"], #clearProj, #scanDocClear, #undoBtn, #reverseBtn')) return;
     if (t.closest('.btn,.chip,.tab,.icon-btn,.vbtn,.sw')) sndTap();
   }, true);
   /* the label beside a switch gives a small tick when it changes */
@@ -6476,7 +6502,8 @@ function init() {
     const restore = snapProject();
     state.project.reverse();
     renderProject();
-    undoOffer('الترتيب اتعكس', restore);
+    sndMove();
+    undoOffer('الترتيب اتعكس', restore, null, 'move');
   });
   $('#clearProj').addEventListener('click', () => {
     const gone = state.project.slice();

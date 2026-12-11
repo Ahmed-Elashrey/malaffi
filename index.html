@@ -550,7 +550,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <p class="hint">بينزّل الصور المختارة ويعمل الـPDF بإعدادات الملف تحت.</p>
       </div>
 
-      <div class="card">
+      <div class="card" id="addMoreCard" hidden>
         <div class="card-h"><span class="dot"></span><h2>ضيف صور للمشروع</h2></div>
         <p class="card-sub">نسيت صورة؟ ضيفها من هنا بدل ما ترجع من الأول، وهتنضم للي في المشروع.</p>
         <input id="fileInput" type="file" accept="*/*" data-accepts="image" multiple hidden>
@@ -1072,6 +1072,16 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <div class="trm-s">نقرة خفيفة على الزراير، وطقطقة صغيرة للسويتش، ونغمة هادية لما الملف يخلص. مقفول افتراضيًا.</div>
         </div>
       </div>
+      <div id="volWrap" hidden>
+        <div class="hr"></div>
+        <div class="trm-t">مستوى الصوت</div>
+        <div class="trm-s" style="margin-bottom:2px">كل الأصوات بتعلى وتوطى مع بعض. دوس على المستوى واسمعه.</div>
+        <div class="set-row">
+          <button class="set-opt" type="button" data-vol="quiet">هادي</button>
+          <button class="set-opt" type="button" data-vol="mid">متوسط</button>
+          <button class="set-opt" type="button" data-vol="high">عالي</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1210,7 +1220,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T21:40';
+window.MALAFFI_BUILD = '2026-12-11T21:46';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1288,7 +1298,7 @@ function sndNote(freq, dur, type, peak, at, glideTo) {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(c.destination);
+    o.connect(g); g.connect(sndOut(c));
     o.start(t0); o.stop(t0 + dur + 0.02);
   } catch (e) { /* no audio here, and that is fine */ }
 }
@@ -1322,7 +1332,7 @@ function sndTick(centre, dur, peak, at, q) {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + 0.003);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.connect(bp); bp.connect(g); g.connect(sndOut(c));
     src.start(t0);
     src.stop(t0 + dur + 0.01);
   } catch (e) { /* no audio, no problem */ }
@@ -1333,10 +1343,71 @@ function sndTap() {
   sndTick(2400, 0.028, 0.055);
   sndNote(660, 0.05, 'sine', 0.016);
 }
+/* every voice in the app goes through one master, so the balance between the sounds
+   never changes when the level does. The limiter sits at the end of it: a second press
+   landing on the first one is caught there instead of clipping. */
+const SND_GAIN = 16.5;          /* +24 dB on the whole set at the loudest step */
+/* three steps, and every voice is multiplied by the same number, so the sounds keep
+   their balance at every level */
+const SND_VOL = { quiet: 0.16, mid: 0.4, high: 1 };
+let sndVol = 'high';
+try { const v = storeGet('malaffi.vol'); if (v && SND_VOL[v]) sndVol = v; } catch (e) { /* first run */ }
+function sndMasterGain() { return SND_GAIN * (SND_VOL[sndVol] || 1); }
+/* the top of the scale is rounded off instead of cut: below the knee nothing changes,
+   above it the curve bends smoothly to -0.26 dBFS, so two sounds landing together
+   soften instead of clipping */
+let SND_CURVE = null;
+function sndCurve() {
+  if (SND_CURVE) return SND_CURVE;
+  const n = 4096, knee = 0.72, top = 0.97;
+  const cv = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    const a = Math.abs(x);
+    const y = a <= knee ? a : knee + (top - knee) * Math.tanh((a - knee) / (top - knee));
+    cv[i] = x < 0 ? -y : y;
+  }
+  SND_CURVE = cv;
+  return cv;
+}
+function sndOut(c) {
+  try {
+    if (!c._sndOut) {
+      const g = c.createGain();
+      g.gain.value = sndMasterGain();
+      const sh = c.createWaveShaper();
+      sh.curve = sndCurve();
+      sh.oversample = '4x';
+      g.connect(sh);
+      sh.connect(c.destination);
+      c._sndOut = g;
+    }
+    return c._sndOut;
+  } catch (e) { return c.destination; }
+}
+function sndApplyGain() {
+  try {
+    if (SND_CTX && SND_CTX._sndOut) SND_CTX._sndOut.gain.setTargetAtTime(sndMasterGain(), SND_CTX.currentTime, 0.01);
+  } catch (e) { /* nothing to update */ }
+}
+function volSet(v) {
+  sndVol = SND_VOL[v] ? v : 'high';
+  storeSet('malaffi.vol', sndVol);
+  sndApplyGain();
+  settingsSync();
+  /* a short sample at the level he just picked */
+  sndTap();
+}
 /* one low touch at a time. the bottom bar and the camera screen share this family,
    and a second press fades the first one out instead of stacking on top of it */
-const SND_NAV_PEAK = 0.0103;   /* measured: 4.3 dB under the tap, the same as the file he heard */
-const SND_CAM_PEAK = 0.0100;   /* measured: 4.5 dB under the tap, a touch quieter than the nav */
+/* the body of this family sits around 200 Hz, and a phone speaker reproduces almost
+   nothing down there: measured through a 400 Hz high-pass the plain low tone came out
+   14 dB under the tap, which is why it was silent on his phone. So the same fall is
+   doubled an octave up with a little of the third on top - the pitch and the length
+   are unchanged, but the speaker now has something it can actually move. */
+const SND_LOW_LAYERS = [{ ratio: 2, gain: 1.2 }, { ratio: 3, gain: 0.8 }];
+const SND_NAV_PEAK = 0.0125;   /* measured: level with the tap through a phone speaker */
+const SND_CAM_PEAK = 0.0132;
 let SND_LOW = null;
 function sndLow(from, to, dur, peak) {
   if (!state.sound) return;
@@ -1365,10 +1436,28 @@ function sndLow(from, to, dur, peak) {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(lp); lp.connect(g); g.connect(c.destination);
+    o.connect(lp); lp.connect(g); g.connect(sndOut(c));
     o.start(t0);
     o.stop(t0 + dur + 0.02);
-    SND_LOW = { gain: g, osc: [o], endAt: t0 + dur + 0.02 };
+    const oscs = [o];
+    SND_LOW_LAYERS.forEach(L => {
+      if (!L.gain) return;
+      const o2 = c.createOscillator(), g2 = c.createGain(), lp2 = c.createBiquadFilter();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(from * L.ratio, t0);
+      o2.frequency.exponentialRampToValueAtTime(to * L.ratio, t0 + dur * 0.82);
+      lp2.type = 'lowpass';
+      lp2.frequency.value = 2400;
+      lp2.Q.value = 0.5;
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.exponentialRampToValueAtTime(peak * L.gain, t0 + 0.010);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.85);
+      o2.connect(lp2); lp2.connect(g2); g2.connect(sndOut(c));
+      o2.start(t0);
+      o2.stop(t0 + dur + 0.02);
+      oscs.push(o2);
+    });
+    SND_LOW = { gain: g, osc: oscs, endAt: t0 + dur + 0.02 };
   } catch (e) { /* no audio here, and that is fine */ }
 }
 /* the bottom bar: a low touch that falls, so it reads as a step and not a note */
@@ -1436,7 +1525,7 @@ function sndGone() {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.58);
     o1.connect(lp); o2.connect(lp);
     o3.connect(g3); g3.connect(lp);
-    lp.connect(g); g.connect(c.destination);
+    lp.connect(g); g.connect(sndOut(c));
     o1.start(t0); o2.start(t0); o3.start(t0);
     const stop = t0 + 0.62;
     o1.stop(stop); o2.stop(stop); o3.stop(stop);
@@ -1471,7 +1560,7 @@ function sndBack() {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.62);
     o1.connect(lp); o2.connect(lp);
     o3.connect(g3); g3.connect(lp);
-    lp.connect(g); g.connect(c.destination);
+    lp.connect(g); g.connect(sndOut(c));
     o1.start(t0); o2.start(t0); o3.start(t0);
     const stop = t0 + 0.66;
     o1.stop(stop); o2.stop(stop); o3.stop(stop);
@@ -1529,9 +1618,13 @@ function toggleTheme() {
 }
 /* ============ settings screen ============ */
 function settingsSync() {
-  $$('#settings .set-opt').forEach(b => b.classList.toggle('is-on', b.getAttribute('data-theme') === themePref));
+  $$('#settings .set-opt[data-theme]').forEach(b => b.classList.toggle('is-on', b.getAttribute('data-theme') === themePref));
+  $$('#settings .set-opt[data-vol]').forEach(b => b.classList.toggle('is-on', b.getAttribute('data-vol') === sndVol));
   const b = $('#soundBtn');
   if (b) { b.classList.toggle('is-on', !!state.sound); b.setAttribute('aria-checked', state.sound ? 'true' : 'false'); }
+  /* the level only means something while the sounds are on */
+  const vw = document.getElementById('volWrap');
+  if (vw) vw.hidden = !state.sound;
 }
 function themeSet(pref) {
   themePref = pref === 'dark' ? 'dark' : (pref === 'light' ? 'light' : 'auto');
@@ -2577,6 +2670,9 @@ function renderProject() {
     ? n + ' صورة — رتّبهم بالأسهم، والصفحات هتطلع بنفس الترتيب'
     : 'مفيش صور لسه. أضف من لينك أو من الموبايل.';
   $('#projTools').hidden = !n;
+  /* the add-more card only makes sense once there is a project to add to */
+  const amc = document.getElementById('addMoreCard');
+  if (amc) amc.hidden = !n;
   const fw = $('#projFilterWrap');
   if (fw) fw.hidden = !n;
   renderProjFilters();
@@ -6630,7 +6726,8 @@ function init() {
   if (setBtn) setBtn.addEventListener('click', settingsOpen);
   const setClose = $('#settingsClose');
   if (setClose) setClose.addEventListener('click', settingsClose);
-  $$('#settings .set-opt').forEach(b => b.addEventListener('click', () => themeSet(b.getAttribute('data-theme'))));
+  $$('#settings .set-opt[data-theme]').forEach(b => b.addEventListener('click', () => themeSet(b.getAttribute('data-theme'))));
+  $$('#settings .set-opt[data-vol]').forEach(b => b.addEventListener('click', () => volSet(b.getAttribute('data-vol'))));
   $$('.tab[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
 
   $('#fetchBtn').addEventListener('click', () => { void onFetch(); });

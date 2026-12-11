@@ -1077,7 +1077,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T18:49';
+window.MALAFFI_BUILD = '2026-12-11T18:57';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -5776,14 +5776,45 @@ async function onFetch() {
   const card = $('#foundCard');
   if (card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+/* the first thing in the clipboard that really is a link, if there is one.
+   A bare address counts; ordinary words do not. */
+function clipboardLink(t) {
+  const s = String(t || '').trim();
+  if (!s) return '';
+  const withScheme = s.match(/https?:\/\/[^\s<>"']+/i);
+  if (withScheme) return normalizeUrl(withScheme[0]);
+  const bare = s.match(/(?:^|\s)((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?)/i);
+  if (bare) return normalizeUrl(bare[1]);
+  return '';
+}
 async function onPaste() {
-  try {
-    const t = await navigator.clipboard.readText();
-    if (t) { $('#postUrl').value = t.trim(); toast('اللينك اتلصق'); return; }
-  } catch (e) { /* clipboard blocked */ }
   const input = $('#postUrl');
-  input.focus();
-  toast('دوس مطوّل على الخانة واختار لصق');
+  let txt = null;
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard');
+    txt = await navigator.clipboard.readText();
+  } catch (e) {
+    /* Android Chrome may refuse the read; the field stays ready for a hand paste */
+    txt = null;
+  }
+  if (txt === null) {
+    input.focus();
+    try { input.select(); } catch (e) { /* ignore */ }
+    toast('المتصفح مش راضي يقرا من الحافظة، دوس مطوّل على الخانة واختار لصق.', 5200);
+    return;
+  }
+  const clean = String(txt).trim();
+  if (!clean) {
+    input.focus();
+    try { input.select(); } catch (e) { /* ignore */ }
+    toast('الحافظة فاضية، دوس مطوّل على الخانة واختار لصق.', 4600);
+    return;
+  }
+  const link = clipboardLink(clean);
+  const val = link || clean;
+  input.value = val;
+  try { input.focus(); input.setSelectionRange(val.length, val.length); } catch (e) { /* ignore */ }
+  toast(link ? 'اللينك اتلصق' : 'اتلصق في الخانة', 2600);
 }
 function onManual() {
   const lines = $('#manualUrls').value.split(/\s*\n\s*/).map(s => s.trim()).filter(Boolean);

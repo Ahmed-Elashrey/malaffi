@@ -1031,7 +1031,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:40';
+window.MALAFFI_BUILD = '2026-12-11T20:05';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1305,37 +1305,47 @@ const PICK_LOCK = {};
    for ever, while file.size still looks right. Reading here, before any other
    await or state change, is what keeps the picture alive. */
 const PICK_OWNED = new WeakMap();
-async function readBytesTry(file) {
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((res, rej) => setTimeout(() => rej(new Error('TIMEOUT')), ms))]);
+}
+async function readBytesOnce(file) {
   try {
-    const b = new Uint8Array(await file.arrayBuffer());
+    const b = new Uint8Array(await withTimeout(file.arrayBuffer(), 8000));
     if (b.length) return b;
-  } catch (e) { /* NotReadableError: try the stream */ }
-  try {
-    if (typeof file.stream === 'function') {
-      const reader = file.stream().getReader();
-      const parts = [];
-      let total = 0;
-      for (;;) {
-        const step = await reader.read();
-        if (step.done) break;
-        if (step.value && step.value.length) { parts.push(step.value); total += step.value.length; }
-      }
-      if (total) {
-        const out = new Uint8Array(total);
-        let at = 0;
-        for (let i = 0; i < parts.length; i++) { out.set(parts[i], at); at += parts[i].length; }
-        return out;
-      }
-    }
-  } catch (e) { /* the handle is gone both ways */ }
+  } catch (e) { /* NotReadableError: the provider may still be fetching it */ }
   return null;
 }
+async function readBytesStream(file) {
+  if (typeof file.stream !== 'function') return null;
+  try {
+    const reader = file.stream().getReader();
+    const parts = [];
+    let total = 0;
+    for (;;) {
+      const step = await withTimeout(reader.read(), 15000);
+      if (step.done) break;
+      if (step.value && step.value.length) { parts.push(step.value); total += step.value.length; }
+    }
+    if (!total) return null;
+    const out = new Uint8Array(total);
+    let at = 0;
+    for (let i = 0; i < parts.length; i++) { out.set(parts[i], at); at += parts[i].length; }
+    return out;
+  } catch (e) { return null; }
+}
 async function readPickedBytes(file) {
-  let u8 = await readBytesTry(file);
-  if (u8 && u8.length) return u8;
-  /* one more try right away: a stale handle sometimes comes back once */
-  await new Promise(r => setTimeout(r, 60));
-  return await readBytesTry(file);
+  /* A picture picked from Google Photos can still be in the cloud: the first read
+     is refused and the provider streams it in a moment later. So read, wait, read
+     again, then pull it through the stream, and only then believe it is gone. */
+  let u8 = await readBytesOnce(file);
+  if (u8) return u8;
+  await new Promise(r => setTimeout(r, 400));
+  u8 = await readBytesOnce(file);
+  if (u8) return u8;
+  u8 = await readBytesStream(file);
+  if (u8) return u8;
+  await new Promise(r => setTimeout(r, 800));
+  return await readBytesOnce(file);
 }
 function ownFile(file) {
   const p = (async () => {
@@ -5137,7 +5147,7 @@ function imgErrText(code) {
     return 'الصورة بصيغة HEIC ومش عارف أقراها. حوّلها JPG من تطبيق الصور وارجع ضيفها.';
   }
   if (code === 'NOTIMG') return 'الملف ده فيديو مش صورة. اختار صورة JPG أو PNG.';
-  if (code === 'NOBYTES') return 'التليفون مدّاش الملف نفسه، مش إن الصورة بايظة. اضغط "اختار صور" تاني واختارها من معرض الصور على الجهاز.';
+  if (code === 'NOBYTES') return 'الصورة دي جاية من جوجل فوتوز والتليفون مدّاهاش للتطبيق. نزّلها على الجهاز الأول، أو اختارها من معرض الصور اللي على التليفون.';
   if (code === 'BIG') return 'الصورة كبيرة أوي على المتصفح. صغّرها شوية وارجع ضيفها.';
   return 'الملف ده مش صورة المتصفح بيعرف يقراها. جرّب صيغة تانية زي JPG أو PNG.';
 }

@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:55';
+window.MALAFFI_BUILD = '2026-12-11T19:56';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1384,6 +1384,41 @@ function sndGone() {
     lp.connect(g); g.connect(c.destination);
     o1.start(t0); o2.start(t0); o3.start(t0);
     const stop = t0 + 0.62;
+    o1.stop(stop); o2.stop(stop); o3.stop(stop);
+  } catch (e) { /* no audio here, and that is fine */ }
+}
+/* the mirror of the vanish: something coming back rises and swells in, then closes softly */
+function sndBack() {
+  if (!state.sound) return;
+  try {
+    const c = sndCtx();
+    if (!c) return;
+    const t0 = c.currentTime;
+    const g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(420, t0);
+    lp.frequency.exponentialRampToValueAtTime(2000, t0 + 0.42);
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator();
+    o1.type = 'sine'; o2.type = 'sine'; o3.type = 'sine';
+    o1.frequency.setValueAtTime(150, t0);
+    o1.frequency.exponentialRampToValueAtTime(620, t0 + 0.40);
+    o2.frequency.setValueAtTime(151, t0);
+    o2.frequency.exponentialRampToValueAtTime(623.5, t0 + 0.40);
+    o3.frequency.setValueAtTime(75, t0);
+    o3.frequency.exponentialRampToValueAtTime(310, t0 + 0.40);
+    const g3 = c.createGain();
+    g3.gain.value = 0.55;
+    /* it swells in as it rises, then closes off quietly instead of stopping dead */
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.020, t0 + 0.34);
+    g.gain.exponentialRampToValueAtTime(0.011, t0 + 0.50);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.62);
+    o1.connect(lp); o2.connect(lp);
+    o3.connect(g3); g3.connect(lp);
+    lp.connect(g); g.connect(c.destination);
+    o1.start(t0); o2.start(t0); o3.start(t0);
+    const stop = t0 + 0.66;
     o1.stop(stop); o2.stop(stop); o3.stop(stop);
   } catch (e) { /* no audio here, and that is fine */ }
 }
@@ -2148,6 +2183,7 @@ function undoRun() {
   UNDO = null;
   undoHide();
   try { u.restore(); } catch (e) { toast('مقدرتش أرجّعها'); return; }
+  sndBack();
   toast('رجعت زي ما كانت', 2200);
 }
 /* a snapshot of the project list: items keep their order, their crop and their settings */
@@ -6236,6 +6272,7 @@ function onProjectClick(ev) {
     state.project.splice(i, 1);
     $('#imgResult').innerHTML = '';
     renderProject();
+    sndGone();
     /* the picture's bytes stay alive until the undo window closes */
     undoOffer('اتشالت صورة', restore, () => { try { URL.revokeObjectURL(gone.url); } catch (e) { /* ignore */ } });
     return;
@@ -6322,6 +6359,8 @@ function init() {
     const t = e.target;
     if (!e.isTrusted || !t || !t.closest) return;
     if (t.closest('.tsw')) { sndSwitch(); return; }
+    /* a delete press is answered by the vanish itself, so the press sound stays out of it */
+    if (t.closest('[data-act="del"], #clearProj, #scanDocClear, #undoBtn')) return;
     if (t.closest('.btn,.chip,.tab,.icon-btn,.vbtn,.sw')) sndTap();
   }, true);
   /* the label beside a switch gives a small tick when it changes */
@@ -6446,6 +6485,7 @@ function init() {
     state.project = [];
     $('#imgResult').innerHTML = '';
     renderProject();
+    if (gone.length) sndGone();
     undoOffer(gone.length ? 'اتمسح ' + gone.length + ' صورة' : 'المشروع اتمسح', restore,
       () => gone.forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) { /* ignore */ } }));
   });

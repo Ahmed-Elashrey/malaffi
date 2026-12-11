@@ -711,6 +711,34 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <button class="btn btn-primary btn-block" id="convBtn" type="button" style="margin-top:12px" disabled>حوّل</button>
         <div id="convResult"></div>
       </div>
+
+      <div class="card">
+        <div class="card-h"><span class="dot"></span><h2>PDF إلى Word</h2></div>
+        <p class="card-sub">تحويل الـPDF لملف Word تقدر تعدّل فيه — عربي وإنجليزي، على جهازك.</p>
+        <input id="wordInput" type="file" accept="application/pdf,.pdf" hidden>
+        <button class="btn btn-soft btn-block" id="pickWordBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8h4"/></svg>
+          اختار ملف PDF
+        </button>
+        <p class="card-note" id="wordInfo" hidden></p>
+        <button class="btn btn-primary btn-block" id="wordRun" type="button" style="margin-top:10px" disabled>حوّل لـWord</button>
+        <div id="wordResult"></div>
+        <p class="hint">بيطلع النص والأسطر زي ما هي في الملف. الصور والجداول والألوان مش بتنتقل. لو الملف سكان، التطبيق بيقرا النص منه الأول (بياخد وقت أطول).</p>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="dot"></span><h2>صور إلى Word</h2></div>
+        <p class="card-sub">اختار الصور، وكل صورة تطلع في صفحة لوحدها في ملف Word — بترتيبها وبجودتها الأصلية.</p>
+        <input id="wimgInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff,.heic" multiple hidden>
+        <button class="btn btn-soft btn-block" id="pickWimgBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
+          اختار صور
+        </button>
+        <p class="card-note" id="wimgSub">مفيش صور لسه</p>
+        <div class="order" id="wimgList"></div>
+        <button class="btn btn-primary btn-block" id="wimgRun" type="button" style="margin-top:10px" disabled>اعمل Word</button>
+        <div id="wimgResult"></div>
+      </div>
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>تصغير حجم الصور</h2></div>
         <p class="card-sub">للمواقع اللي بتحط حد أقصى لحجم الملف. التطبيق يقلل الجودة والأبعاد لحد ما الصورة تبقى تحت الحجم اللي تحدده.</p>
@@ -956,7 +984,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T13:25';
+window.MALAFFI_BUILD = '2026-12-11T13:35';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1103,7 +1131,11 @@ function resultCard(host, { title, sub, blob, name, kind }) {
   const btn = s => host.querySelector('[data-act="' + s + '"]');
   btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });
   btn('share').addEventListener('click', () => { void shareBlob(blob, name, title); });
-  if (kind === 'pdf') {
+  if (kind === 'doc') {
+    /* nothing to preview in the browser: download or share */
+    const viewBtn = host.querySelector('[data-act="view"]');
+    if (viewBtn) viewBtn.remove();
+  } else if (kind === 'pdf') {
     btn('view').addEventListener('click', () => {
       try { window.open(url, '_blank'); } catch (e) { toast('المتصفح منع الفتح، نزّل الملف وشوفه'); }
     });
@@ -4264,6 +4296,395 @@ function ocrSaveTxt() {
 </script>
 <script>
 'use strict';
+/* ============ PDF -> Word (.docx), Arabic + English, on the device ============ */
+/* The docx is a zip of XML. We keep it text-only: paragraphs in reading order,
+   right-to-left where the line is Arabic, font sizes from the PDF. */
+const DOCX_FONT = 'Arial';
+
+function docxEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+    /* strip control characters that are not allowed in xml */
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+}
+function docxIsArabic(line) {
+  const s = String(line);
+  const first = s.match(/[A-Za-z\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/);
+  if (first) return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(first[0]);
+  const m = s.match(/[\u0600-\u06FF\uFB50-\uFEFF]/g);
+  return !!m;
+}
+/* pdf text layers often carry a lam-alef ligature with its two letters swapped */
+function docxFixLigatures(text) {
+  return String(text).replace(/\u0627([\u0623\u0625\u0622])\u0644/g, '\u0627\u0644$1');
+}
+function docxParagraph(text, opts) {
+  const o = opts || {};
+  const rtl = o.rtl != null ? o.rtl : docxIsArabic(text);
+  const size = Math.max(14, Math.min(72, Math.round(o.size || 22))) * 2; /* half points */
+  const pPr = '<w:pPr><w:spacing w:after="60" w:line="240" w:lineRule="auto"/>' +
+    (rtl ? '<w:bidi/><w:jc w:val="right"/>' : '<w:jc w:val="both"/>') +
+    '<w:rPr><w:rFonts w:ascii="' + DOCX_FONT + '" w:hAnsi="' + DOCX_FONT + '" w:cs="' + DOCX_FONT + '"/><w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/></w:rPr></w:pPr>';
+  const rPr = '<w:rPr><w:rFonts w:ascii="' + DOCX_FONT + '" w:hAnsi="' + DOCX_FONT + '" w:cs="' + DOCX_FONT + '"/>' +
+    (o.bold ? '<w:b/><w:bCs/>' : '') +
+    '<w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/>' + (rtl ? '<w:rtl/>' : '') + '</w:rPr>';
+  const run = text === '' ? '' : '<w:r>' + rPr + '<w:t xml:space="preserve">' + docxEsc(text) + '</w:t></w:r>';
+  return '<w:p>' + pPr + run + '</w:p>';
+}
+function buildDocx(blocks, meta) {
+  const m = meta || {};
+  const body = (blocks || []).map(b => docxParagraph(b.text, b)).join('');
+  const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
+    '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr>';
+  const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:body>' + body + sect + '</w:body></w:document>';
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:docDefaults><w:rPrDefault><w:rPr>' +
+    '<w:rFonts w:ascii="' + DOCX_FONT + '" w:hAnsi="' + DOCX_FONT + '" w:cs="' + DOCX_FONT + '"/>' +
+    '<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>' +
+    '<w:pPrDefault><w:pPr><w:spacing w:after="60"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    '</w:styles>';
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+    '</Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+    '</Relationships>';
+  const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+  const coreXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
+    'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+    '<dc:title>' + docxEsc(m.title || 'Malaffi') + '</dc:title>' +
+    '<dc:creator>ملفّي</dc:creator>' +
+    '<cp:lastModifiedBy>ملفّي</cp:lastModifiedBy>' +
+    '</cp:coreProperties>';
+  const enc = new TextEncoder();
+  const files = [
+    { name: '[Content_Types].xml', data: enc.encode(contentTypes) },
+    { name: '_rels/.rels', data: enc.encode(rels) },
+    { name: 'docProps/core.xml', data: enc.encode(coreXml) },
+    { name: 'word/document.xml', data: enc.encode(documentXml) },
+    { name: 'word/_rels/document.xml.rels', data: enc.encode(docRels) },
+    { name: 'word/styles.xml', data: enc.encode(stylesXml) }
+  ];
+  return zipStore(files);
+}
+
+/* ---------- text out of a pdf page ---------- */
+async function pdfPageLines(pdf, pageNo) {
+  const page = await pdf.getPage(pageNo);
+  const tc = await page.getTextContent({ disableCombineTextItems: false });
+  const items = (tc.items || []).filter(it => it && typeof it.str === 'string');
+  const lines = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    let text = cur.parts.join('').replace(/ ?\u0000/g, '');
+    /* pdf text often comes as arabic presentation forms plus bidi control marks */
+    try { text = text.normalize('NFKC'); } catch (e) { /* older browser */ }
+    text = docxFixLigatures(text);
+    text = text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+    if (text) lines.push({ text: text, size: cur.size, bold: cur.bold });
+    cur = null;
+  };
+  for (const it of items) {
+    const y = it.transform ? it.transform[5] : 0;
+    const size = it.transform ? Math.abs(it.transform[3]) || Math.abs(it.transform[0]) : 11;
+    if (!cur || Math.abs(y - cur.y) > Math.max(2, size * 0.4)) { flush(); cur = { y: y, parts: [], size: size, bold: false, lastX: null, lastW: 0 }; }
+    const x = it.transform ? it.transform[4] : 0;
+    if (cur.lastX != null && cur.parts.length) {
+      const gap = Math.abs(x - cur.lastX) - (cur.lastW || 0);
+      const prev = cur.parts[cur.parts.length - 1];
+      const lastChar = prev.slice(-1);
+      const first = (it.str || '').charAt(0);
+      /* a gap, or a jump between scripts, means there was a space in the page */
+      const scriptOf = ch => /[0-9]/.test(ch) ? 'n' : (/[A-Za-z]/.test(ch) ? 'l' : (/[\u0600-\u06FF]/.test(ch) ? 'a' : 'o'));
+      const jump = lastChar && first && scriptOf(lastChar) !== scriptOf(first) &&
+        scriptOf(lastChar) !== 'o' && scriptOf(first) !== 'o';
+      if ((gap > size * 0.3 || jump) && lastChar !== ' ' && first !== ' ') cur.parts.push(' ');
+    }
+    cur.parts.push(it.str);
+    cur.lastX = x;
+    cur.lastW = it.width || 0;
+    if (it.fontName && /bold|black|heavy/i.test(it.fontName)) cur.bold = true;
+    if (it.hasEOL) flush();
+  }
+  flush();
+  return { lines: lines, chars: lines.reduce((n, l) => n + l.text.length, 0) };
+}
+
+const WORD = { file: null, pages: 0 };
+
+async function loadWordPdf(file) {
+  WORD.file = null; WORD.pages = 0;
+  const info = $('#wordInfo');
+  const run = $('#wordRun');
+  if (run) run.disabled = true;
+  if (info) { info.hidden = false; info.textContent = 'بفتح الملف…'; }
+  busy(true, 'بفتح الملف…', '');
+  try {
+    const pdf = await openPdfDoc(file);
+    const total = pdf.numPages;
+    let textPages = 0;
+    for (let p = 1; p <= Math.min(total, 4); p++) {
+      const got = await pdfPageLines(pdf, p);
+      if (got.chars >= 12) textPages += 1;
+    }
+    try { pdf.destroy(); } catch (e) { /* ignore */ }
+    WORD.file = file;
+    WORD.pages = total;
+    if (info) info.textContent = total + ' صفحة · ' + (textPages ? 'فيه نص جاهز للتحويل' : 'سكان — هيقرا النص منه الأول');
+    if (run) run.disabled = false;
+  } catch (e) {
+    if (info) info.textContent = 'الملف مش بيتقرأ — ممكن يكون محمي بكلمة سر';
+    toast('الملف مش بيتقرأ — ممكن يكون محمي بكلمة سر', 4200);
+  } finally {
+    busy(false);
+  }
+}
+async function runWordConvert() {
+  if (!WORD.file) return;
+  const btn = $('#wordRun');
+  if (btn) btn.disabled = true;
+  busy(true, 'بنحوّل لـWord…', 'بنجهز الصفحات');
+  try {
+    const out = await pdfToWord(WORD.file, (p, total, mode) => {
+      busy(true, 'بنحوّل لـWord…', 'صفحة ' + p + ' من ' + total + (mode === 'ocr' ? ' · بنقرا النص' : ''));
+    });
+    busy(false);
+    const sub = out.pages + ' صفحة · ' + out.paragraphs + ' سطر · ' + fmtBytes(out.blob.size) +
+      (out.ocrPages ? ' · ' + out.ocrPages + ' صفحة اتقرت بالـOCR' : '');
+    resultCard($('#wordResult'), { title: 'ملف الـWord جاهز', sub: sub, blob: out.blob, name: out.name, kind: 'doc' });
+    toast('الملف جاهز — نزّله أو شاركه');
+  } catch (e) {
+    busy(false);
+    toast('مقدرتش أحوّل الملف: ' + (e && e.message ? e.message : 'خطأ'), 4600);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ---------- pdf -> docx ---------- */
+async function pdfToWord(file, onProgress) {
+  const pdf = await openPdfDoc(file);
+  const total = pdf.numPages;
+  const blocks = [];
+  let ocrPages = 0, textPages = 0, empty = 0;
+  try {
+    for (let p = 1; p <= total; p++) {
+      if (onProgress) onProgress(p, total, 'text');
+      const got = await pdfPageLines(pdf, p);
+      let lines = got.lines;
+      if (got.chars < 12) {
+        /* no text layer: read the page with the offline OCR engine */
+        if (onProgress) onProgress(p, total, 'ocr');
+        const canvas = await renderPdfPage(pdf, p, 2);
+        const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+        const txt = await ocrImage(blob, () => {});
+        lines = String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => ({ text: l, size: 12 }));
+        if (lines.length) ocrPages += 1; else empty += 1;
+      } else {
+        textPages += 1;
+      }
+      if (total > 1) blocks.push({ text: '— صفحة ' + p + ' —', size: 11, rtl: docxIsArabic('صفحة') });
+      for (const l of lines) blocks.push({ text: l.text, size: l.size, bold: l.bold });
+    }
+  } finally {
+    try { pdf.destroy(); } catch (e) { /* ignore */ }
+  }
+  if (!blocks.length) throw new Error('مفيش نص في الملف');
+  const base = baseName(file.name || 'document') || 'document';
+  const bytes = buildDocx(blocks, { title: base });
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  return {
+    blob: blob,
+    name: latinName(base + '.docx', 'malaffi-' + todayStamp() + '.docx', 'docx'),
+    pages: total, textPages: textPages, ocrPages: ocrPages, empty: empty,
+    paragraphs: blocks.length
+  };
+}
+
+/* ---------- images -> docx ---------- */
+const WIMG = [];
+function wimgRender() {
+  const host = $('#wimgList');
+  const n = WIMG.length;
+  const run = $('#wimgRun');
+  const sub = $('#wimgSub');
+  if (sub) sub.textContent = !n ? 'مفيش صور لسه'
+    : (n === 1 ? 'صورة واحدة — هتطلع في صفحة' : n === 2 ? 'صورتين — كل واحدة في صفحة' : n + ' صور — كل صورة في صفحة');
+  if (run) { run.disabled = !n; run.textContent = n ? 'اعمل Word (' + n + ')' : 'اعمل Word'; }
+  if (!host) return;
+  host.innerHTML = '';
+  WIMG.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML =
+      '<span class="num">' + (i + 1) + '</span>' +
+      '<img class="pic" alt="" src="' + esc(it.url) + '">' +
+      '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + (it.w ? ' · <span dir="ltr">' + it.w + '×' + it.h + '</span>' : '') + '</div></div>' +
+      '<div class="acts">' +
+      '<button class="mini" type="button" data-a="up" data-i="' + i + '" aria-label="قدّم">' + SVG.up + '</button>' +
+      '<button class="mini" type="button" data-a="down" data-i="' + i + '" aria-label="أخّر"' + (i === n - 1 ? ' disabled' : '') + '>' + SVG.down + '</button>' +
+      '<button class="mini" type="button" data-a="del" data-i="' + i + '" aria-label="امسح">' + SVG.x + '</button>' +
+      '</div>';
+    host.appendChild(el);
+  });
+}
+function wimgClick(ev) {
+  const b = ev.target.closest('button[data-a]');
+  if (!b) return;
+  const i = parseInt(b.getAttribute('data-i'), 10);
+  const a = b.getAttribute('data-a');
+  if (a === 'del') { try { URL.revokeObjectURL(WIMG[i].url); } catch (e) {} WIMG.splice(i, 1); $('#wimgResult').innerHTML = ''; }
+  else if (a === 'up') moveIn(WIMG, i, -1);
+  else if (a === 'down') moveIn(WIMG, i, 1);
+  wimgRender();
+}
+async function wimgAdd(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  busy(true, 'بضيف الصور…', '');
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    busy(true, 'بضيف الصور…', (i + 1) + ' من ' + list.length);
+    const info = await imageInfo(f);
+    if (!info) continue;
+    WIMG.push({ id: nid(), name: f.name || ('صورة-' + (WIMG.length + 1) + '.jpg'), size: f.size, blob: f, url: URL.createObjectURL(f), w: info.w, h: info.h });
+  }
+  busy(false);
+  wimgRender();
+}
+
+/* A4 text area: 11906 x 16838 twips page, 1134 margins -> 9638 x 14570 twips.
+   drawing extents are EMU, and one twip is 635 EMU. */
+const WIMG_AREA = { w: 9638 * 635, h: 14570 * 635 };
+function wimgExt(name, type) {
+  const t = (type || '').toLowerCase();
+  if (t === 'image/png') return 'png';
+  if (t === 'image/gif') return 'gif';
+  if (t === 'image/bmp') return 'bmp';
+  if (t === 'image/jpeg') return 'jpeg';
+  return /\.png$/i.test(name || '') ? 'png' : 'jpeg';
+}
+async function buildDocxImages(items, onProgress) {
+  const enc = new TextEncoder();
+  const files = [];
+  const rels = ['<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'];
+  const paras = [];
+  const usedExt = {};
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (onProgress) onProgress(i + 1, items.length);
+    let blob = it.blob;
+    let ext = wimgExt(it.name, blob.type);
+    /* keep the original bytes for jpeg/png; anything else becomes a jpeg */
+    if (ext !== 'jpeg' && ext !== 'png') {
+      blob = await blobToJpeg(it.blob, 2400, 0.9);
+      ext = 'jpeg';
+    }
+    let dims = it.w && it.h ? { w: it.w, h: it.h } : await imageInfo(blob);
+    if (!dims || !dims.w || !dims.h) dims = { w: 1200, h: 1600 };
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const name = 'image' + (i + 1) + '.' + (ext === 'jpeg' ? 'jpg' : ext);
+    files.push({ name: 'word/media/' + name, data: bytes });
+    usedExt[ext] = true;
+    rels.push('<Relationship Id="rIdImg' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + name + '"/>');
+    /* fit inside the text area, keep the aspect ratio */
+    const ratio = Math.min(WIMG_AREA.w / dims.w, WIMG_AREA.h / dims.h);
+    const cx = Math.round(dims.w * ratio);
+    const cy = Math.round(dims.h * ratio);
+    paras.push(
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing>' +
+      '<wp:inline distT="0" distB="0" distL="0" distR="0">' +
+      '<wp:extent cx="' + cx + '" cy="' + cy + '"/>' +
+      '<wp:docPr id="' + (i + 1) + '" name="صورة ' + (i + 1) + '"/>' +
+      '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+      '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+      '<pic:nvPicPr><pic:cNvPr id="' + (i + 1) + '" name="' + name + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+      '<pic:blipFill><a:blip r:embed="rIdImg' + (i + 1) + '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+      '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>' +
+      '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' +
+      (i < items.length - 1 ? '<w:r><w:br w:type="page"/></w:r>' : '') +
+      '</w:p>');
+  }
+  const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+    'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
+    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+    'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<w:body>' + paras.join('') +
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
+    '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr>' +
+    '</w:body></w:document>';
+  const defaults = Object.keys(usedExt).map(e =>
+    '<Default Extension="' + (e === 'jpeg' ? 'jpeg' : e) + '" ContentType="image/' + e + '"/>').join('');
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' + defaults +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>';
+  const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
+  const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels.join('') + '</Relationships>';
+  const all = [
+    { name: '[Content_Types].xml', data: enc.encode(contentTypes) },
+    { name: '_rels/.rels', data: enc.encode(rootRels) },
+    { name: 'word/document.xml', data: enc.encode(documentXml) },
+    { name: 'word/_rels/document.xml.rels', data: enc.encode(docRels) },
+    { name: 'word/styles.xml', data: enc.encode(stylesXml) }
+  ].concat(files);
+  return { blob: zipStore(all), count: items.length };
+}
+async function wimgMake() {
+  if (!WIMG.length) return;
+  const btn = $('#wimgRun');
+  if (btn) btn.disabled = true;
+  busy(true, 'بنعمل ملف Word…', '');
+  try {
+    const out = await buildDocxImages(WIMG, (i, n) => busy(true, 'بنعمل ملف Word…', i + ' من ' + n));
+    busy(false);
+    const blob = new Blob([out.blob], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const name = latinName('صور-' + todayStamp() + '.docx', 'malaffi-images-' + todayStamp() + '.docx', 'docx');
+    resultCard($('#wimgResult'), {
+      title: 'ملف الـWord جاهز',
+      sub: (out.count === 1 ? 'صورة واحدة' : out.count === 2 ? 'صورتين' : out.count + ' صور') + ' · كل صورة في صفحة A4 · ' + fmtBytes(blob.size),
+      blob: blob, name: name, kind: 'doc'
+    });
+    toast('الملف جاهز — نزّله أو شاركه');
+  } catch (e) {
+    busy(false);
+    toast('مقدرتش أعمل الملف: ' + (e && e.message ? e.message : 'خطأ'), 4200);
+  } finally {
+    if (btn) btn.disabled = !!WIMG.length ? false : true;
+  }
+}
+</script>
+<script>
+'use strict';
 /* ============ PDF form filling ============ */
 const FORMFILL = { doc: null, name: '', fields: [] };
 
@@ -4669,6 +5090,13 @@ function init() {
 
   $('#pickConvBtn').addEventListener('click', () => openPicker($('#convInput')));
   pickFiles($('#convInput'), files => { void addConvFiles(files); });
+  $('#pickWordBtn').addEventListener('click', () => openPicker($('#wordInput')));
+  pickFiles($('#wordInput'), files => { void loadWordPdf(files[0]); });
+  $('#wordRun').addEventListener('click', () => { void runWordConvert(); });
+  $('#pickWimgBtn').addEventListener('click', () => openPicker($('#wimgInput')));
+  pickFiles($('#wimgInput'), files => { void wimgAdd(files); });
+  $('#wimgList').addEventListener('click', wimgClick);
+  $('#wimgRun').addEventListener('click', () => { void wimgMake(); });
   $('#convList').addEventListener('click', onConvClick);
   $('#convQuality').addEventListener('input', e => { $('#convQVal').textContent = e.target.value; });
   $('#convFmt').addEventListener('change', e => {

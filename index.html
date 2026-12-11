@@ -1027,7 +1027,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T17:55';
+window.MALAFFI_BUILD = '2026-12-11T18:05';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1859,7 +1859,8 @@ async function addImageFiles(files) {
       blob: prep.file || f,
       url: URL.createObjectURL(prep.file || f),
       w: prep.w, h: prep.h,
-      rotated: !!prep.rotated
+      rotated: !!prep.rotated,
+      recode: !!prep.recode
     };
     try { await trimPrepare(item); } catch (e) { /* keep the picture as it is */ }
     state.project.push(item);
@@ -1929,7 +1930,7 @@ async function buildProjectPdf(items, nameIn) {
          pixel resampled or re-compressed. A trim does not cut and re-encode it -
          it clips the page to the part we want to show, so the stored image stays
          the original one at its original size. */
-      if (qOpt === 'high' && !filtered && (real === 'jpg' || real === 'png') && !it.rotated) {
+      if (qOpt === 'high' && !filtered && (real === 'jpg' || real === 'png') && !it.recode) {
         img = real === 'png' ? await doc.embedPng(raw) : await doc.embedJpg(raw);
         if (trimmed) crop = it.crop;
       } else {
@@ -4974,6 +4975,31 @@ function jpegOrientation(u8) {
   }
   return 1;
 }
+/* what a JPEG really is: a PDF may only carry a baseline JPEG (SOF0). A
+   progressive one (SOF2) is refused by strict readers, and a CMYK one comes out
+   with the colours inverted. Both have to be redrawn once. */
+function jpegFacts(u8) {
+  const out = { progressive: false, cmyk: false, orientation: 1 };
+  if (!u8 || u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) return out;
+  out.orientation = jpegOrientation(u8);
+  let i = 2;
+  while (i + 4 < u8.length) {
+    if (u8[i] !== 0xFF) { i += 1; continue; }
+    const m = u8[i + 1];
+    if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+    if (m === 0xDA || m === 0xD9) break;
+    const len = (u8[i + 2] << 8) | u8[i + 3];
+    if (len < 2) break;
+    if (m === 0xC2 || m === 0xC6 || m === 0xCA || m === 0xCE) out.progressive = true;
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+      if (i + 9 < u8.length && u8[i + 9] === 4) out.cmyk = true;   /* 4 components */
+    }
+    if (m === 0xEE && i + 4 + 5 < u8.length &&
+        String.fromCharCode(u8[i + 4], u8[i + 5], u8[i + 6], u8[i + 7], u8[i + 8]) === 'Adobe') out.cmyk = true;
+    i += 2 + len;
+  }
+  return out;
+}
 async function imgPrep(file) {
   let f = file;
   const head = new Uint8Array(await f.slice(0, 64).arrayBuffer());
@@ -4983,9 +5009,15 @@ async function imgPrep(file) {
   }
   const info = await imageInfo(f);
   if (!info || !info.w || !info.h) throw new Error('DECODE');
-  const head2 = new Uint8Array(await f.slice(0, 131072).arrayBuffer());
-  const orient = (head2[0] === 0xFF && head2[1] === 0xD8) ? jpegOrientation(head2) : 1;
-  return { file: f, w: info.w, h: info.h, converted: f !== file, rotated: orient > 1 };
+  const head2 = new Uint8Array(await f.slice(0, 262144).arrayBuffer());
+  const isJpeg = head2[0] === 0xFF && head2[1] === 0xD8;
+  const facts = isJpeg ? jpegFacts(head2) : { progressive: false, cmyk: false, orientation: 1 };
+  return {
+    file: f, w: info.w, h: info.h, converted: f !== file,
+    rotated: facts.orientation > 1,
+    /* these cannot go into the PDF as they are */
+    recode: facts.progressive || facts.cmyk || facts.orientation > 1
+  };
 }
 </script>
 <script>

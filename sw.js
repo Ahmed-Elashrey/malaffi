@@ -1,14 +1,16 @@
-const CACHE = 'malaffi-hosted-v16';
-/* the page itself plus the PDF libraries: small, cached first so the app opens offline */
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/tesseract.min.js', './lib/jpegjs.js', './lib/fontkit.umd.min.js', './lib/NotoNaskhArabic-Regular.ttf'];
-/* the OCR data: large, cached right after so text recognition works offline too */
-const EXTRA = ['./ocr/core.js.gz.b64', './ocr/ara.gz.b64', './ocr/eng.gz.b64', './ocr/worker.gz.b64'];
+const CACHE = 'malaffi-hosted-v17';
+/* Only the page and its icons are fetched up front. Everything else (the PDF libraries,
+   the OCR engine and its data, the HEIC decoder) is cached the first time a feature
+   actually asks for it, so opening the app does not pull megabytes in the background.
+   Offline still works for every feature once it has been used once. */
+const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(CORE).catch(() => {});
-    await Promise.allSettled(EXTRA.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+    /* the page was just loaded, so take it from the browser's own cache when it is
+       still fresh instead of pulling it down a second time */
+    await c.add(new Request('./', { cache: 'default' })).catch(() => {});
+    await c.addAll(CORE.filter(u => u !== './')).catch(() => {});
     /* no skipWaiting: a new build must never take the page over mid-session, so it
        waits and activates on the next natural open */
   })());

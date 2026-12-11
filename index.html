@@ -136,6 +136,36 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .mini svg{width:16px;height:16px}
 .mini[disabled]{opacity:.3;pointer-events:none}
 .mini.is-on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.item{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* ---- trim bar: one line + a switch at the top of the card ---- */
+.trimbar{display:flex;align-items:flex-start;gap:11px;margin-top:12px;padding:10px 11px;border:1px solid var(--line);
+  border-radius:var(--radius-sm);background:var(--surface-2)}
+.tsw{flex:none;width:46px;height:27px;border-radius:99px;border:1px solid var(--line);background:var(--line);
+  position:relative;cursor:pointer;padding:0;transition:background .18s ease,border-color .18s ease;margin-top:2px}
+.tsw .tsw-k{position:absolute;top:2px;inset-inline-start:2px;width:21px;height:21px;border-radius:50%;background:var(--surface);
+  box-shadow:0 1px 3px rgba(20,30,28,.28);transition:left .18s ease}
+.tsw.is-on{background:var(--accent);border-color:var(--accent)}
+.tsw.is-on .tsw-k{inset-inline-start:21px;background:#fff}
+.trm{min-width:0}
+.trm-t{font-size:13.5px;font-weight:800}
+.trm-s{font-size:12px;color:var(--ink-2);line-height:1.5}
+/* ---- manual crop ---- */
+.cropx{z-index:75}
+.crop-stage{flex:1;display:grid;place-items:center;padding:18px;overflow:hidden;touch-action:none;overscroll-behavior:contain}
+.crop-wrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.crop-wrap img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;border-radius:4px}
+.crop-shade{position:absolute;background:rgba(9,14,13,.58);pointer-events:none}
+.crop-box{position:absolute;border:2px solid var(--accent);cursor:move;touch-action:none}
+.ch{position:absolute;width:30px;height:30px;display:grid;place-items:center;touch-action:none}
+.ch::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--accent);
+  box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.c-nw{left:-15px;top:-15px}.c-n{left:50%;margin-left:-15px;top:-15px}.c-ne{right:-15px;top:-15px}
+.c-w{left:-15px;top:50%;margin-top:-15px}.c-e{right:-15px;top:50%;margin-top:-15px}
+.c-sw{left:-15px;bottom:-15px}.c-s{left:50%;margin-left:-15px;bottom:-15px}.c-se{right:-15px;bottom:-15px}
+.crop-note{padding:0 16px 12px;font-size:12.5px;color:var(--ink-2);text-align:center}
+.crop-stage.dragging .crop-box{border-color:var(--accent)}
+[data-theme="dark"] .crop-shade{background:rgba(0,0,0,.62)}
+[data-theme="dark"] .ch::after{background:#0F1517}
 /* chips for pdf pages */
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:12px}
 .chips.thumb-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
@@ -427,11 +457,17 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>الترتيب والتعديل</h2></div>
         <p class="card-sub" id="projSub">مفيش صور لسه. أضف من لينك أو من الموبايل.</p>
+        <div class="trimbar" id="trimBar" hidden>
+          <button class="tsw is-on" id="trimAllBtn" type="button" role="switch" aria-checked="true" aria-label="قص الحواف السودا"><span class="tsw-k"></span></button>
+          <div class="trm">
+            <div class="trm-t">قص الحواف السودا</div>
+            <div class="trm-s" id="projTrimHint">بيتقصّ لوحده أول ما تضيف الصورة. اقفله من هنا، أو من زرار المقص على صورة واحدة. ودوس مطوّل على أي صورة تظبط القص بإيدك.</div>
+          </div>
+        </div>
         <div id="projFilterWrap" hidden>
           <div class="lbl" style="margin-top:12px">فلتر لكل الصور</div>
           <div class="fchips" id="projFilters"></div>
           <p class="hint" id="projFilterHint">الفلتر بيتطبق على كل الصور قبل ما الـPDF يتعمل — وشوف شكله في الصور تحت.</p>
-          <p class="hint" id="projTrimHint">الحواف السودا بتتقصّ لوحدها. لو صورة عايزها زي ما هي، دوس زرار المقص.</p>
         </div>
         <div class="order" id="orderList"></div>
         <div class="row" style="margin-top:11px" id="projTools" hidden>
@@ -904,6 +940,33 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   </div>
 </div>
 
+<!-- manual crop -->
+<div class="scanx cropx" id="cropScr" hidden>
+  <div class="sx-top">
+    <button class="vbtn" id="cropClose" type="button" aria-label="اقفل">&#10005;</button>
+    <div class="sx-ttl"><div class="sx-t">ظبط القص</div><div class="sx-s" id="cropSize"></div></div>
+  </div>
+  <div class="crop-stage" id="cropStage">
+    <div class="crop-wrap" id="cropWrap">
+      <img id="cropImg" alt="" draggable="false">
+      <div class="crop-shade" id="csT"></div>
+      <div class="crop-shade" id="csB"></div>
+      <div class="crop-shade" id="csL"></div>
+      <div class="crop-shade" id="csR"></div>
+      <div class="crop-box" id="cropBox">
+        <i class="ch c-nw" data-h="nw"></i><i class="ch c-n" data-h="n"></i><i class="ch c-ne" data-h="ne"></i>
+        <i class="ch c-w" data-h="w"></i><i class="ch c-e" data-h="e"></i>
+        <i class="ch c-sw" data-h="sw"></i><i class="ch c-s" data-h="s"></i><i class="ch c-se" data-h="se"></i>
+      </div>
+    </div>
+  </div>
+  <div class="crop-note" id="cropHint">اسحب الأطراف أو الزوايا بإصبعك</div>
+  <div class="sx-foot">
+    <button class="btn btn-line" id="cropAutoBtn" type="button">القص التلقائي</button>
+    <button class="btn btn-primary" id="cropApplyBtn" type="button">طبّق القص</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sheet" id="busy" aria-hidden="true">
   <div class="box">
@@ -958,7 +1021,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T14:55';
+window.MALAFFI_BUILD = '2026-12-11T15:05';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1549,6 +1612,7 @@ const state = {
   found: [],
   project: [],
   projFilter: 'orig',
+  trimAll: true,          /* the project-wide switch for the automatic black-edge crop */
   merge: [],
   conv: [],
   shrink: [],
@@ -1631,6 +1695,8 @@ function renderProject() {
   const fw = $('#projFilterWrap');
   if (fw) fw.hidden = !n;
   renderProjFilters();
+  const bar = $('#trimBar');
+  if (bar) bar.hidden = !n;
   const makeBtn = $('#makePdfBtn');
   makeBtn.disabled = !n;
   makeBtn.textContent = n ? 'اعمل PDF (' + n + ')' : 'اعمل PDF';
@@ -1638,7 +1704,9 @@ function renderProject() {
   state.project.forEach((it, i) => {
     const el = document.createElement('div');
     el.className = 'item';
-    const dims = (it.trim && it.crop) ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
+    el.setAttribute('data-i', i);
+    const on = trimOn(it);
+    const dims = on ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
     el.innerHTML =
       '<span class="num">' + (i + 1) + '</span>' +
       '<img class="pic" alt="" src="' + esc(trimListUrl(it)) + '">' +
@@ -1646,7 +1714,7 @@ function renderProject() {
       '<div class="acts">' +
       '<button class="mini" type="button" data-a="up" data-i="' + i + '" aria-label="قدّم">' + SVG.up + '</button>' +
       '<button class="mini" type="button" data-a="down" data-i="' + i + '" aria-label="أخّر"' + (i === n - 1 ? ' disabled' : '') + '>' + SVG.down + '</button>' +
-      (it.crop ? '<button class="mini' + (it.trim ? ' is-on' : '') + '" type="button" data-a="trim" data-i="' + i + '" aria-label="' + (it.trim ? 'رجّع الحواف' : 'اقصص الحواف') + '" title="' + (it.trim ? 'الحواف مقصوصة' : 'الحواف زي ما هي') + '">' + SVG.scissors + '</button>' : '') +
+      ((it.crop && (it.manual || state.trimAll !== false)) ? '<button class="mini' + (on ? ' is-on' : '') + '" type="button" data-a="trim" data-i="' + i + '" aria-label="' + (on ? 'رجّع الحواف' : 'اقصص الحواف') + '" title="' + (on ? 'الحواف مقصوصة' : 'الحواف زي ما هي') + '">' + SVG.scissors + '</button>' : '') +
       '<button class="mini" type="button" data-a="dup" data-i="' + i + '" aria-label="نسخة زيادة">' + SVG.dup + '</button>' +
       '<button class="mini" type="button" data-a="del" data-i="' + i + '" aria-label="امسح">' + SVG.x + '</button>' +
       '</div>';
@@ -1704,7 +1772,9 @@ function renderMergeList() {
   state.merge.forEach((it, i) => {
     const el = document.createElement('div');
     el.className = 'item';
-    const dims = (it.trim && it.crop) ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
+    el.setAttribute('data-i', i);
+    const on = trimOn(it);
+    const dims = on ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
     el.innerHTML =
       '<span class="num">' + (i + 1) + '</span>' +
       '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + ' · ' + (it.pages || '?') + ' صفحة</div></div>' +
@@ -1725,7 +1795,9 @@ function renderConvList() {
   state.conv.forEach((it, i) => {
     const el = document.createElement('div');
     el.className = 'item';
-    const dims = (it.trim && it.crop) ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
+    el.setAttribute('data-i', i);
+    const on = trimOn(it);
+    const dims = on ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
     el.innerHTML =
       '<span class="num">' + (i + 1) + '</span>' +
       '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + (dims ? ' · <span dir="ltr">' + dims + '</span>' : '') + '</div></div>' +
@@ -1812,7 +1884,7 @@ async function buildProjectPdf(items, nameIn) {
       const raw = new Uint8Array(await it.blob.arrayBuffer());
       /* the bytes decide the type, not the file name or the mime header */
       const real = sniffImageKind(raw);
-      const trimmed = !!(it.trim && it.crop);
+      const trimmed = trimOn(it);
       /* best quality: the picture goes into the PDF exactly as it arrived, not one
          pixel resampled or re-compressed. A trim does not cut and re-encode it -
          it clips the page to the part we want to show, so the stored image stays
@@ -4455,9 +4527,12 @@ async function trimPreview(blob, crop, side) {
 async function trimPrepare(item) {
   item.crop = null;
   item.trim = false;
+  item.autoCrop = null;
+  item.manual = false;
   const crop = await trimDetect(item.blob);
   if (!crop) return false;
   item.crop = crop;
+  item.autoCrop = JSON.parse(JSON.stringify(crop));
   item.trim = true;
   try {
     const prev = await trimPreview(item.blob, crop, 280);
@@ -4465,8 +4540,24 @@ async function trimPrepare(item) {
   } catch (e) { /* the list can fall back to the original */ }
   return true;
 }
+/* is this picture actually trimmed right now?
+   a crop the user set by hand always counts; an automatic one only while the
+   project-wide switch is on */
+function trimOn(it) {
+  if (!it || !it.crop || !it.trim) return false;
+  if (it.manual) return true;
+  return state.trimAll !== false;
+}
 function trimListUrl(it) {
-  return (it.trim && it.previewUrl) ? it.previewUrl : it.url;
+  return (trimOn(it) && it.previewUrl) ? it.previewUrl : it.url;
+}
+/* free the list thumbnail, but never one another row is still using (a duplicate) */
+function trimDropPreview(it) {
+  const u = it && it.previewUrl;
+  if (!u) return;
+  if (state.project.some(p => p !== it && p.previewUrl === u)) { it.previewUrl = ''; return; }
+  try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ }
+  it.previewUrl = '';
 }
 function trimToggle(i) {
   const it = state.project[i];
@@ -4474,6 +4565,191 @@ function trimToggle(i) {
   it.trim = !it.trim;
   renderProject();
   toast(it.trim ? 'الحواف اتقصّت' : 'الصورة زي ما هي');
+}
+
+/* project-wide switch for the automatic crop */
+function trimSetAll(on, quiet) {
+  state.trimAll = !!on;
+  storeSet('malaffi.trimAll', on ? '1' : '0');
+  const b = document.getElementById('trimAllBtn');
+  if (b) { b.classList.toggle('is-on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  renderProject();
+  if (!quiet) toast(on ? 'قص الحواف شغال' : 'قص الحواف مقفول — الصور بتتحط زي ما هي');
+}
+</script>
+<script>
+'use strict';
+/* ============ manual crop: long press an image row, drag the edges ============ */
+/* The rect is kept in the ORIGINAL bitmap's pixels, so the PDF path can clip the
+   original image to it at native resolution - nothing is resampled or re-encoded. */
+const CROPUI = { i: -1, im: null, s: 1, rect: { x: 0, y: 0, w: 0, h: 0 }, drag: null, dirty: false };
+
+function cropEl(id) { return document.getElementById(id); }
+
+function cropOpen(i) {
+  const it = state.project[i];
+  if (!it || !it.blob) return;
+  CROPUI.i = i;
+  CROPUI.rect = null;
+  CROPUI.drag = null;
+  CROPUI.dirty = false;
+  const scr = cropEl('cropScr');
+  if (!scr) return;
+  scr.hidden = false;
+  document.documentElement.classList.add('no-scroll');
+  const im = cropEl('cropImg');
+  im.onload = () => {
+    CROPUI.im = im;
+    cropFit();
+    const r = it.crop || { x: 0, y: 0, w: im.naturalWidth, h: im.naturalHeight };
+    CROPUI.rect = { x: r.x, y: r.y, w: r.w, h: r.h };
+    cropPaint();
+  };
+  im.onerror = () => { cropClose(); toast('الصورة مش بتتقرأ'); };
+  im.src = it.url;                      /* the original, not the trimmed preview */
+  cropEl('cropAutoBtn').disabled = !it.autoCrop;
+  cropEl('cropHint').textContent = it.crop && it.crop.manual
+    ? 'ده القص اللي ظبطته بإيدك. اسحب الأطراف أو الزوايا تغيّره.'
+    : 'اسحب الأطراف أو الزوايا بإصبعك، أو اسحب من نص الإطار تحرّكه.';
+}
+function cropClose() {
+  const scr = cropEl('cropScr');
+  if (!scr) return;
+  scr.hidden = true;
+  document.documentElement.classList.remove('no-scroll');
+  const im = cropEl('cropImg');
+  if (im) { im.removeAttribute('src'); im.onload = null; }
+  CROPUI.im = null; CROPUI.drag = null; CROPUI.i = -1;
+}
+/* fit the picture inside the stage; s = display pixels per image pixel */
+function cropFit() {
+  const st = cropEl('cropStage'), im = CROPUI.im, wrap = cropEl('cropWrap');
+  if (!st || !im || !im.naturalWidth) return;
+  const pad = 18;
+  const aw = Math.max(60, st.clientWidth - pad * 2);
+  const ah = Math.max(60, st.clientHeight - pad * 2);
+  const s = Math.min(aw / im.naturalWidth, ah / im.naturalHeight);
+  CROPUI.s = s;
+  wrap.style.width = Math.round(im.naturalWidth * s) + 'px';
+  wrap.style.height = Math.round(im.naturalHeight * s) + 'px';
+}
+function cropPaint() {
+  const im = CROPUI.im, wrap = cropEl('cropWrap');
+  if (!im || !wrap || !CROPUI.rect) return;
+  const W = Math.round(im.naturalWidth * CROPUI.s), H = Math.round(im.naturalHeight * CROPUI.s);
+  const r = CROPUI.rect;
+  const x = Math.round(r.x * CROPUI.s), y = Math.round(r.y * CROPUI.s);
+  const w = Math.round(r.w * CROPUI.s), h = Math.round(r.h * CROPUI.s);
+  const box = cropEl('cropBox');
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+  box.style.width = Math.max(1, w) + 'px'; box.style.height = Math.max(1, h) + 'px';
+  const set = (id, l, t, ww, hh) => {
+    const el = cropEl(id);
+    el.style.left = l + 'px'; el.style.top = t + 'px';
+    el.style.width = Math.max(0, ww) + 'px'; el.style.height = Math.max(0, hh) + 'px';
+  };
+  set('csT', 0, 0, W, y);
+  set('csB', 0, y + h, W, Math.max(0, H - (y + h)));
+  set('csL', 0, y, x, h);
+  set('csR', x + w, y, Math.max(0, W - (x + w)), h);
+  cropEl('cropSize').textContent = r.w + '×' + r.h + ' · من ' + im.naturalWidth + '×' + im.naturalHeight;
+}
+function cropDown(e) {
+  const h = e.target.closest('.ch');
+  const inBox = e.target.closest('#cropBox');
+  if (!h && !inBox) return;
+  if (e.button && e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  CROPUI.drag = { h: h ? h.getAttribute('data-h') : 'move', x0: e.clientX, y0: e.clientY, r0: Object.assign({}, CROPUI.rect), id: e.pointerId };
+  const st = cropEl('cropStage');
+  try { st.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  st.classList.add('dragging');
+}
+function cropMove(e) {
+  const d = CROPUI.drag;
+  if (!d || e.pointerId !== d.id) return;
+  e.preventDefault();
+  const im = CROPUI.im;
+  if (!im) return;
+  const W = im.naturalWidth, H = im.naturalHeight;
+  const dx = (e.clientX - d.x0) / CROPUI.s, dy = (e.clientY - d.y0) / CROPUI.s;
+  const MIN = Math.max(8, Math.round(26 / CROPUI.s));   /* 26 display px minimum side */
+  let r = { x: d.r0.x, y: d.r0.y, w: d.r0.w, h: d.r0.h };
+  const hd = d.h;
+  if (hd === 'move') {
+    r.x = Math.min(Math.max(0, d.r0.x + dx), W - r.w);
+    r.y = Math.min(Math.max(0, d.r0.y + dy), H - r.h);
+  } else {
+    let x0 = d.r0.x, y0 = d.r0.y, x1 = d.r0.x + d.r0.w, y1 = d.r0.y + d.r0.h;
+    if (hd.indexOf('w') >= 0) x0 = Math.min(Math.max(0, d.r0.x + dx), x1 - MIN);
+    if (hd.indexOf('e') >= 0) x1 = Math.max(Math.min(W, d.r0.x + d.r0.w + dx), x0 + MIN);
+    if (hd.indexOf('n') >= 0) y0 = Math.min(Math.max(0, d.r0.y + dy), y1 - MIN);
+    if (hd.indexOf('s') >= 0) y1 = Math.max(Math.min(H, d.r0.y + d.r0.h + dy), y0 + MIN);
+    r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  CROPUI.rect = { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) };
+  CROPUI.dirty = true;
+  cropPaint();
+}
+function cropUp(e) {
+  const d = CROPUI.drag;
+  if (!d || (e && e.pointerId !== d.id)) return;
+  CROPUI.drag = null;
+  const st = cropEl('cropStage');
+  if (st) st.classList.remove('dragging');
+  try { st.releasePointerCapture(d.id); } catch (err) { /* ignore */ }
+}
+/* write the manual rect onto the item and rebuild its list thumbnail */
+async function cropApply() {
+  const it = state.project[CROPUI.i];
+  const im = CROPUI.im;
+  if (!it || !im || !CROPUI.rect) return;
+  const W = im.naturalWidth, H = im.naturalHeight;
+  const r = CROPUI.rect;
+  if (r.w < 8 || r.h < 8) { toast('القص صغير أوي'); return; }
+  const whole = r.x <= 0 && r.y <= 0 && r.w >= W && r.h >= H;
+  cropClose();
+  await cropSet(it, whole ? null : { x: r.x, y: r.y, w: r.w, h: r.h, src: { w: W, h: H }, manual: true });
+  renderProject();
+  toast(whole ? 'الصورة رجعت زي ما هي' : 'القص اتظبط');
+}
+/* put the automatic crop back */
+async function cropResetAuto() {
+  const it = state.project[CROPUI.i];
+  if (!it) return;
+  cropClose();
+  if (!it.autoCrop) { await cropSet(it, null); renderProject(); toast('الصورة زي ما هي'); return; }
+  await cropSet(it, Object.assign({}, it.autoCrop, { cut: it.autoCrop.cut ? Object.assign({}, it.autoCrop.cut) : null }));
+  renderProject();
+  toast('رجعنا للقص التلقائي');
+}
+async function cropSet(it, crop) {
+  it.crop = crop;
+  it.trim = !!crop;
+  it.manual = !!(crop && crop.manual);
+  trimDropPreview(it);
+  if (!crop) return;
+  try {
+    const prev = await trimPreview(it.blob, crop, 280);
+    if (prev) it.previewUrl = URL.createObjectURL(prev);
+  } catch (e) { /* the row falls back to the original */ }
+}
+function cropBind() {
+  const st = cropEl('cropStage');
+  if (!st) return;
+  st.addEventListener('pointerdown', cropDown);
+  st.addEventListener('pointermove', cropMove);
+  st.addEventListener('pointerup', cropUp);
+  st.addEventListener('pointercancel', cropUp);
+  st.addEventListener('lostpointercapture', cropUp);
+  cropEl('cropClose').addEventListener('click', cropClose);
+  cropEl('cropApplyBtn').addEventListener('click', () => { void cropApply(); });
+  cropEl('cropAutoBtn').addEventListener('click', () => { void cropResetAuto(); });
+  window.addEventListener('resize', () => {
+    if (cropEl('cropScr').hidden) return;
+    cropFit(); cropPaint();
+  });
 }
 </script>
 <script>
@@ -4691,9 +4967,7 @@ function onProjectClick(ev) {
   if (a === 'del') {
     const gone = state.project[i];
     try { URL.revokeObjectURL(gone.url); } catch (e) { /* ignore */ }
-    if (gone.previewUrl && !state.project.some((p, k) => k !== i && p.previewUrl === gone.previewUrl)) {
-      try { URL.revokeObjectURL(gone.previewUrl); } catch (e) { /* ignore */ }
-    }
+    trimDropPreview(gone);
     state.project.splice(i, 1);
     $('#imgResult').innerHTML = '';
   } else if (a === 'up') moveIn(state.project, i, -1);
@@ -4728,6 +5002,42 @@ function onConvClick(ev) {
 }
 
 /* ============ init ============ */
+/* long press (~480ms) on an image row opens the manual crop for that one picture */
+let lpTimer = 0, lpX = 0, lpY = 0, lpFired = 0;
+function projLongPress() {
+  const list = $('#orderList');
+  if (!list) return;
+  const stop = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } };
+  list.addEventListener('pointerdown', e => {
+    if (e.button && e.button !== 0) return;
+    const row = e.target.closest('.item');
+    if (!row) return;
+    if (e.target.closest('button[data-a]')) return;   /* the small buttons keep their own tap */
+    const i = parseInt(row.getAttribute('data-i'), 10);
+    if (!(i >= 0)) return;
+    stop();
+    lpX = e.clientX; lpY = e.clientY;
+    lpTimer = setTimeout(() => {
+      lpTimer = 0;
+      lpFired = Date.now();
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* ignore */ }
+      cropOpen(i);
+    }, 480);
+  });
+  list.addEventListener('pointermove', e => {
+    if (!lpTimer) return;
+    if (Math.abs(e.clientX - lpX) > 10 || Math.abs(e.clientY - lpY) > 10) stop();
+  });
+  list.addEventListener('pointerup', stop);
+  list.addEventListener('pointercancel', stop);
+  list.addEventListener('pointerleave', stop);
+  /* a long press must not also open the picture */
+  list.addEventListener('click', e => {
+    if (Date.now() - lpFired < 800) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  list.addEventListener('contextmenu', e => { if (e.target.closest('.item')) e.preventDefault(); });
+}
+
 function init() {
   applyTheme();
   const stamp = document.getElementById('buildStamp');
@@ -4781,11 +5091,20 @@ function init() {
     if (b && b.getAttribute('data-f')) setProjFilter(b.getAttribute('data-f'));
   });
   $('#orderList').addEventListener('click', onProjectClick);
+  projLongPress();
+  state.trimAll = storeGet('malaffi.trimAll') !== '0';
+  const tab = $('#trimAllBtn');
+  if (tab) {
+    tab.classList.toggle('is-on', state.trimAll);
+    tab.setAttribute('aria-checked', state.trimAll ? 'true' : 'false');
+    tab.addEventListener('click', () => trimSetAll(!state.trimAll));
+  }
+  cropBind();
   $('#reverseBtn').addEventListener('click', () => { state.project.reverse(); renderProject(); });
   $('#clearProj').addEventListener('click', () => {
     state.project.forEach(it => {
       try { URL.revokeObjectURL(it.url); } catch (e) { /* ignore */ }
-      if (it.previewUrl) { try { URL.revokeObjectURL(it.previewUrl); } catch (e) { /* ignore */ } }
+      trimDropPreview(it);
     });
     state.project = [];
     $('#imgResult').innerHTML = '';

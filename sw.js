@@ -1,56 +1,27 @@
-/* Malaffi offline shell */
-const VERSION = 'malaffi-v8';
-const ASSETS = ['./index.html', './manifest.webmanifest', './icon-192.png'];
-
-self.addEventListener('install', (e) => {
+const CACHE = 'malaffi-hosted-v1';
+/* the page itself plus the PDF libraries: small, cached first so the app opens offline */
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/tesseract.min.js'];
+/* the OCR data: large, cached right after so text recognition works offline too */
+const EXTRA = ['./ocr/core.js.gz.b64', './ocr/ara.gz.b64', './ocr/eng.gz.b64', './ocr/worker.gz.b64'];
+self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    const c = await caches.open(VERSION);
-    for (const a of ASSETS) {
-      try {
-        const r = await fetch(new Request(a, { cache: 'reload' }));
-        if (r && r.ok) await c.put(a, r);
-      } catch (_) {}
-    }
+    const c = await caches.open(CACHE);
+    await c.addAll(CORE).catch(() => {});
+    await Promise.allSettled(EXTRA.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
     await self.skipWaiting();
   })());
 });
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)));
-    await self.clients.claim();
-  })());
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (req.mode === 'navigate') {
-    e.respondWith((async () => {
-      try {
-        const res = await fetch(req, { cache: 'no-store' });
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      } catch (_) {
-        return (await caches.match(req)) || (await caches.match('./index.html')) || new Response('', { status: 504 });
-      }
-    })());
-    return;
-  }
-  e.respondWith((async () => {
-    const hit = await caches.match(req);
-    if (hit) return hit;
-    try {
-      const res = await fetch(req);
-      const copy = res.clone();
-      caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
-      return res;
-    } catch (_) {
-      return new Response('', { status: 504 });
-    }
-  })());
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const nav = e.request.mode === 'navigate';
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
+    return res;
+  }).catch(() => nav ? caches.match('./index.html') : Response.error())));
 });

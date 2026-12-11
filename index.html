@@ -146,6 +146,8 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .chip{position:relative;aspect-ratio:1;border-radius:11px;border:1px solid var(--line);background:var(--surface-2);
   display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer}
 .chip.is-on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.fchips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.fchips .chip{aspect-ratio:auto;padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:700}
 .chip .o{position:absolute;inset-block-start:3px;inset-inline-start:5px;font-size:9.5px;font-weight:700;opacity:.85}
 /* result */
 .result{margin-top:12px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:14px;padding:13px}
@@ -292,9 +294,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 16px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
 .live-top .vbtn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.24);color:#fff}
 .live-hint{color:#fff;font-size:12.5px;font-weight:700;opacity:.9}
-.live-top #scanTorch{width:42px;height:42px;padding:0}
-.live-top #scanTorch svg{width:20px;height:20px}
-.live-top #scanTorch.is-on{background:#F6D77A;border-color:#F6D77A;color:#123029}
+.live-top #scanTorch{width:44px;height:44px;padding:0;background:rgba(0,0,0,.62);border:2px solid rgba(255,255,255,.30);color:#fff}
+.live-top #scanTorch svg{width:21px;height:21px}
+.live-top #scanTorch.is-on{background:#F6D77A;border-color:#F6D77A;color:#123029;box-shadow:0 0 0 3px rgba(246,215,122,.28)}
 .live-frame{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 58px) 14px calc(env(safe-area-inset-bottom,0px) + 118px);z-index:2;pointer-events:none}
 .live-frame i{position:absolute;width:38px;height:38px;border:3px solid rgba(255,255,255,.92);border-radius:6px}
 .live-frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
@@ -383,7 +385,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>صور بسرعة — PDF على طول</h2></div>
-        <p class="card-sub">أسرع طريقة: اختار صور من المعرض، والملف بيتعمل على طول من غير أي تعديل.</p>
+        <p class="card-sub">أسرع طريقة: اختار صور من المعرض، واختار فلتر لو عايز، والملف بيتعمل على طول.</p>
         <input id="fileInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff,.heic" multiple hidden>
         <button class="btn btn-soft btn-block" id="pickImagesBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
@@ -409,6 +411,11 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>الترتيب والتعديل</h2></div>
         <p class="card-sub" id="projSub">مفيش صور لسه. أضف من لينك أو من الموبايل.</p>
+        <div id="projFilterWrap" hidden>
+          <div class="lbl" style="margin-top:12px">فلتر لكل الصور</div>
+          <div class="fchips" id="projFilters"></div>
+          <p class="hint" id="projFilterHint">الفلتر بيتطبق على كل الصور قبل ما الـPDF يتعمل — وشوف شكله في الصور تحت.</p>
+        </div>
         <div class="order" id="orderList"></div>
         <div class="row" style="margin-top:11px" id="projTools" hidden>
           <button class="btn btn-line btn-sm" id="reverseBtn" type="button">اعكس الترتيب</button>
@@ -742,7 +749,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   <div class="live-top">
     <button class="vbtn" id="scanLiveClose" type="button" aria-label="اقفل">&#10005;</button>
     <span class="live-hint">خلي الورقة جوه الكادر</span>
-    <button class="vbtn" id="scanTorch" type="button" aria-label="الفلاش" aria-pressed="false" hidden style="margin-inline-start:auto">
+    <button class="vbtn" id="scanTorch" type="button" aria-label="الفلاش" aria-pressed="false" style="margin-inline-start:auto">
       <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2 5 13.2h5.2L9.4 22 18 10.4h-5.4L13 2z"/></svg>
     </button>
   </div>
@@ -1475,6 +1482,7 @@ async function fetchMetaImage(u) {
 const state = {
   found: [],
   project: [],
+  projFilter: 'orig',
   merge: [],
   conv: [],
   shrink: [],
@@ -1552,6 +1560,9 @@ function renderProject() {
     ? n + ' صورة — رتّبهم بالأسهم، والصفحات هتطلع بنفس الترتيب'
     : 'مفيش صور لسه. أضف من لينك أو من الموبايل.';
   $('#projTools').hidden = !n;
+  const fw = $('#projFilterWrap');
+  if (fw) fw.hidden = !n;
+  renderProjFilters();
   const makeBtn = $('#makePdfBtn');
   makeBtn.disabled = !n;
   makeBtn.textContent = n ? 'اعمل PDF (' + n + ')' : 'اعمل PDF';
@@ -1569,10 +1580,41 @@ function renderProject() {
       '<button class="mini" type="button" data-a="del" data-i="' + i + '" aria-label="امسح">' + SVG.x + '</button>' +
       '</div>';
     const pic = el.querySelector('.pic');
+    if (pic) pic.style.filter = scanFilterCss(state.projFilter);
     if (pic) pic.addEventListener('click', () => viewerOpen(state.project.map((p, k) => ({ src: p.url, label: 'صفحة ' + (k + 1) })), i));
     list.appendChild(el);
   });
   if (!n) list.innerHTML = '<p class="empty">—</p>';
+}
+function renderProjFilters() {
+  const host = $('#projFilters');
+  if (!host) return;
+  host.innerHTML = '';
+  SCAN_FILTERS.forEach(f => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (state.projFilter === f.id ? ' is-on' : '');
+    b.textContent = f.label;
+    b.setAttribute('data-f', f.id);
+    host.appendChild(b);
+  });
+}
+function setProjFilter(id) {
+  state.projFilter = id || 'orig';
+  renderProject();
+}
+/* apply the chosen filter to one image blob, pixel for pixel, before it goes into the PDF */
+async function projFilteredJpeg(it, maxSide) {
+  const bmp = await createImageBitmap(it.blob);
+  const cap = maxSide || 2400;
+  const sc = Math.min(1, cap / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(bmp.width * sc));
+  cv.height = Math.max(1, Math.round(bmp.height * sc));
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  try { bmp.close(); } catch (e) { /* ignore */ }
+  scanApplyFilter(cv, state.projFilter);
+  return await canvasToBlob(cv, 'image/jpeg', 0.92);
 }
 function renderMergeList() {
   const list = $('#mergeList');
@@ -1678,7 +1720,10 @@ async function buildProjectPdf(items, nameIn) {
     let bytes, kind;
     const isJpg = type === 'image/jpeg' || /\.jpe?g$/i.test(it.name);
     const isPng = type === 'image/png' || /\.png$/i.test(it.name);
-    if (isJpg && qOpt === 'high') {
+    if (state.projFilter && state.projFilter !== 'orig') {
+      const fb = await projFilteredJpeg(it, q.maxW || 2400);
+      bytes = new Uint8Array(await fb.arrayBuffer()); kind = 'jpg';
+    } else if (isJpg && qOpt === 'high') {
       bytes = new Uint8Array(await it.blob.arrayBuffer()); kind = 'jpg';
     } else if (isPng && qOpt === 'high') {
       bytes = new Uint8Array(await it.blob.arrayBuffer()); kind = 'png';
@@ -1716,7 +1761,7 @@ function makePdf() {
     title: 'راجع قبل الحفظ',
     sub: 'بنجهز المعاينة…',
     saveLabel: 'احفظ الـPDF',
-    items: items.map((it, i) => ({ src: it.url, label: 'صفحة ' + (i + 1) })),
+    items: items.map((it, i) => ({ src: it.url, label: 'صفحة ' + (i + 1), css: scanFilterCss(state.projFilter) })),
     build: () => buildProjectPdf(items, $('#pdfName').value),
     save: (blob, name) => {
       resultCard($('#imgResult'), {
@@ -2718,6 +2763,7 @@ function reviewGrid(items, placeholder) {
     b.type = 'button';
     b.className = 'rv-pg' + (placeholder ? ' is-ph' : '');
     b.innerHTML = '<img alt="" src="' + esc(it.src) + '"><span class="n">' + (i + 1) + '</span>';
+    if (it.css) { const im = b.querySelector('img'); if (im) im.style.filter = it.css; }
     b.addEventListener('click', () => viewerOpen(REVIEW.pages.length ? REVIEW.pages : REVIEW.items, i));
     grid.appendChild(b);
   });
@@ -3235,30 +3281,40 @@ async function scanStartCamera() {
     $('#scanCamInput').click();
   }
 }
-/* flash / torch: only shown when this device actually reports torch support.
-   iOS Safari usually reports none, so no dead button there. */
+/* flash / torch: the button is always on the camera screen (top). Capability
+   reports are unreliable on some Android builds, so the control never hides:
+   it asks the camera for the torch and says what to do if the phone refuses. */
 function scanTorchReset() {
   SCANLIVE.torch = false;
   SCANLIVE.torchTrack = null;
   const btn = document.getElementById('scanTorch');
-  if (btn) { btn.hidden = true; btn.classList.remove('is-on'); btn.setAttribute('aria-pressed', 'false'); }
+  if (btn) { btn.hidden = false; btn.classList.remove('is-on'); btn.setAttribute('aria-pressed', 'false'); }
+}
+function scanTorchTrack() {
+  if (SCANLIVE.torchTrack) return SCANLIVE.torchTrack;
+  try {
+    const st = SCANLIVE.stream;
+    const t = st && st.getVideoTracks && st.getVideoTracks()[0];
+    if (t) { SCANLIVE.torchTrack = t; return t; }
+  } catch (e) { /* ignore */ }
+  return null;
 }
 function scanTorchInit(stream) {
   scanTorchReset();
+  SCANLIVE.torchTrack = null;
   try {
     const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
-    if (!track || typeof track.getCapabilities !== 'function' || typeof track.applyConstraints !== 'function') return;
-    const caps = track.getCapabilities();
-    if (!caps || !('torch' in caps) || !caps.torch) return;
-    SCANLIVE.torchTrack = track;
-    const btn = document.getElementById('scanTorch');
-    if (btn) btn.hidden = false;
-  } catch (e) { /* no torch info: leave the control hidden */ }
+    if (track) SCANLIVE.torchTrack = track;
+  } catch (e) { /* ignore */ }
 }
 async function scanTorchToggle() {
   const btn = document.getElementById('scanTorch');
-  const track = SCANLIVE.torchTrack;
-  if (!btn || !track) return;
+  const track = scanTorchTrack();
+  if (!btn) return;
+  if (!track || typeof track.applyConstraints !== 'function') {
+    toast('الفلاش مش متاح من المتصفح — شغّله من شريط الموبايل', 4200);
+    return;
+  }
   const want = !SCANLIVE.torch;
   try {
     await track.applyConstraints({ advanced: [{ torch: want }] });
@@ -3266,8 +3322,10 @@ async function scanTorchToggle() {
     btn.classList.toggle('is-on', want);
     btn.setAttribute('aria-pressed', want ? 'true' : 'false');
   } catch (e) {
-    scanTorchReset();
-    toast('الفلاش مش شغال على الجهاز ده');
+    SCANLIVE.torch = false;
+    btn.classList.remove('is-on');
+    btn.setAttribute('aria-pressed', 'false');
+    toast('الفلاش مش متاح من المتصفح — شغّله من شريط الموبايل', 4200);
   }
 }
 function scanStopCamera() {
@@ -4148,6 +4206,10 @@ function init() {
       const host = $('#imgResult');
       if (host && host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'center' });
     })();
+  });
+  $('#projFilters').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (b && b.getAttribute('data-f')) setProjFilter(b.getAttribute('data-f'));
   });
   $('#orderList').addEventListener('click', onProjectClick);
   $('#reverseBtn').addEventListener('click', () => { state.project.reverse(); renderProject(); });

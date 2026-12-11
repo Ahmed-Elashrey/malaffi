@@ -523,6 +523,13 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <label class="lbl" for="pdfName">اسم الملف</label>
           <input id="pdfName" type="text" dir="ltr" value="" placeholder="اسم ملف الـPDF">
         </div>
+        <div class="trimbar" style="margin-top:12px">
+          <button class="tsw" id="pageNumBtn" type="button" role="switch" aria-checked="false" aria-label="أرقام الصفحات"><span class="tsw-k"></span></button>
+          <div class="trm">
+            <div class="trm-t">أرقام الصفحات</div>
+            <div class="trm-s">رقم صغير في وسط الهامش تحت كل صفحة. مقفول افتراضيًا.</div>
+          </div>
+        </div>
         <button class="btn btn-primary btn-block" id="makePdfBtn" type="button" style="margin-top:12px" disabled>
           اعمل PDF
         </button>
@@ -1040,7 +1047,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T22:30';
+window.MALAFFI_BUILD = '2026-12-11T22:55';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1202,14 +1209,17 @@ function resultCard(host, { title, sub, blob, name, kind }) {
     '<div class="r-s">' + esc(sub) + '</div>' +
     (downloadName(name) !== name ? '<div class="r-s">هيتنزل باسم <span dir="ltr" style="font-weight:600">' + esc(downloadName(name)) + '</span></div>' : '') +
     '<div class="r-b">' +
-    '<button class="btn btn-primary btn-sm" type="button" data-act="dl">نزّل الملف</button>' +
-    (kind === 'pdf' ? '<button class="btn btn-soft btn-sm" type="button" data-act="wa">ابعتها على واتساب</button>' : '') +
-    '<button class="btn btn-line btn-sm" type="button" data-act="share">شارك</button>' +
+    /* a PDF has one way out to WhatsApp, so there is no second generic share
+       button next to it: three actions, and the WhatsApp one is the main one */
+    '<button class="btn ' + (kind === 'pdf' ? 'btn-line' : 'btn-primary') + ' btn-sm" type="button" data-act="dl">نزّل الملف</button>' +
+    (kind === 'pdf'
+      ? '<button class="btn btn-primary btn-sm" type="button" data-act="wa">ابعتها على واتساب</button>'
+      : '<button class="btn btn-line btn-sm" type="button" data-act="share">شارك</button>') +
     (kind === 'pdf' || kind === 'img' ? '<button class="btn btn-line btn-sm" type="button" data-act="view">اتفرج</button>' : '') +
     '</div></div>';
   const btn = s => host.querySelector('[data-act="' + s + '"]');
   btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });
-  btn('share').addEventListener('click', () => { void shareBlob(blob, name, title); });
+  if (btn('share')) btn('share').addEventListener('click', () => { void shareBlob(blob, name, title); });
   if (btn('wa')) btn('wa').addEventListener('click', () => { void shareToWhatsApp(blob, name, title); });
   if (kind === 'pdf') {
     btn('view').addEventListener('click', () => {
@@ -1772,6 +1782,7 @@ const state = {
   project: [],
   projFilter: 'orig',
   trimAll: true,          /* the project-wide switch for the automatic black-edge crop */
+  pageNum: false,         /* print a small page number under every page */
   merge: [],
   conv: [],
   shrink: [],
@@ -2128,6 +2139,24 @@ async function buildProjectPdf(items, nameIn) {
     } else {
       page.drawImage(img, { x: bx, y: by, width: w, height: h });
     }
+  }
+  /* page numbers go on last, so the total is the real number of pages even when
+     a picture had to be skipped */
+  if (state.pageNum && doc.getPageCount()) {
+    try {
+      const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+      const pages = doc.getPages();
+      const total = pages.length;
+      pages.forEach((pg, idx) => {
+        const sz = pg.getSize();
+        const label = (idx + 1) + ' / ' + total;
+        const size = Math.max(8, Math.min(11, Math.round(Math.min(sz.width, sz.height) * 0.022)));
+        const tw = font.widthOfTextAtSize(label, size);
+        /* inside the bottom margin band, and never off the edge when the margin is none */
+        const y = Math.max(9, Math.min(margin * 0.45, 24));
+        pg.drawText(label, { x: (sz.width - tw) / 2, y: y, size: size, font: font, color: PDFLib.rgb(0.45, 0.49, 0.49) });
+      });
+    } catch (e) { /* a page number must never cost him the PDF */ }
   }
   if (!doc.getPageCount()) throw new Error('مفيش صورة اتقرأت');
   let name = safeFileName(nameIn, 'صور-' + todayStamp() + '.pdf');
@@ -4830,6 +4859,14 @@ function trimToggle(i) {
 }
 
 /* project-wide switch for the automatic crop */
+/* page numbers: a small centred number in the bottom margin of every page */
+function pageNumSet(on, quiet) {
+  state.pageNum = !!on;
+  storeSet('malaffi.pageNum', on ? '1' : '0');
+  const b = document.getElementById('pageNumBtn');
+  if (b) { b.classList.toggle('is-on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  if (!quiet) toast(on ? 'أرقام الصفحات شغالة' : 'أرقام الصفحات مقفولة');
+}
 function trimSetAll(on, quiet) {
   state.trimAll = !!on;
   storeSet('malaffi.trimAll', on ? '1' : '0');
@@ -5639,6 +5676,12 @@ function init() {
     tab.classList.toggle('is-on', state.trimAll);
     tab.setAttribute('aria-checked', state.trimAll ? 'true' : 'false');
     tab.addEventListener('click', () => trimSetAll(!state.trimAll));
+  }
+  const pnBtn = $('#pageNumBtn');
+  if (pnBtn) {
+    pnBtn.addEventListener('click', () => pageNumSet(!state.pageNum));
+    pnBtn.classList.toggle('is-on', !!state.pageNum);
+    pnBtn.setAttribute('aria-checked', state.pageNum ? 'true' : 'false');
   }
   cropBind();
   $('#reverseBtn').addEventListener('click', () => { state.project.reverse(); renderProject(); });

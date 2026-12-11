@@ -781,6 +781,13 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     <button class="btn btn-soft btn-block" id="scanOcr" type="button" style="margin-top:10px">اقرأ النص من الصفحات (OCR)</button>
     <p class="card-sub" style="margin-top:6px">بيقرا العربي والإنجليزي من غير إنترنت — أول مرة بياخد ثواني.</p>
     <div class="flds">
+      <label class="fld"><span>احفظ كـ</span>
+        <select id="scanOut">
+          <option value="pdf">PDF — ملف واحد</option>
+          <option value="jpg">صور JPG — صفحة لكل ملف</option>
+          <option value="png">صور PNG — صفحة لكل ملف</option>
+        </select>
+      </label>
       <label class="fld"><span>جودة الملف</span>
         <select id="scanQuality">
           <option value="high">عالية — أوضح صورة</option>
@@ -2954,6 +2961,7 @@ const PDFW = (() => {
 /* ============ document scan: auto corners, filters, pages, PDF ============ */
 const SCAN = { img: null, url: '', corners: null, name: '', filter: 'magic', last: null };
 const SCANDOC = { pages: [], quality: 'high', pass: '' };
+const SCANIMG = { outs: [] };
 
 const SCAN_FILTERS = [
   { id: 'orig', label: 'أصلي' },
@@ -3559,7 +3567,7 @@ function scanDocClear() {
   SCANDOC.pages = [];
   renderScanPages();
 }
-async function scanPageJpeg(p, maxSide, quality) {
+async function scanPageCanvas(p, maxSide) {
   const { img, release } = await imgFromBlob(p.blob);
   try {
     const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
@@ -3576,11 +3584,30 @@ async function scanPageJpeg(p, maxSide, quality) {
     ctx.translate(cv.width / 2, cv.height / 2);
     ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
-    const blob = await canvasToBlob(cv, 'image/jpeg', quality || 0.9);
-    return { jpeg: new Uint8Array(await blob.arrayBuffer()), w: cv.width, h: cv.height };
+    return cv;
   } finally {
     if (release) release();
   }
+}
+async function scanPageJpeg(p, maxSide, quality) {
+  const cv = await scanPageCanvas(p, maxSide);
+  const blob = await canvasToBlob(cv, 'image/jpeg', quality || 0.9);
+  return { jpeg: new Uint8Array(await blob.arrayBuffer()), w: cv.width, h: cv.height };
+}
+/* one image file per page, same crop + filter as the document */
+async function scanBuildImageOuts(fmt, quality) {
+  const q = { high: { q: 0.92, max: 2400 }, med: { q: 0.8, max: 1800 }, low: { q: 0.6, max: 1400 } }[quality] || { q: 0.92, max: 2400 };
+  const ext = fmt === 'png' ? 'png' : 'jpg';
+  const type = fmt === 'png' ? 'image/png' : 'image/jpeg';
+  const outs = [];
+  for (let i = 0; i < SCANDOC.pages.length; i++) {
+    busy(true, 'بنجهز الصور…', (i + 1) + ' من ' + SCANDOC.pages.length);
+    const cv = await scanPageCanvas(SCANDOC.pages[i], q.max);
+    const blob = await canvasToBlob(cv, type, fmt === 'png' ? undefined : q.q);
+    outs.push({ name: 'صفحة-' + (i + 1) + '.' + ext, blob: blob, w: cv.width, h: cv.height });
+  }
+  busy(false);
+  return outs;
 }
 async function scanBuildPdf(quality, password) {
   const q = { high: { q: 0.92, max: 2400 }, med: { q: 0.8, max: 1800 }, low: { q: 0.6, max: 1400 } }[quality] || { q: 0.92, max: 2400 };
@@ -3599,25 +3626,45 @@ async function scanBuildPdf(quality, password) {
 function scanToReview() {
   if (!SCANDOC.pages.length) { toast('ضيف صفحة الأول'); return; }
   const pass = (document.getElementById('scanPass') && document.getElementById('scanPass').value) || '';
-  if (pass && !/^[\x20-\x7E]{4,32}$/.test(pass)) {
+  const quality = (document.getElementById('scanQuality') && document.getElementById('scanQuality').value) || 'high';
+  const out = (document.getElementById('scanOut') && document.getElementById('scanOut').value) || 'pdf';
+  if (out === 'pdf' && pass && !/^[\x20-\x7E]{4,32}$/.test(pass)) {
     toast('كلمة السر تبقى 4 حروف أو أرقام إنجليزي على الأقل', 4200);
     return;
   }
-  const quality = (document.getElementById('scanQuality') && document.getElementById('scanQuality').value) || 'high';
+  const asImages = out === 'jpg' || out === 'png';
   reviewOpen({
     title: 'راجع قبل الحفظ',
     sub: 'بنجهز المعاينة…',
-    saveLabel: 'احفظ الـPDF',
+    saveLabel: asImages ? 'احفظ الصور' : 'احفظ الـPDF',
     items: SCANDOC.pages.map((p, i) => ({ src: p.url, label: 'صفحة ' + (i + 1) })),
-    build: () => scanBuildPdf(quality, pass),
+    build: async () => {
+      if (!asImages) return scanBuildPdf(quality, pass);
+      const outs = await scanBuildImageOuts(out, quality);
+      SCANIMG.outs = outs;
+      let blob = outs[0].blob;
+      if (outs.length > 1) {
+        const files = [];
+        for (const o of outs) files.push({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) });
+        blob = zipStore(files);
+        SCANIMG.zip = blob;
+      }
+      return { blob: blob, name: outs.length === 1 ? 'malaffi-scan-1.' + out : 'malaffi-scan.zip', count: outs.length, extra: out.toUpperCase() };
+    },
     save: (blob, name) => {
-      resultCard(document.getElementById('scanResult'), {
-        title: 'ملف المسح جاهز',
-        sub: SCANDOC.pages.length + ' صفحة · ' + fmtBytes(blob.size) + (pass ? ' · محمي بكلمة سر' : ''),
-        blob: blob, name: name, kind: 'pdf'
-      });
-      downloadBlob(blob, name);
-      toast('الملف اتنزل في التنزيلات');
+      const outs = SCANIMG.outs || [];
+      if (outs.length === 1) {
+        downloadBlob(outs[0].blob, 'malaffi-scan-1.' + out);
+        resultCard(document.getElementById('scanResult'), {
+          title: 'الصورة جاهزة',
+          sub: outs[0].w + '×' + outs[0].h + ' · ' + fmtBytes(outs[0].blob.size) + ' · ' + out.toUpperCase(),
+          blob: outs[0].blob, name: 'malaffi-scan-1.' + out, kind: 'img'
+        });
+        toast('الصورة اتنزلت في التنزيلات');
+      } else if (outs.length) {
+        renderFileResults(document.getElementById('scanResult'), outs, 'malaffi-scan.zip');
+        toast('الصور جاهزة — نزّلهم ZIP');
+      }
     }
   });
 }

@@ -1,4 +1,4 @@
-const CACHE = 'malaffi-hosted-v14';
+const CACHE = 'malaffi-hosted-v15';
 /* the page itself plus the PDF libraries: small, cached first so the app opens offline */
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/tesseract.min.js', './lib/jpegjs.js'];
@@ -9,13 +9,13 @@ self.addEventListener('install', e => {
     const c = await caches.open(CACHE);
     await c.addAll(CORE).catch(() => {});
     await Promise.allSettled(EXTRA.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
-    await self.skipWaiting();
+    /* no skipWaiting: a new build must never take the page over mid-session, so it
+       waits and activates on the next natural open */
   })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;

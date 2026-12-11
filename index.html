@@ -804,9 +804,8 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   <div class="sx-body">
     <div class="scan-pages" id="scanPages"></div>
     <div class="row" style="margin-top:12px">
-      <button class="btn btn-line btn-sm" id="scanAddCam" type="button">كاميرا التطبيق</button>
-      <button class="btn btn-line btn-sm" id="scanAddNative" type="button">كاميرا الموبايل</button>
-      <button class="btn btn-line btn-sm" id="scanAddPick" type="button">من المعرض</button>
+      <button class="btn btn-line btn-sm" id="scanAddNative" type="button">صفحة بكاميرا الموبايل</button>
+      <button class="btn btn-line btn-sm" id="scanAddPick" type="button">صفحة من المعرض</button>
     </div>
     <button class="btn btn-soft btn-block" id="scanOcr" type="button" style="margin-top:10px">اقرأ النص من الصفحات (OCR)</button>
     <p class="card-sub" style="margin-top:6px">بيقرا العربي والإنجليزي من غير إنترنت — أول مرة بياخد ثواني.</p>
@@ -3285,6 +3284,13 @@ function scanFsOff() {
     else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
   } catch (e) { /* ignore */ }
 }
+/* the phone's own camera app: the flash works there, and the photo comes back
+   into the corner/filter screen. This is the only capture path in the app. */
+function scanOpenNative() {
+  scanCloseCamera();
+  const inp = document.getElementById('scanCamInput');
+  if (inp) { try { inp.value = ''; } catch (e) { /* ignore */ } inp.click(); }
+}
 async function scanStartCamera() {
   scanFsOn();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#scanCamInput').click(); return; }
@@ -4331,15 +4337,15 @@ function init() {
   });
   $('#formFillApply').addEventListener('click', () => { void applyFormFill(); });
 
-  $('#scanCamBtn').addEventListener('click', () => { void scanStartCamera(); });
+  $('#scanCamBtn').addEventListener('click', () => scanOpenNative());
   $('#scanPickBtn').addEventListener('click', () => $('#scanPickInput').click());
-  $('#scanAddCam').addEventListener('click', () => { void scanStartCamera(); });
+
   $('#scanLiveClose').addEventListener('click', scanCloseCamera);
   $('#scanShutter').addEventListener('click', () => { void scanShoot(); });
   $('#scanTorch').addEventListener('click', () => { void scanTorchToggle(); });
   $('#scanLiveGallery').addEventListener('click', () => { scanCloseCamera(); $('#scanPickInput').click(); });
-  $('#scanLiveNative').addEventListener('click', () => { scanCloseCamera(); $('#scanCamInput').click(); });
-  $('#scanAddNative').addEventListener('click', () => $('#scanCamInput').click());
+  $('#scanLiveNative').addEventListener('click', () => scanOpenNative());
+  $('#scanAddNative').addEventListener('click', () => scanOpenNative());
   $('#scanEdFs').addEventListener('click', () => { scanFsOn(); });
   $('#scanAddPick').addEventListener('click', () => $('#scanPickInput').click());
   const scanIn = el => el.addEventListener('change', e => {

@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:51';
+window.MALAFFI_BUILD = '2026-12-11T19:55';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1350,56 +1350,42 @@ function sndTheme(mode) {
     sndNote(880, 0.125, 'sine', 0.015, 0.045);
   }
 }
-/* the scan gets its own voice: a soft sweep that rises for as long as the page
-   is being straightened, then a small confirm click at the moment it lands */
-let SCAN_SND = null;
-function sndScanStart() {
+/* something leaving: one short fall that dies away to nothing, so the ear hears
+   "that is gone now". No click at the end, nothing that reads as a save */
+function sndGone() {
   if (!state.sound) return;
-  sndScanStop(0.02);
   try {
     const c = sndCtx();
     if (!c) return;
     const t0 = c.currentTime;
     const g = c.createGain(), lp = c.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 900;
-    lp.Q.value = 0.5;
-    const o1 = c.createOscillator(), o2 = c.createOscillator();
-    o1.type = 'sine'; o2.type = 'sine';
-    o1.frequency.setValueAtTime(300, t0);
-    o1.frequency.exponentialRampToValueAtTime(520, t0 + 1.4);
-    /* a hair off the first one, so a long scan breathes instead of sitting on a dead tone */
-    o2.frequency.setValueAtTime(303.5, t0);
-    o2.frequency.exponentialRampToValueAtTime(525, t0 + 1.4);
+    lp.Q.value = 0.7;
+    /* the filter closes as the pitch falls, so it darkens into the tail */
+    lp.frequency.setValueAtTime(2000, t0);
+    lp.frequency.exponentialRampToValueAtTime(420, t0 + 0.42);
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator();
+    o1.type = 'sine'; o2.type = 'sine'; o3.type = 'sine';
+    o1.frequency.setValueAtTime(620, t0);
+    o1.frequency.exponentialRampToValueAtTime(150, t0 + 0.40);
+    o2.frequency.setValueAtTime(623.5, t0);
+    o2.frequency.exponentialRampToValueAtTime(151, t0 + 0.40);
+    o3.frequency.setValueAtTime(310, t0);
+    o3.frequency.exponentialRampToValueAtTime(75, t0 + 0.40);
+    const g3 = c.createGain();
+    g3.gain.value = 0.55;
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.010, t0 + 0.16);
-    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(c.destination);
-    o1.start(t0); o2.start(t0);
-    SCAN_SND = { o1, o2, g, c, t0, peak: 0.010, ramp: 0.16 };
+    g.gain.exponentialRampToValueAtTime(0.020, t0 + 0.012);
+    /* it keeps its body through the fall, then the tail dies away to nothing */
+    g.gain.exponentialRampToValueAtTime(0.011, t0 + 0.24);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.58);
+    o1.connect(lp); o2.connect(lp);
+    o3.connect(g3); g3.connect(lp);
+    lp.connect(g); g.connect(c.destination);
+    o1.start(t0); o2.start(t0); o3.start(t0);
+    const stop = t0 + 0.62;
+    o1.stop(stop); o2.stop(stop); o3.stop(stop);
   } catch (e) { /* no audio here, and that is fine */ }
-}
-function sndScanStop(release, at) {
-  const s = SCAN_SND;
-  if (!s) return;
-  SCAN_SND = null;
-  try {
-    const t = s.c.currentTime + (at || 0);
-    const rel = release || 0.12;
-    const el = Math.max(0, t - s.t0);
-    const cur = el >= s.ramp ? s.peak : Math.max(0.0002, s.peak * (el / s.ramp));
-    s.g.gain.cancelScheduledValues(t);
-    s.g.gain.setValueAtTime(cur, t);
-    s.g.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-    s.o1.stop(t + rel + 0.02);
-    s.o2.stop(t + rel + 0.02);
-  } catch (e) { /* ignore */ }
-}
-function sndScanDone(at) {
-  if (!state.sound) return;
-  const t = at || 0;
-  sndScanStop(0.10, t);
-  sndTick(2100, 0.02, 0.032, t + 0.10);
-  sndNote(783.99, 0.11, 'sine', 0.016, t + 0.11);
 }
 function soundSet(on) {
   state.sound = !!on;
@@ -4768,7 +4754,6 @@ async function applyScan() {
   const img = SCAN.img;
   if (!img) return;
   busy(true, 'بفرد المستند…', '');
-  sndScanStart();
   await new Promise(r => setTimeout(r, 24));
   try {
     const cv = scanStraighten(img, SCAN.corners, 2400);
@@ -4794,10 +4779,9 @@ async function applyScan() {
     }
     scanEditorClose();
     scanDocOpen();
-    /* the confirm lands here, when the page is really in the document */
-    sndScanDone();
+    /* the vanish lands here, when the pictures are really in the document and gone from his hands */
+    sndGone();
   } catch (e) {
-    sndScanStop(0.10);
     toast('مش قدرنا نفرد الصورة، جرّب تاني');
   } finally {
     busy(false);

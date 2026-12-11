@@ -223,6 +223,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .flds{display:grid;gap:10px;margin-top:10px;max-height:340px;overflow:auto}
 #formFields{max-height:none;overflow:visible}
 .ff-raw{font-size:10.5px;color:var(--ink-3);font-weight:500}
+.build-stamp{font-size:10px;color:var(--ink-3);opacity:.7}
 .fld{display:grid;gap:5px}
 .fld>span{font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.4}
 .fld>span b,.fld>span strong{color:var(--ink)}
@@ -744,7 +745,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     </section>
   </main>
 
-  <p class="foot">كل حاجة بتتم على جهازك، ومفيش حاجة بتترفع لأي مكان.<br>الملفات الجاهزة بتنزل في مجلد التنزيلات على الموبايل.</p>
+  <p class="foot">كل حاجة بتتم على جهازك، ومفيش حاجة بتترفع لأي مكان.<br>الملفات الجاهزة بتنزل في مجلد التنزيلات على الموبايل.<br><span id="buildStamp" class="build-stamp" dir="ltr"></span></p>
 
   <nav class="tabbar" aria-label="أقسام التطبيق">
     <div class="inner">
@@ -955,7 +956,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T11:13';
+window.MALAFFI_BUILD = '2026-12-11T13:11';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1210,6 +1211,28 @@ async function blobToType(blob, type, maxW, quality) {
   const out = await encodeCanvas(c, type, quality);
   if (!out) throw new Error('ENCODE');
   return out;
+}
+/* file pickers: one pick can fire change twice, and the second pass carries
+   detached 0-byte files. Open through openPicker and read through pickFiles. */
+const PICK_LOCK = {};
+function openPicker(input) {
+  if (!input) return;
+  try { input.value = ''; } catch (e) { /* ignore */ }
+  input.click();
+}
+function pickFiles(input, handler) {
+  if (!input) return;
+  const key = input.id || ('pick' + Math.random());
+  input.addEventListener('change', ev => {
+    const all = Array.from(ev.target.files || []);
+    const now = Date.now();
+    const last = PICK_LOCK[key] || 0;
+    PICK_LOCK[key] = now;
+    if (now - last < 800) return;
+    const files = all.filter(f => f && f.size > 0);
+    if (!files.length) return;
+    handler(files, ev);
+  });
 }
 /* real image type from the bytes: wikis and proxies often serve WebP under .png names */
 function sniffImageKind(u8) {
@@ -3422,7 +3445,7 @@ function scanOpenNative() {
 }
 async function scanStartCamera() {
   scanFsOn();
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#scanCamInput').click(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { openPicker($('#scanCamInput')); return; }
   const live = document.getElementById('scanLive');
   const video = document.getElementById('scanVideo');
   if (!live || !video) { $('#scanCamInput').click(); return; }
@@ -4296,13 +4319,17 @@ function renderFormFields() {
   wrap.hidden = count === 0;
   if (!count) { host.innerHTML = ''; return; }
   host.innerHTML = FORMFILL.fields.map((f, i) => {
-    const raw = '<span class="ff-raw" dir="ltr">' + esc(f.name) + '</span>';
-    const label = '<label class="lbl" for="ff' + i + '">' + esc(f.label || f.name) + ' ' + raw + '</label>';
+    const friendly = String(f.label || f.name || '');
+    const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '');
+    /* only show the technical name when it says something the friendly label does not */
+    const raw = norm(f.name) && norm(f.name) !== norm(friendly)
+      ? ' <span class="ff-raw" dir="ltr">' + esc(f.name) + '</span>' : '';
+    const label = '<label class="lbl" for="ff' + i + '">' + esc(friendly) + raw + '</label>';
     let control = '';
     if (f.kind === 'text') {
       control = '<input class="inp" id="ff' + i + '" type="text" data-f="' + i + '" value="' + esc(f.value) + '"' + (f.readOnly ? ' readonly' : '') + '>';
     } else if (f.kind === 'check') {
-      control = '<label class="check"><input id="ff' + i + '" type="checkbox" data-f="' + i + '"' + (f.checked ? ' checked' : '') + '><span>' + esc(f.label || f.name) + '</span></label>';
+      control = '<label class="check"><input id="ff' + i + '" type="checkbox" data-f="' + i + '"' + (f.checked ? ' checked' : '') + '><span>' + esc(friendly) + raw + '</span></label>';
     } else if (f.kind === 'radio' || f.kind === 'select' || f.kind === 'list') {
       const opts = f.options.slice();
       /* keep the value the file already carries, even when it is not in the option list */
@@ -4312,7 +4339,7 @@ function renderFormFields() {
     } else {
       control = '<p class="card-note">حقل من نوع تاني (توقيع أو غيره) — مش بيتعدل من هنا.</p>';
     }
-    return '<div class="fld">' + (f.kind === 'check' ? '<span class="lbl">' + esc(f.label || f.name) + ' ' + raw + '</span>' : label) + control + '</div>';
+    return '<div class="fld">' + (f.kind === 'check' ? '' : label) + control + '</div>';
   }).join('');
 }
 function formFillValues() {
@@ -4463,6 +4490,8 @@ function onConvClick(ev) {
 /* ============ init ============ */
 function init() {
   applyTheme();
+  const stamp = document.getElementById('buildStamp');
+  if (stamp && window.MALAFFI_BUILD) stamp.textContent = 'build ' + window.MALAFFI_BUILD;
   $('#themeBtn').addEventListener('click', toggleTheme);
   $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
 
@@ -4483,11 +4512,8 @@ function init() {
     }, 1700);
   });
   $('#manualBtn').addEventListener('click', onManual);
-  $('#quickGalleryBtn').addEventListener('click', () => $('#quickGalleryInput').click());
-  $('#quickGalleryInput').addEventListener('change', e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (!files.length) return;
+  $('#quickGalleryBtn').addEventListener('click', () => openPicker($('#quickGalleryInput')));
+  pickFiles($('#quickGalleryInput'), files => {
     void (async () => {
       await addImageFiles(files);
       if (!state.project.length) return;
@@ -4496,8 +4522,8 @@ function init() {
       if (host && host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'center' });
     })();
   });
-  $('#pickImagesBtn').addEventListener('click', () => $('#fileInput').click());
-  $('#fileInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addImageFiles(f); });
+  $('#pickImagesBtn').addEventListener('click', () => openPicker($('#fileInput')));
+  pickFiles($('#fileInput'), files => { void addImageFiles(files); });
   $('#pickAll').addEventListener('click', () => { state.found.forEach(f => { if (!f.bad) f.picked = true; }); renderFound(); });
   $('#pickNone').addEventListener('click', () => { state.found.forEach(f => { f.picked = false; }); renderFound(); });
   $('#addPicked').addEventListener('click', () => { void addFoundPicked(); });
@@ -4525,13 +4551,13 @@ function init() {
   });
   $('#makePdfBtn').addEventListener('click', () => { void makePdf(); });
 
-  $('#pickMergeBtn').addEventListener('click', () => $('#mergeInput').click());
-  $('#mergeInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addMergeFiles(f); });
+  $('#pickMergeBtn').addEventListener('click', () => openPicker($('#mergeInput')));
+  pickFiles($('#mergeInput'), files => { void addMergeFiles(files); });
   $('#mergeList').addEventListener('click', onMergeClick);
   $('#mergeBtn').addEventListener('click', () => { void doMerge(); });
 
-  $('#pickSplitBtn').addEventListener('click', () => $('#splitInput').click());
-  $('#splitInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) void loadSplitFile(f); });
+  $('#pickSplitBtn').addEventListener('click', () => openPicker($('#splitInput')));
+  pickFiles($('#splitInput'), files => { void loadSplitFile(files[0]); });
   $('#splitAll').addEventListener('click', () => {
     const s = state.split;
     s.order = Array.from({ length: s.count }, (_, i) => i);
@@ -4541,12 +4567,8 @@ function init() {
   $('#splitExtract').addEventListener('click', () => { void extractPages(); });
   $('#splitRangeBtn').addEventListener('click', splitApplyRange);
   $('#splitRange').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); splitApplyRange(); } });
-  $('#pickPdfImgBtn').addEventListener('click', () => $('#pdfImgInput').click());
-  $('#pdfImgInput').addEventListener('change', e => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (f) void loadPdfForImages(f);
-  });
+  $('#pickPdfImgBtn').addEventListener('click', () => openPicker($('#pdfImgInput')));
+  pickFiles($('#pdfImgInput'), files => { void loadPdfForImages(files[0]); });
   $('#pdfImgRun').addEventListener('click', () => { void pdfToImages(); });
   $('#pdfImgAll').addEventListener('click', () => {
     const s = state.pdfImg;
@@ -4567,32 +4589,23 @@ function init() {
   $$('[data-ckb]').forEach(b => b.addEventListener('click', () => { $('#pdfCompressTarget').value = b.getAttribute('data-ckb'); }));
   $('#pdfCompressRun').addEventListener('click', () => { void compressPdfToTarget(); });
 
-  $('#pickFormBtn').addEventListener('click', () => $('#formPdfInput').click());
-  $('#formPdfInput').addEventListener('change', e => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (f) void loadFormPdf(f);
-  });
+  $('#pickFormBtn').addEventListener('click', () => openPicker($('#formPdfInput')));
+  pickFiles($('#formPdfInput'), files => { void loadFormPdf(files[0]); });
   $('#formFillApply').addEventListener('click', () => { void applyFormFill(); });
 
   $('#scanCamBtn').addEventListener('click', () => scanOpenNative());
-  $('#scanPickBtn').addEventListener('click', () => $('#scanPickInput').click());
+  $('#scanPickBtn').addEventListener('click', () => openPicker($('#scanPickInput')));
 
   $('#scanLiveClose').addEventListener('click', scanCloseCamera);
   $('#scanShutter').addEventListener('click', () => { void scanShoot(); });
   $('#scanTorch').addEventListener('click', () => { void scanTorchToggle(); });
-  $('#scanLiveGallery').addEventListener('click', () => { scanCloseCamera(); $('#scanPickInput').click(); });
+  $('#scanLiveGallery').addEventListener('click', () => { scanCloseCamera(); openPicker($('#scanPickInput')); });
   $('#scanLiveNative').addEventListener('click', () => scanOpenNative());
   $('#scanAddNative').addEventListener('click', () => scanOpenNative());
   $('#scanEdFs').addEventListener('click', () => { scanFsOn(); });
-  $('#scanAddPick').addEventListener('click', () => $('#scanPickInput').click());
-  const scanIn = el => el.addEventListener('change', e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (files.length) void scanAddFiles(files);
-  });
-  scanIn($('#scanCamInput'));
-  scanIn($('#scanPickInput'));
+  $('#scanAddPick').addEventListener('click', () => openPicker($('#scanPickInput')));
+  pickFiles($('#scanCamInput'), files => { void scanAddFiles(files); });
+  pickFiles($('#scanPickInput'), files => { void scanAddFiles(files); });
   $('#scanEdClose').addEventListener('click', scanEditorClose);
   $('#scanReset').addEventListener('click', () => { scanResetCorners(); scanUpdateStage(); });
   $('#scanApply').addEventListener('click', () => { void applyScan(); });
@@ -4611,12 +4624,8 @@ function init() {
     if (b) scanPagesAction(b.getAttribute('data-a'), parseInt(b.getAttribute('data-i'), 10));
   });
 
-  $('#pickEditBtn').addEventListener('click', () => $('#editInput').click());
-  $('#editInput').addEventListener('change', e => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (f) void loadPdfForEdit(f);
-  });
+  $('#pickEditBtn').addEventListener('click', () => openPicker($('#editInput')));
+  pickFiles($('#editInput'), files => { void loadPdfForEdit(files[0]); });
   $$('#editModes [data-mode]').forEach(b => b.addEventListener('click', () => {
     EDIT.mode = b.getAttribute('data-mode');
     $$('#editModes [data-mode]').forEach(x => x.classList.toggle('is-on', x === b));
@@ -4637,8 +4646,8 @@ function init() {
   bindEditStage();
   $('#splitZip').addEventListener('click', () => { void splitZip(); });
 
-  $('#pickConvBtn').addEventListener('click', () => $('#convInput').click());
-  $('#convInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addConvFiles(f); });
+  $('#pickConvBtn').addEventListener('click', () => openPicker($('#convInput')));
+  pickFiles($('#convInput'), files => { void addConvFiles(files); });
   $('#convList').addEventListener('click', onConvClick);
   $('#convQuality').addEventListener('input', e => { $('#convQVal').textContent = e.target.value; });
   $('#convFmt').addEventListener('change', e => {
@@ -4648,8 +4657,8 @@ function init() {
   });
   $('#convBtn').addEventListener('click', () => { void doConvert(); });
 
-  $('#pickShrinkBtn').addEventListener('click', () => $('#shrinkInput').click());
-  $('#shrinkInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addShrinkFiles(f); });
+  $('#pickShrinkBtn').addEventListener('click', () => openPicker($('#shrinkInput')));
+  pickFiles($('#shrinkInput'), files => { void addShrinkFiles(files); });
   $('#shrinkList').addEventListener('click', ev => {
     const b = ev.target.closest('button[data-a]');
     if (!b) return;

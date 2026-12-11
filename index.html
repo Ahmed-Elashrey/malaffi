@@ -1207,7 +1207,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:06';
+window.MALAFFI_BUILD = '2026-12-11T20:08';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1579,7 +1579,9 @@ function doneWord(title) {
   return 'الملف جاهز';
 }
 function resultCard(host, { title, sub, blob, name, kind }) {
-  sndDone();
+  /* the sound belongs to the badge landing: it fires when the badge settles into its
+     row, which is about 320ms in, not on the tap that asked for the file */
+  setTimeout(sndDone, 320);
   const url = URL.createObjectURL(blob);
   host.innerHTML =
     '<div class="result">' +

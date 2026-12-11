@@ -50,13 +50,13 @@ h1,h2,h3,p{margin:0}
 button{font-family:inherit;font-size:inherit;color:inherit}
 .app{max-width:640px;margin:0 auto;padding:0 16px 132px}
 /* top bar */
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 2px 10px}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
-.logo{width:40px;height:40px;border-radius:13px;background:var(--accent-soft);color:var(--accent);
-  display:grid;place-items:center;flex:none;border:1px solid var(--accent-line)}
-.logo svg{width:21px;height:21px}
-.brand h1{font-size:19px;font-weight:700;letter-spacing:0}
-.brand .tag{font-size:12px;color:var(--ink-3);margin-top:-2px}
+.topbar{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;
+  padding:22px 16px 16px;text-align:center}
+.topbar .appicon{width:78px;height:78px;border-radius:22px;display:block;flex:none;
+  box-shadow:0 10px 22px rgba(18,48,41,.20)}
+.topbar h1{font-size:27px;font-weight:700;letter-spacing:0;line-height:1.2}
+.topbar .tag{font-size:12.5px;color:var(--ink-3);line-height:1.55;max-width:352px}
+.topbar .icon-btn{position:absolute;top:16px;left:0}
 .icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);
   display:grid;place-items:center;flex:none;cursor:pointer;transition:transform .12s ease,background .2s}
 .icon-btn:active{transform:scale(.94)}
@@ -222,13 +222,9 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h3l1.6 2H18a2 2 0 0 1 2 2v7.5A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M9 12.5h6M12 9.8v5.4"/></svg></span>
-      <div>
-        <h1>ملفّي</h1>
-        <p class="tag">صور وملفات PDF، على جهازك</p>
-      </div>
-    </div>
+    <img class="appicon" src="data:image/png;base64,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" alt="ملفّي">
+    <h1>ملفّي</h1>
+    <p class="tag">صورك وملفاتك تبقى PDF — على موبايلك، من غير إنترنت</p>
     <button id="themeBtn" class="icon-btn" type="button" aria-label="تغيير الوضع">
       <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
     </button>
@@ -262,10 +258,10 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
           <button class="btn btn-line" id="pasteBtn" type="button" style="flex:1 1 100px">لصق</button>
         </div>
         <button class="btn btn-line btn-sm btn-block" id="sendToSosu" type="button" style="margin-top:8px">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6c0 4.2-3.8 7.6-8.5 7.6-1.1 0-2.2-.2-3.2-.5L4 20l1.3-3.4A7.3 7.3 0 0 1 3.5 11.6C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z"/></svg>
-          اطلب الـPDF
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v2.1"/><circle cx="12" cy="2.9" r="1.15"/><rect x="4.3" y="5.9" width="15.4" height="11.2" rx="3.4"/><circle cx="9.3" cy="11.1" r="1.15" fill="currentColor" stroke="none"/><circle cx="14.7" cy="11.1" r="1.15" fill="currentColor" stroke="none"/><path d="M9.7 14.1h4.6"/><path d="M2.5 10.6v3.2"/><path d="M21.5 10.6v3.2"/></svg>
+          اطلب الـPDF من Instinct
         </button>
-        <p class="card-note">فيسبوك وإنستجرام مينفعش يتقروا من المتصفح، فاستخدم «اطلب الـPDF» ويوصلك الملف. باقي المواقع بتتسحب عادي.</p>
+        <p class="card-note">فيسبوك وإنستجرام مينفعش يتقروا من المتصفح، فاستخدم «اطلب الـPDF من Instinct» ويوصلك الملف. باقي المواقع بتتسحب عادي.</p>
         <details style="margin-top:10px">
           <summary style="font-size:12.5px;color:var(--accent);font-weight:700;cursor:pointer">لينكات صور جاهزة</summary>
           <textarea id="manualUrls" placeholder="لينك صورة في كل سطر" spellcheck="false" style="margin-top:9px"></textarea>
@@ -455,27 +451,6 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
     </section>
 
     <section class="view" id="view-edit" hidden>
-      <div class="card">
-        <div class="card-h"><span class="dot"></span><h2>قص ولف الصور</h2></div>
-        <p class="card-sub">لف الصورة أو اقلبها، ولو عايز جزء منها اسحب مربع على الصورة.</p>
-        <input id="imgEditInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff" hidden>
-        <button class="btn btn-soft btn-block" id="pickImgEditBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
-          اختار صورة
-        </button>
-        <p class="card-note" id="imgEditInfo" hidden></p>
-        <div id="imgEditTools" hidden>
-          <div class="edit-stage" id="imgEditStage"></div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-line btn-sm" id="rotRight" type="button">لف ↻</button>
-            <button class="btn btn-line btn-sm" id="rotLeft" type="button">لف ↺</button>
-            <button class="btn btn-line btn-sm" id="flipBtn" type="button">اقلب</button>
-            <button class="btn btn-line btn-sm" id="cropClear" type="button">بدون قص</button>
-          </div>
-          <button class="btn btn-primary btn-block" id="imgEditApply" type="button" style="margin-top:10px">طبّق</button>
-          <div id="imgEditResult"></div>
-        </div>
-      </div>
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>املأ فورم PDF</h2></div>
         <p class="card-sub">لو الملف فيه حقول (اسم، تاريخ، اختيارات) هتظهر هنا تملأها وتحفظ.</p>
@@ -2317,150 +2292,6 @@ function bindEditStage() {
 </script>
 <script>
 'use strict';
-/* ============ image crop, rotate, flip ============ */
-const IMGEDIT = { file: null, work: null, rect: null, name: '' };
-function imgEditPreview() {
-  const host = $('#imgEditStage');
-  if (!host || !IMGEDIT.work) return;
-  const url = IMGEDIT.work.toDataURL('image/jpeg', 0.9);
-  host.innerHTML = '<img src="' + url + '" alt=""><div class="crop-layer"></div>';
-  const layer = host.querySelector('.crop-layer');
-  if (IMGEDIT.rect) {
-    const r = IMGEDIT.rect;
-    const el = document.createElement('div');
-    el.className = 'crop-box';
-    el.style.insetInlineStart = (r.x * 100) + '%';
-    el.style.insetBlockStart = (r.y * 100) + '%';
-    el.style.width = (r.w * 100) + '%';
-    el.style.height = (r.h * 100) + '%';
-    layer.appendChild(el);
-  }
-  host.setAttribute('data-w', String(IMGEDIT.work.width));
-  host.setAttribute('data-h', String(IMGEDIT.work.height));
-}
-async function loadImageForEdit(file) {
-  busy(true, 'بنفتح الصورة…', '');
-  try {
-    const { img, release } = await imgFromBlob(file);
-    const c = document.createElement('canvas');
-    c.width = img.naturalWidth || img.width;
-    c.height = img.naturalHeight || img.height;
-    c.getContext('2d').drawImage(img, 0, 0);
-    release();
-    IMGEDIT.file = file;
-    IMGEDIT.work = c;
-    IMGEDIT.rect = null;
-    IMGEDIT.name = file.name || 'image.jpg';
-    $('#imgEditInfo').hidden = false;
-    $('#imgEditInfo').textContent = c.width + '×' + c.height + ' — لف أو اقلب، ولو عايز قص اسحب مربع على الصورة.';
-    $('#imgEditTools').hidden = false;
-    imgEditPreview();
-  } catch (e) {
-    busy(false);
-    toast('الصورة مش بتتقرأ — ممكن تكون HEIC', 4200);
-    return;
-  }
-  busy(false);
-}
-function rotateWork(dir) {
-  const c = IMGEDIT.work;
-  const nc = document.createElement('canvas');
-  nc.width = c.height;
-  nc.height = c.width;
-  const ctx = nc.getContext('2d');
-  ctx.translate(nc.width / 2, nc.height / 2);
-  ctx.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-  ctx.drawImage(c, -c.width / 2, -c.height / 2);
-  IMGEDIT.work = nc;
-  IMGEDIT.rect = null;
-  imgEditPreview();
-}
-function flipWork() {
-  const c = IMGEDIT.work;
-  const nc = document.createElement('canvas');
-  nc.width = c.width;
-  nc.height = c.height;
-  const ctx = nc.getContext('2d');
-  ctx.translate(nc.width, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(c, 0, 0);
-  IMGEDIT.work = nc;
-  imgEditPreview();
-}
-async function applyImageEdit() {
-  if (!IMGEDIT.work) return;
-  const src = IMGEDIT.work;
-  const r = IMGEDIT.rect;
-  const sx = r ? Math.round(r.x * src.width) : 0;
-  const sy = r ? Math.round(r.y * src.height) : 0;
-  const sw = r ? Math.max(8, Math.round(r.w * src.width)) : src.width;
-  const sh = r ? Math.max(8, Math.round(r.h * src.height)) : src.height;
-  const out = document.createElement('canvas');
-  out.width = sw;
-  out.height = sh;
-  const ctx = out.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, sw, sh);
-  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
-  const isPng = /\.png$/i.test(IMGEDIT.name);
-  const blob = await new Promise(res => out.toBlob(res, isPng ? 'image/png' : 'image/jpeg', 0.92));
-  const nm = baseName(IMGEDIT.name) + (r ? '-cropped' : '-rotated') + (isPng ? '.png' : '.jpg');
-  resultCard($('#imgEditResult'), {
-    title: 'الصورة جاهزة',
-    sub: sw + '×' + sh + ' · ' + fmtBytes(blob.size),
-    blob: blob, name: nm
-  });
-  const host = $('#imgEditResult');
-  const add = document.createElement('button');
-  add.type = 'button';
-  add.className = 'btn btn-soft btn-sm';
-  add.style.marginTop = '8px';
-  add.textContent = 'أضفها لملف الـPDF';
-  add.addEventListener('click', () => {
-    state.project.push({ id: nid(), name: nm, size: blob.size, blob: blob, url: URL.createObjectURL(blob), w: sw, h: sh });
-    renderProject();
-    toast('اتضافت في ترتيب الصور');
-  });
-  host.appendChild(add);
-}
-function bindImgEditStage() {
-  const host = $('#imgEditStage');
-  let drag = null;
-  host.addEventListener('pointerdown', ev => {
-    if (!IMGEDIT.work) return;
-    const r = host.getBoundingClientRect();
-    drag = { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) };
-    try { host.setPointerCapture(ev.pointerId); } catch (e) {}
-  });
-  host.addEventListener('pointermove', ev => {
-    if (!drag) return;
-    const r = host.getBoundingClientRect();
-    const p = { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) };
-    const x = Math.min(drag.x, p.x), y = Math.min(drag.y, p.y);
-    const w = Math.abs(p.x - drag.x), h = Math.abs(p.y - drag.y);
-    const layer = host.querySelector('.crop-layer');
-    if (!layer) return;
-    let box = layer.querySelector('.crop-box');
-    if (!box) { box = document.createElement('div'); box.className = 'crop-box'; layer.appendChild(box); }
-    box.style.insetInlineStart = (x * 100) + '%';
-    box.style.insetBlockStart = (y * 100) + '%';
-    box.style.width = (w * 100) + '%';
-    box.style.height = (h * 100) + '%';
-  });
-  host.addEventListener('pointerup', ev => {
-    if (!drag) return;
-    const r = host.getBoundingClientRect();
-    const p = { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) };
-    const x = Math.min(drag.x, p.x), y = Math.min(drag.y, p.y);
-    const w = Math.abs(p.x - drag.x), h = Math.abs(p.y - drag.y);
-    drag = null;
-    if (w > 0.04 && h > 0.04) IMGEDIT.rect = { x: x, y: y, w: w, h: h };
-    imgEditPreview();
-  });
-}
-</script>
-<script>
-'use strict';
 /* ============ camera document scan: 4-corner straighten ============ */
 const SCAN = { img: null, corners: null, name: '', result: null };
 
@@ -2943,18 +2774,6 @@ function init() {
     toast('اتضاف لصور الـPDF');
   });
 
-  $('#pickImgEditBtn').addEventListener('click', () => $('#imgEditInput').click());
-  $('#imgEditInput').addEventListener('change', e => {
-    if (e.target.files && e.target.files[0]) void loadImageForEdit(e.target.files[0]);
-    e.target.value = '';
-  });
-  $('#rotRight').addEventListener('click', () => rotateWork(1));
-  $('#rotLeft').addEventListener('click', () => rotateWork(-1));
-  $('#flipBtn').addEventListener('click', () => flipWork());
-  $('#cropClear').addEventListener('click', () => { IMGEDIT.rect = null; imgEditPreview(); });
-  $('#imgEditApply').addEventListener('click', () => { void applyImageEdit(); });
-  bindImgEditStage();
-
   $('#pickEditBtn').addEventListener('click', () => $('#editInput').click());
   $('#editInput').addEventListener('change', e => {
     if (e.target.files && e.target.files[0]) void loadPdfForEdit(e.target.files[0]);
@@ -3149,30 +2968,6 @@ async function selfTest() {
     const target2 = 400 * 1024;
     const shr2 = await compressToTarget(big, target2);
     ok('shrink hits 400KB target with bigger pixels', !!shr2 && shr2.blob.size <= target2 && shr2.w >= shr.w, (shr2 && shr2.blob.size) + ' dims ' + (shr2 && (shr2.w + 'x' + shr2.h)));
-    // crop + rotate
-    const ce = await (async () => {
-      const c = document.createElement('canvas');
-      c.width = 200; c.height = 100;
-      const x = c.getContext('2d');
-      x.fillStyle = '#2E6F61'; x.fillRect(0, 0, 200, 100);
-      x.fillStyle = '#C9A227'; x.fillRect(0, 0, 100, 100);
-      return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
-    })();
-    await loadImageForEdit(new File([ce], 'crop.jpg', { type: 'image/jpeg' }));
-    ok('image editor loaded', IMGEDIT.work.width === 200 && IMGEDIT.work.height === 100, IMGEDIT.work.width + 'x' + IMGEDIT.work.height);
-    rotateWork(1);
-    ok('rotate swaps sides', IMGEDIT.work.width === 100 && IMGEDIT.work.height === 200, IMGEDIT.work.width + 'x' + IMGEDIT.work.height);
-    IMGEDIT.rect = { x: 0, y: 0, w: 0.5, h: 0.5 };
-    captured = null;
-    await applyImageEdit();
-    let cropDims = 'none';
-    if (captured && captured.blob) {
-      const { img: ci, release: cr } = await imgFromBlob(captured.blob);
-      cropDims = (ci.naturalWidth || ci.width) + 'x' + (ci.naturalHeight || ci.height);
-      cr();
-    }
-    ok('crop keeps half of the rotated image', cropDims === '50x100', cropDims);
-
     // camera scan straighten
     const sc = document.createElement('canvas');
     sc.width = 400; sc.height = 300;

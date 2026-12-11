@@ -1031,7 +1031,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:10';
+window.MALAFFI_BUILD = '2026-12-11T19:40';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1299,6 +1299,69 @@ async function blobToType(blob, type, maxW, quality) {
 /* file pickers: one pick can fire change twice, and the second pass carries
    detached 0-byte files. Open through openPicker and read through pickFiles. */
 const PICK_LOCK = {};
+/* the bytes of a picked file, taken the moment it arrives. On Android the grant
+   behind a picked file can die within moments - a worker taking over, a cloud
+   photo that was never downloaded - and then every read throws NotReadableError
+   for ever, while file.size still looks right. Reading here, before any other
+   await or state change, is what keeps the picture alive. */
+const PICK_OWNED = new WeakMap();
+async function readBytesTry(file) {
+  try {
+    const b = new Uint8Array(await file.arrayBuffer());
+    if (b.length) return b;
+  } catch (e) { /* NotReadableError: try the stream */ }
+  try {
+    if (typeof file.stream === 'function') {
+      const reader = file.stream().getReader();
+      const parts = [];
+      let total = 0;
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        if (step.value && step.value.length) { parts.push(step.value); total += step.value.length; }
+      }
+      if (total) {
+        const out = new Uint8Array(total);
+        let at = 0;
+        for (let i = 0; i < parts.length; i++) { out.set(parts[i], at); at += parts[i].length; }
+        return out;
+      }
+    }
+  } catch (e) { /* the handle is gone both ways */ }
+  return null;
+}
+async function readPickedBytes(file) {
+  let u8 = await readBytesTry(file);
+  if (u8 && u8.length) return u8;
+  /* one more try right away: a stale handle sometimes comes back once */
+  await new Promise(r => setTimeout(r, 60));
+  return await readBytesTry(file);
+}
+function ownFile(file) {
+  const p = (async () => {
+    const u8 = await readPickedBytes(file);
+    if (!u8 || !u8.length) return null;
+    try {
+      return new File([u8], file.name || 'صورة', { type: file.type || '', lastModified: file.lastModified || Date.now() });
+    } catch (e) { return new Blob([u8], { type: file.type || '' }); }
+  })();
+  PICK_OWNED.set(file, p);
+  return p;
+}
+async function ownedFile(file) {
+  const p = PICK_OWNED.get(file) || ownFile(file);
+  return await p;
+}
+/* a very large batch must not be read into memory all at once */
+function primePicked(files) {
+  let budget = 80 * 1024 * 1024;
+  Array.from(files || []).forEach(f => {
+    if (!f || PICK_OWNED.has(f)) return;
+    if (budget <= 0) return;
+    budget -= (f.size || 0);
+    ownFile(f);
+  });
+}
 function openPicker(input) {
   if (!input) return;
   try { input.value = ''; } catch (e) { /* ignore */ }
@@ -1317,6 +1380,7 @@ function pickFiles(input, handler) {
     const last = PICK_LOCK[key];
     if (last && last.sig === sig && now - last.t < 900) return;
     PICK_LOCK[key] = { sig: sig, t: now };
+    primePicked(all);                    /* take the bytes now, before anything else runs */
     const files = all.filter(f => f && f.size > 0);
     const empty = all.length - files.length;
     if (empty && typeof toast === 'function') toast(empty + ' ملف فاضي (0 بايت) واتخطى', 4200);
@@ -5073,16 +5137,16 @@ function imgErrText(code) {
     return 'الصورة بصيغة HEIC ومش عارف أقراها. حوّلها JPG من تطبيق الصور وارجع ضيفها.';
   }
   if (code === 'NOTIMG') return 'الملف ده فيديو مش صورة. اختار صورة JPG أو PNG.';
-  if (code === 'NOBYTES') return 'التليفون مدّاش الملف كامل. جرّب تختار الصورة تاني.';
+  if (code === 'NOBYTES') return 'التليفون مدّاش الملف نفسه، مش إن الصورة بايظة. اضغط "اختار صور" تاني واختارها من معرض الصور على الجهاز.';
   if (code === 'BIG') return 'الصورة كبيرة أوي على المتصفح. صغّرها شوية وارجع ضيفها.';
   return 'الملف ده مش صورة المتصفح بيعرف يقراها. جرّب صيغة تانية زي JPG أو PNG.';
 }
 /* everything the grey line shows when a file is refused: the bytes it really has,
    the format they really are, and how much of the file the phone actually gave us */
-async function fileFacts(file) {
-  const facts = { kind: 'unknown', label: 'unknown', head: '', tail: '', read: 0, size: file.size || 0, sum: 0, err: '' };
+async function fileFacts(file, owned) {
+  const facts = { kind: 'unknown', label: 'unknown', head: '', tail: '', read: 0, size: file.size || 0, sum: 0, err: '', name: file.name || '' };
   try {
-    const buf = new Uint8Array(await file.arrayBuffer());
+    const buf = new Uint8Array(await (owned || file).arrayBuffer());
     facts.read = buf.length;
     facts.head = hexHead(buf, 12);
     facts.tail = buf.length > 4 ? hexHead(buf.slice(buf.length - 4, buf.length), 4) : '';
@@ -5097,6 +5161,7 @@ async function fileFacts(file) {
 }
 function factsLine(f) {
   const bits = [];
+  if (f.name) bits.push('name ' + f.name);
   bits.push('head ' + (f.head || '—'));
   bits.push(f.label || f.kind);
   if (f.tail) bits.push('tail ' + f.tail);
@@ -5179,20 +5244,18 @@ function jpegFacts(u8) {
   return out;
 }
 async function imgPrep(file) {
-  /* the phone sometimes hands over a file before its bytes are there. Read a small
-     slice first and give it one more chance instead of blaming the picture. */
+  /* the bytes were taken the moment the file arrived. If the phone never handed
+     them over, say exactly that - it is not the picture's fault. */
+  const owned = await ownedFile(file);
   let head = null;
-  for (let attempt = 0; attempt < 2 && !head; attempt++) {
-    try {
-      const b = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
-      if (b.length) head = b;
-    } catch (e) { /* detached: try once more */ }
-    if (!head) await new Promise(r => setTimeout(r, 250));
+  if (owned && owned.size) {
+    try { head = new Uint8Array(await owned.slice(0, Math.min(4096, owned.size)).arrayBuffer()); }
+    catch (e) { head = null; }
   }
-  if (!head) throw new Error('NOBYTES|' + factsLine(await fileFacts(file)));
+  if (!head || !head.length) throw new Error('NOBYTES|' + factsLine(await fileFacts(file, owned)));
   const kind = sniffImageKind(head);
-  if (kind === 'video') throw new Error('NOTIMG|' + factsLine(await fileFacts(file)));
-  let f = retypeFile(file, kind);
+  if (kind === 'video') throw new Error('NOTIMG|' + factsLine(await fileFacts(file, owned)));
+  let f = retypeFile(owned, kind);
   let converted = false;
   let probe = null;
   if (kind === 'heic' || kind === 'avif') {
@@ -5202,16 +5265,16 @@ async function imgPrep(file) {
       try { f = await heifToJpeg(f); converted = true; }
       catch (e) {
         const code = (e && e.message === 'NOHEICLIB') ? 'HEICLIB' : 'HEICDECODE';
-        throw new Error(code + '|' + probe.tries.join(' · ') + ' · ' + factsLine(await fileFacts(file)));
+        throw new Error(code + '|' + probe.tries.join(' · ') + ' · ' + factsLine(await fileFacts(file, owned)));
       }
       probe = await decodeProbe(f, 'jpg');
     }
   } else {
     probe = await decodeProbe(f, kind);
   }
-  if (!probe.ok) throw new Error('DECODE|' + probe.tries.join(' · ') + ' · ' + factsLine(await fileFacts(file)));
+  if (!probe.ok) throw new Error('DECODE|' + probe.tries.join(' · ') + ' · ' + factsLine(await fileFacts(file, owned)));
   const info = probe.info;
-  if (!info || !info.w || !info.h) throw new Error('DECODE|' + factsLine(await fileFacts(file)));
+  if (!info || !info.w || !info.h) throw new Error('DECODE|' + factsLine(await fileFacts(file, owned)));
   const head2 = new Uint8Array(await f.slice(0, 262144).arrayBuffer());
   const isJpeg = head2[0] === 0xFF && head2[1] === 0xD8;
   const facts = isJpeg ? jpegFacts(head2) : { progressive: false, cmyk: false, orientation: 1 };

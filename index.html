@@ -440,11 +440,11 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease)}
 .undo button:active{transform:scale(.95);background:rgba(255,255,255,.28)}
 /* the tick that says it is done: a green circle with the tick drawing itself in, then out of the way */
-.done-tick{position:absolute;inset-block-start:9px;left:10px;display:flex;align-items:center;gap:7px;
+.done-tick{position:absolute;inset-block-start:11px;left:10px;display:flex;align-items:center;gap:6px;
   pointer-events:none;animation:tickBeat 1.5s var(--m-ease) both}
-.done-tick .dt-c{width:48px;height:48px;border-radius:50%;background:var(--accent);display:grid;place-items:center;
-  box-shadow:0 10px 22px rgba(20,60,50,.26);flex:none}
-.done-tick svg{width:24px;height:24px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.done-tick .dt-c{width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);display:grid;place-items:center;
+  box-shadow:0 2px 6px rgba(20,60,50,.20);flex:none}
+.done-tick svg{width:15px;height:15px;stroke:#fff;stroke-width:3.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:14.5px;font-weight:900;line-height:1;
   color:var(--accent);letter-spacing:0;white-space:nowrap}
 .done-tick svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickDraw 420ms var(--m-ease) 130ms both}
@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:43';
+window.MALAFFI_BUILD = '2026-12-11T19:44';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1480,7 +1480,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
   const url = URL.createObjectURL(blob);
   host.innerHTML =
     '<div class="result">' +
-    '<div class="done-tick" aria-hidden="true"><span class="dt-c"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>' + esc(doneWord(title)) + '</b></div>' +
+    '<div class="done-tick" aria-hidden="true"><b>' + esc(doneWord(title)) + '</b><span class="dt-c"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>' +
     '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' + esc(title) + '</span></div>' +
     '<div class="r-s">' + esc(sub) + '</div>' +
     (downloadName(name) !== name ? '<div class="r-s">هيتنزل باسم <span dir="ltr" style="font-weight:600">' + esc(downloadName(name)) + '</span></div>' : '') +

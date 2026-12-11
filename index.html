@@ -194,6 +194,9 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .result .r-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;color:var(--accent)}
 .result .r-h svg{width:17px;height:17px}
 .result .r-s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.result .r-note{display:flex;gap:8px;align-items:flex-start;margin-top:9px;padding:9px 11px;border-radius:11px;
+  background:var(--surface);border:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--ink-2)}
+.result .r-note svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--accent)}
 .result .r-b{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
 .result .r-b .btn{flex:1 1 120px}
 /* tabs */
@@ -1207,7 +1210,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:31';
+window.MALAFFI_BUILD = '2026-12-11T20:46';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1601,6 +1604,7 @@ function revealResult(host) {
     if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: 'smooth' });
   });
 }
+let BUILD_NOTE = '';
 function resultCard(host, { title, sub, blob, name, kind }) {
   /* the sound belongs to the badge landing: it fires when the badge settles into its
      row, which is about 320ms in, not on the tap that asked for the file */
@@ -1611,6 +1615,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
     '<div class="done-tick" aria-hidden="true"><b>' + esc(doneWord(title)) + '</b><span class="dt-c"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>' +
     '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' + esc(title) + '</span></div>' +
     '<div class="r-s">' + esc(sub) + '</div>' +
+    (BUILD_NOTE ? '<div class="r-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.8v4.6"/><circle cx="12" cy="16.1" r=".95" fill="currentColor" stroke="none"/></svg><span>' + esc(BUILD_NOTE) + '</span></div>' : '') +
     (downloadName(name) !== name ? '<div class="r-s">هيتنزل باسم <span dir="ltr" style="font-weight:600">' + esc(downloadName(name)) + '</span></div>' : '') +
     '<div class="r-b">' +
     /* a PDF has one way out to WhatsApp, so there is no second generic share
@@ -1630,6 +1635,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 12S6 6.5 12 6.5 21.6 12 21.6 12 18 17.5 12 17.5 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3"/></svg>' +
       '</button>' : '') +
     '</div></div>';
+  BUILD_NOTE = '';
   revealResult(host);
   const btn = s => host.querySelector('[data-act="' + s + '"]');
   btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });
@@ -2813,6 +2819,8 @@ async function buildProjectPdfInner(items, nameIn) {
   /* the searchable text goes on first, so the page numbers stay on top of it */
   let ocrEmpty = 0;
   state.ocrSkipped = false;
+  BUILD_NOTE = '';
+  const wantedText = !!state.ocrText && geo.length > 0;
   if (state.ocrText && geo.length) {
     try {
       busy(true, 'بنجهز قارئ العربي…', 'بنزّل بياناته — أول مرة بس');
@@ -2852,14 +2860,23 @@ async function buildProjectPdfInner(items, nameIn) {
   doc.setProducer('ملفّي');
   const bytes = await doc.save();
   const blob = new Blob([bytes], { type: 'application/pdf' });
-  if (state.ocrSkipped) {
-    /* it did not run, so the switch must not keep reading "on" */
+  /* the switch was on and no text layer came out of any page: he has to know, and the
+     switch must not keep reading "on" as if it were working */
+  const noText = wantedText && (state.ocrSkipped || ocrEmpty >= geo.length);
+  if (noText) {
     state.ocrText = false;
     storeSet('malaffi.ocrText', '0');
     const ob = document.getElementById('ocrTextBtn');
     if (ob) { ob.classList.remove('is-on'); ob.setAttribute('aria-checked', 'false'); }
-    if (await netIsDown()) toast('مفيش نت، فقارئ النص العربي مشتغلش — الملف طلع بالصور عادي، والسويتش اتقفل', 7000);
-    else toast('قارئ النص العربي ما اشتغلش المرة دي — الملف طلع بالصور عادي، وجرّب تشغله تاني', 7000);
+    if (state.ocrSkipped && await netIsDown()) {
+      BUILD_NOTE = 'قارئ النص العربي محتاج إنترنت أول مرة، فمشتغلش، والملف طلع بالصور. السويتش اتقفل — شغّله تاني لما النت يرجع.';
+    } else if (state.ocrSkipped) {
+      BUILD_NOTE = 'قارئ النص العربي ما اشتغلش المرة دي، والملف طلع بالصور. السويتش اتقفل — جرّب تشغله تاني.';
+    } else {
+      BUILD_NOTE = (ocrEmpty === 1 ? 'الصفحة دي مفيهاش كلام واضح يتقري' : ocrEmpty + ' صفحات مفيهمش كلام واضح يتقري') +
+        '، فالملف طلع بالصور من غير نص. السويتش اتقفل — تقدر تشغله تاني في أي وقت.';
+    }
+    toast(BUILD_NOTE, 7000);
   } else if (state.ocrText && ocrEmpty > 0) {
     const one = ocrEmpty === 1;
     toast(one ? 'صفحة واحدة مفيهاش كلام مقروء — حطيناها صورة عادي' : ocrEmpty + ' صفحات مفيهمش كلام مقروء — حطيناهم صور عادي', 5600);
@@ -6636,6 +6653,8 @@ function init() {
   }
   const pnBtn = $('#pageNumBtn');
   if (pnBtn) {
+    /* the stored choice has to come back after a reload, the same way the other two switches do */
+    pageNumSet(storeGet('malaffi.pageNum') === '1', true);
     pnBtn.addEventListener('click', () => pageNumSet(!state.pageNum));
     pnBtn.classList.toggle('is-on', !!state.pageNum);
     pnBtn.setAttribute('aria-checked', state.pageNum ? 'true' : 'false');

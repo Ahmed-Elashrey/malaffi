@@ -1207,7 +1207,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:08';
+window.MALAFFI_BUILD = '2026-12-11T20:10';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2052,6 +2052,12 @@ function hostOf(u) {
 function isBlockedHost(u) {
   const h = hostOf(u);
   return BLOCKED_HOSTS.some(b => h === b || h.endsWith('.' + b));
+}
+/* the note goes where he pressed: the scan screen's own button if that is what is open */
+function ocrNetAnchor() {
+  const live = document.getElementById('scanDoc');
+  if (live && !live.hidden) return document.getElementById('scanOcr');
+  return document.getElementById('ocrTextBtn');
 }
 /* is the app really offline? the browser's flag alone is not enough: it flips on a
    one-second drop of signal. So the flag has to be off AND a real request has to fail */
@@ -5166,7 +5172,7 @@ async function ocrAssetFetch(id) {
     return text;
   } catch (e) {
     if (ctrl) { try { ctrl.abort(); } catch (e2) { /* ignore */ } }
-    if (await netIsDown()) netNote(document.getElementById('ocrTextBtn'), NET_WORDS.ocr);
+    if (await netIsDown()) netNote(ocrNetAnchor(), NET_WORDS.ocr);
     throw e;
   }
 }
@@ -5374,8 +5380,11 @@ async function ocrScanDoc() {
     ocrShowText(OCR.text);
   } catch (e) {
     console.error(e);
-    const msg = e && e.message === 'nogunzip' ? 'متصفحك مش بيدعم فك الضغط — حدّث iOS' : 'مش قادر أقرأ النص — جرّب صفحة أوضح';
-    toast(msg, 5200);
+    if (await netIsDown()) netNote(ocrNetAnchor(), NET_WORDS.ocr);
+    else {
+      const msg = e && e.message === 'nogunzip' ? 'متصفحك مش بيدعم فك الضغط — حدّث iOS' : 'مش قادر أقرأ النص — جرّب صفحة أوضح';
+      toast(msg, 5200);
+    }
   } finally {
     OCR.busy = false;
     if (btn) btn.disabled = false;
@@ -6257,11 +6266,13 @@ async function onFetch() {
   const raw = $('#postUrl').value;
   const url = normalizeUrl(raw);
   if (!url) { toast('اكتب لينك صحيح'); return; }
+  /* no connection comes first: the answer to "why did nothing happen" is the connection,
+     not the site's rules, and this is the case he will actually hit */
+  if (await netIsDown()) { netNote($('#fetchBtn'), NET_WORDS.link); return; }
   if (isBlockedHost(url)) {
     toast('فيسبوك وإنستجرام بيمنعوا السحب الآلي. احفظ الصور من البوست وأضفها من الموبايل.', 4600);
     return;
   }
-  if (await netIsDown()) { netNote($('#fetchBtn'), NET_WORDS.link); return; }
   busy(true, 'بفتح اللينك…', 'ممكن ياخد شوية ثواني');
   const res = await fetchText(url);
   if (!res) {

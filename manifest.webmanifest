@@ -1,20 +1,18 @@
 {
-  "name": "ملفّي — صور وPDF",
+  "name": "ملفّي — صور و PDF",
   "short_name": "ملفّي",
   "description": "تجميع صور في PDF، دمج وتقسيم PDF، وتحويل صيغ الصور — كل حاجة على جهازك.",
-  "lang": "ar",
-  "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
   "background_color": "#F4F3EE",
   "theme_color": "#F4F3EE",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

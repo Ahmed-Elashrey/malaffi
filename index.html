@@ -1077,7 +1077,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T18:48';
+window.MALAFFI_BUILD = '2026-12-11T18:49';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -5875,10 +5875,16 @@ function projLongPress() {
   list.addEventListener('contextmenu', e => { if (e.target.closest('.item')) e.preventDefault(); });
 }
 
+/* the footer line reads like a date and a clock: 11-12-2026 · 18:48 */
+function buildLabel(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ''));
+  return m ? (m[3] + '-' + m[2] + '-' + m[1] + ' · ' + m[4] + ':' + m[5]) : String(v || '');
+}
+
 function init() {
   applyTheme();
   const stamp = document.getElementById('buildStamp');
-  if (stamp && window.MALAFFI_BUILD) stamp.textContent = 'build ' + window.MALAFFI_BUILD;
+  if (stamp && window.MALAFFI_BUILD) stamp.textContent = 'build ' + buildLabel(window.MALAFFI_BUILD);
   $('#themeBtn').addEventListener('click', toggleTheme);
   $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
 

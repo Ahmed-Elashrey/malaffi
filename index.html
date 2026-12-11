@@ -1210,7 +1210,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:46';
+window.MALAFFI_BUILD = '2026-12-11T20:48';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1566,7 +1566,7 @@ async function shareBlob(blob, name, title) {
     }
   }
   downloadBlob(blob, name);
-  toast('المشاركة مش متاحة في المتصفح ده — الملف اتنزل في التنزيلات، وابعته من هناك', 5200);
+  toast('المشاركة مش متاحة في المتصفح ده — الملف نزل، هتلاقيه في التنزيلات، وابعته من هناك', 5200);
   return false;
 }
 /* the badge says what just finished, in the operation's own words */
@@ -1638,7 +1638,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
   BUILD_NOTE = '';
   revealResult(host);
   const btn = s => host.querySelector('[data-act="' + s + '"]');
-  btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });
+  btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('الملف نزل، هتلاقيه في التنزيلات'); });
   if (btn('share')) btn('share').addEventListener('click', () => { void shareBlob(blob, name, title); });
   if (kind === 'pdf') {
     btn('view').addEventListener('click', () => {
@@ -3169,21 +3169,21 @@ function renderConvResult(outs) {
       '<div class="meta"><div class="n">' + esc(o.name) + '</div><div class="s">' + fmtBytes(o.from) + ' → ' + fmtBytes(o.blob.size) + '</div></div>' +
       '<div class="acts"><button class="mini" type="button" aria-label="نزّل">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M5 18.5h14"/></svg></button></div>';
-    el.querySelector('button').addEventListener('click', () => { downloadBlob(o.blob, latinName(o.name, 'photo-' + (idx + 1), extOf(o.name))); toast('اتنزل في التنزيلات'); });
+    el.querySelector('button').addEventListener('click', () => { downloadBlob(o.blob, latinName(o.name, 'photo-' + (idx + 1), extOf(o.name))); toast('الملف نزل، هتلاقيه في التنزيلات'); });
     rows.appendChild(el);
   });
   host.appendChild(rows);
   const oneBtn = box.querySelector('[data-one]');
   if (oneBtn) oneBtn.addEventListener('click', () => {
     downloadBlob(ok[0].blob, latinName(ok[0].name, 'photo-1', extOf(ok[0].name)));
-    toast('اتنزل في التنزيلات');
+    toast('الملف نزل، هتلاقيه في التنزيلات');
   });
   const zipBtn = box.querySelector('[data-zip]');
   if (zipBtn) zipBtn.addEventListener('click', async () => {
     const files = [];
     for (const o of ok) files.push({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) });
     downloadBlob(zipStore(files), 'converted-' + todayStamp() + '.zip');
-    toast('الملف اتنزل في التنزيلات');
+    toast('الملف نزل، هتلاقيه في التنزيلات');
   });
 }
 </script>
@@ -3329,7 +3329,7 @@ function renderFileResults(host, outs, zipName, kb) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M5 18.5h14"/></svg></button></div>';
     el.querySelector('button').addEventListener('click', () => {
       downloadBlob(o.blob, latinName(o.name, 'photo-' + (idx + 1), 'jpg'));
-      toast('اتنزل في التنزيلات');
+      toast('الملف نزل، هتلاقيه في التنزيلات');
     });
     rows.appendChild(el);
   });
@@ -3339,12 +3339,12 @@ function renderFileResults(host, outs, zipName, kb) {
     const files = [];
     for (const o of ok) files.push({ name: latinName(o.name, 'photo', 'jpg'), data: new Uint8Array(await o.blob.arrayBuffer()) });
     downloadBlob(zipStore(files), zipName);
-    toast('الملف اتنزل في التنزيلات');
+    toast('الملف نزل، هتلاقيه في التنزيلات');
   });
   const oneBtn = box.querySelector('[data-one]');
   if (oneBtn) oneBtn.addEventListener('click', () => {
     downloadBlob(ok[0].blob, ok[0].name);
-    toast('الملف اتنزل في التنزيلات');
+    toast('الملف نزل، هتلاقيه في التنزيلات');
   });
 }
 </script>
@@ -5141,7 +5141,7 @@ function scanToReview() {
           sub: SCANDOC.pages.length + ' صفحة · ' + fmtBytes(blob.size) + (pass ? ' · بكلمة سر' : ''),
           blob: blob, name: name, kind: 'pdf'
         });
-        toast('الـPDF اتنزل في التنزيلات');
+        toast('الملف نزل، هتلاقيه في التنزيلات');
         return;
       }
       const outs = SCANIMG.outs || [];
@@ -5513,7 +5513,7 @@ function ocrSaveTxt() {
   if (!ta || !ta.value) return;
   const blob = new Blob([ta.value], { type: 'text/plain;charset=utf-8' });
   downloadBlob(blob, 'malaffi-text-' + todayStamp() + '.txt');
-  toast('النص اتنزل في التنزيلات');
+  toast('الملف نزل، هتلاقيه في التنزيلات');
 }
 </script>
 <script>

@@ -1237,7 +1237,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T22:43';
+window.MALAFFI_BUILD = '2026-12-12T00:11';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -7460,6 +7460,31 @@ function dropRoute(x, y, files) {
       toast('مش عارف أحط الملف ده هنا. جرّب تسيبه جوه كارت من الكروت.', 4600);
     }
   });
+})();
+</script>
+<script>
+/* a quiet counter of how many times this page is opened. It is the owner's number
+   alone: nothing on the page reads it, shows it or waits for it. One request, no
+   cookies, no referrer, nothing that says anything about whoever opened the app.
+   If there is no connection, or the service is gone, this does nothing at all. */
+(function () {
+  try {
+    if (navigator.onLine === false) return;
+    var host = 'https://' + 'abacus.' + 'jasoncameron' + '.dev' + '/hit/';
+    var id = '6wgk7xiornmyh0r6lu', sub = 'dzj1rpjifw';
+    var fire = function () {
+      try {
+        fetch(host + id + '/' + sub, {
+          mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer',
+          cache: 'no-store', keepalive: true
+        }).catch(function () { /* offline, or the service is gone: nothing happens */ });
+      } catch (e) { /* nothing */ }
+    };
+    /* after the page is up and settled, so it can never sit in front of the first paint */
+    var later = function () { setTimeout(fire, 1500); };
+    if (document.readyState === 'complete') later();
+    else window.addEventListener('load', later, { once: true });
+  } catch (e) { /* nothing */ }
 })();
 </script>
 </body>

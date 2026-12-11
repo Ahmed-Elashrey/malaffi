@@ -440,20 +440,20 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease)}
 .undo button:active{transform:scale(.95);background:rgba(255,255,255,.28)}
 /* the tick that says it is done: a green circle with the tick drawing itself in, then out of the way */
-.done-tick{position:absolute;inset-block-start:-34px;inset-inline-start:50%;margin-inline-start:-36px;
-  width:72px;height:72px;border-radius:50%;background:var(--accent);display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:1px;color:#fff;
-  box-shadow:0 10px 22px rgba(20,60,50,.26);pointer-events:none;
-  animation:tickBeat 1.5s var(--m-ease) both}
-.done-tick svg{width:27px;height:27px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:13px;font-weight:900;line-height:1;letter-spacing:0}
+.done-tick{position:absolute;inset-block-start:-28px;left:50%;display:flex;align-items:center;gap:8px;
+  pointer-events:none;animation:tickBeat 1.5s var(--m-ease) both}
+.done-tick .dt-c{width:56px;height:56px;border-radius:50%;background:var(--accent);display:grid;place-items:center;
+  box-shadow:0 10px 22px rgba(20,60,50,.26);flex:none}
+.done-tick svg{width:28px;height:28px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:17px;font-weight:900;line-height:1;
+  color:var(--accent);letter-spacing:0;white-space:nowrap}
 .done-tick svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickDraw 420ms var(--m-ease) 130ms both}
 @keyframes tickBeat{
-  0%{opacity:0;transform:scale(.55)}
-  22%{opacity:1;transform:scale(1.06)}
-  34%{transform:scale(1)}
-  72%{opacity:1;transform:scale(1)}
-  100%{opacity:0;transform:scale(.96)}
+  0%{opacity:0;transform:translate(-50%,0) scale(.55)}
+  22%{opacity:1;transform:translate(-50%,0) scale(1.06)}
+  34%{transform:translate(-50%,0) scale(1)}
+  72%{opacity:1;transform:translate(-50%,0) scale(1)}
+  100%{opacity:0;transform:translate(-50%,0) scale(.96)}
 }
 @keyframes tickDraw{to{stroke-dashoffset:0}}
 /* the moment a file is ready */
@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:17';
+window.MALAFFI_BUILD = '2026-12-11T19:20';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1427,12 +1427,24 @@ async function shareToWhatsApp(blob, name, title) {
   toast('المشاركة مش متاحة هنا — الملف اتنزل في التنزيلات، افتح واتساب وابعته', 5400);
   return false;
 }
+/* the badge says what just finished, in the operation's own words */
+function doneWord(title) {
+  const t = String(title || '');
+  if (/دمج/.test(t)) return 'تم الدمج';
+  if (/تقسيم/.test(t)) return 'تم التقسيم';
+  if (/ضغط/.test(t)) return 'تم الضغط';
+  if (/تحويل/.test(t)) return 'تم التحويل';
+  if (/تصغير/.test(t)) return 'تم التصغير';
+  if (/تعديل/.test(t)) return 'تم التعديل';
+  if (/مسح/.test(t)) return 'تم المسح';
+  return 'الملف جاهز';
+}
 function resultCard(host, { title, sub, blob, name, kind }) {
   sndDone();
   const url = URL.createObjectURL(blob);
   host.innerHTML =
     '<div class="result">' +
-    '<div class="done-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>تم</b></div>' +
+    '<div class="done-tick" aria-hidden="true"><span class="dt-c"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>' + esc(doneWord(title)) + '</b></div>' +
     '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' + esc(title) + '</span></div>' +
     '<div class="r-s">' + esc(sub) + '</div>' +
     (downloadName(name) !== name ? '<div class="r-s">هيتنزل باسم <span dir="ltr" style="font-weight:600">' + esc(downloadName(name)) + '</span></div>' : '') +
@@ -2568,9 +2580,18 @@ async function buildProjectPdf(items, nameIn) {
   }
   /* the searchable text goes on first, so the page numbers stay on top of it */
   let ocrEmpty = 0;
+  state.ocrSkipped = false;
   if (state.ocrText && geo.length) {
-    try { ocrEmpty = await addOcrLayers(doc, geo); }
-    catch (e) { ocrEmpty = geo.length; }
+    busy(true, 'بنقرا الكلام العربي…', 'بنجهز القارئ — أول مرة بياخد وقت أطول');
+    try {
+      ocrEmpty = await withTimeout(addOcrLayers(doc, geo, p => {
+        if (p && p.progress != null) busy(true, 'بنقرا الكلام العربي…', Math.round(p.progress * 100) + '%');
+      }), 75000, 'ocr');
+    } catch (e) {
+      ocrEmpty = geo.length;
+      state.ocrSkipped = true;
+    }
+    busy(true, 'بنعمل الملف…', '');
   }
   /* page numbers go on last, so the total is the real number of pages even when
      a picture had to be skipped */
@@ -2597,7 +2618,9 @@ async function buildProjectPdf(items, nameIn) {
   doc.setProducer('ملفّي');
   const bytes = await doc.save();
   const blob = new Blob([bytes], { type: 'application/pdf' });
-  if (state.ocrText && ocrEmpty > 0) {
+  if (state.ocrSkipped) {
+    toast('الشبكة ما ساعدتش نقرا الكلام العربي المرة دي — الملف طلع بالصور عادي، وجرّب تاني لما النت يبقى أحسن', 7000);
+  } else if (state.ocrText && ocrEmpty > 0) {
     const one = ocrEmpty === 1;
     toast(one ? 'صفحة واحدة مفيهاش كلام مقروء — حطيناها صورة عادي' : ocrEmpty + ' صفحات مفيهمش كلام مقروء — حطيناهم صور عادي', 5600);
   }
@@ -4891,6 +4914,21 @@ function ocrB64Bytes(b64) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
+/* nothing in the reading path may hang: every wait has a ceiling */
+function withTimeout(promise, ms, tag) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const t = setTimeout(() => {
+      if (done) return;
+      done = true;
+      const e = new Error('timeout:' + (tag || ''));
+      e.timeout = true;
+      reject(e);
+    }, ms);
+    Promise.resolve(promise).then(v => { if (done) return; done = true; clearTimeout(t); resolve(v); },
+      e => { if (done) return; done = true; clearTimeout(t); reject(e); });
+  });
+}
 async function ocrGunzip(bytes) {
   if (typeof DecompressionStream === 'undefined') throw new Error('nogunzip');
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -4912,12 +4950,22 @@ async function ocrAssetFetch(id) {
   if (OCR_ASSET_CACHE[id]) return OCR_ASSET_CACHE[id];
   const url = OCR_ASSET_URL[id];
   if (!url) throw new Error('asset ' + id + ' missing');
-  const res = await fetch(url, { cache: 'force-cache' });
-  if (!res.ok) throw new Error('asset ' + id + ' ' + res.status);
-  const text = (await res.text()).trim();
-  if (!text) throw new Error('asset ' + id + ' empty');
-  OCR_ASSET_CACHE[id] = text;
-  return text;
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const work = (async () => {
+    const res = await fetch(url, ctrl ? { cache: 'force-cache', signal: ctrl.signal } : { cache: 'force-cache' });
+    if (!res.ok) throw new Error('asset ' + id + ' ' + res.status);
+    const text = (await res.text()).trim();
+    if (!text) throw new Error('asset ' + id + ' empty');
+    return text;
+  })();
+  try {
+    const text = await withTimeout(work, 20000, id);
+    OCR_ASSET_CACHE[id] = text;
+    return text;
+  } catch (e) {
+    if (ctrl) { try { ctrl.abort(); } catch (e2) { /* ignore */ } }
+    throw e;
+  }
 }
 async function ocrAsset(id) {
   const inline = ocrAssetText(id);
@@ -4934,7 +4982,8 @@ async function ocrWorker(onProgress) {
   if (OCR.worker) return OCR.worker;
   if (OCR.loading) return OCR.loading;
   OCR.loading = (async () => {
-    await ensureLib('tesseract');
+    if (typeof toast === 'function') toast('بنجهز قارئ الكلام العربي — أول مرة بس', 4000);
+    await withTimeout(ensureLib('tesseract'), 20000, 'tesseract');
     if (typeof Tesseract === 'undefined') throw new Error('nocore');
     const coreJs = await ocrAssetDecoded('ocrCoreGz', true);
     const workerJs = await ocrAssetDecoded('ocrWorkerGz', true);
@@ -5001,23 +5050,23 @@ function blobToDataURL(blob) {
 const ARFONT = { promise: null };
 async function ensureFontkit() {
   if (window.fontkit) return window.fontkit;
-  await new Promise((res, rej) => {
+  await withTimeout(new Promise((res, rej) => {
     const s = document.createElement('script');
     s.src = 'lib/fontkit.umd.min.js';
     s.async = false;
     s.onload = res;
     s.onerror = () => rej(new Error('NOFONTKIT'));
     document.head.appendChild(s);
-  });
+  }), 15000, 'fontkit');
   if (!window.fontkit) throw new Error('NOFONTKIT');
   return window.fontkit;
 }
 function arabicFontBytes() {
   if (!ARFONT.promise) {
     ARFONT.promise = (async () => {
-      const res = await fetch('lib/NotoNaskhArabic-Regular.ttf', { cache: 'force-cache' });
+      const res = await withTimeout(fetch('lib/NotoNaskhArabic-Regular.ttf', { cache: 'force-cache' }), 15000, 'font');
       if (!res.ok) throw new Error('NOFONT');
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      const bytes = new Uint8Array(await withTimeout(res.arrayBuffer(), 15000, 'fontbytes'));
       if (bytes.length < 1000) throw new Error('NOFONT');
       return bytes;
     })();
@@ -5052,7 +5101,13 @@ async function addOcrLayers(doc, geo, onProgress) {
   for (let g = 0; g < geo.length; g++) {
     const it = geo[g];
     let lines = [];
-    try { lines = await ocrLines(it.blob, onProgress); } catch (e) { lines = []; }
+    try { lines = await ocrLines(it.blob, onProgress); }
+    catch (e) {
+      const m = String((e && e.message) || '');
+      /* the engine itself failing is not the same as a page with no words */
+      if ((e && e.timeout) || /^(timeout|asset|nocore|NOFONT)/.test(m)) throw e;
+      lines = [];
+    }
     if (!lines.length) { empty += 1; continue; }
     lines.forEach(L => {
       const x = it.bx + (L.x0 - it.vis.x) * it.k;

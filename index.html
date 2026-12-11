@@ -249,13 +249,13 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 .sx-foot{display:flex;gap:10px;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line);background:var(--surface)}
 .sx-foot .btn{flex:1}
 .scan-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
-.sp{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.sp{max-width:180px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
 .sp-pic{position:relative;display:block;width:100%;padding:0;border:0;background:var(--surface-2);cursor:zoom-in}
 .sp-pic img{width:100%;display:block;aspect-ratio:3/4;object-fit:contain}
 .sp-pic .n{position:absolute;inset-inline-start:5px;inset-block-start:5px;background:rgba(29,42,40,.78);color:#fff;
   font-size:10.5px;font-weight:700;padding:0 6px;border-radius:99px}
-.sp-acts{display:flex;justify-content:space-between;padding:4px;gap:2px}
-.sp-acts .mini{width:100%;height:28px;border-radius:8px;display:grid;place-items:center;background:transparent;border:0;color:var(--ink-2);cursor:pointer}
+.sp-acts{display:flex;flex-wrap:wrap;justify-content:space-between;padding:4px;gap:2px}
+.sp-acts .mini{flex:1 1 30%;width:auto;height:30px;border-radius:8px;display:grid;place-items:center;background:transparent;border:0;color:var(--ink-2);cursor:pointer}
 .sp-acts .mini svg{width:15px;height:15px}
 .sp-acts .mini:active{background:var(--tap)}
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
@@ -292,6 +292,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 16px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
 .live-top .vbtn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.24);color:#fff}
 .live-hint{color:#fff;font-size:12.5px;font-weight:700;opacity:.9}
+.live-top #scanTorch{width:42px;height:42px;padding:0}
+.live-top #scanTorch svg{width:20px;height:20px}
+.live-top #scanTorch.is-on{background:#F6D77A;border-color:#F6D77A;color:#123029}
 .live-frame{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 58px) 14px calc(env(safe-area-inset-bottom,0px) + 118px);z-index:2;pointer-events:none}
 .live-frame i{position:absolute;width:38px;height:38px;border:3px solid rgba(255,255,255,.92);border-radius:6px}
 .live-frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
@@ -739,6 +742,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   <div class="live-top">
     <button class="vbtn" id="scanLiveClose" type="button" aria-label="اقفل">&#10005;</button>
     <span class="live-hint">خلي الورقة جوه الكادر</span>
+    <button class="vbtn" id="scanTorch" type="button" aria-label="الفلاش" aria-pressed="false" hidden style="margin-inline-start:auto">
+      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2 5 13.2h5.2L9.4 22 18 10.4h-5.4L13 2z"/></svg>
+    </button>
   </div>
   <div class="live-frame" aria-hidden="true">
     <i></i><i></i><i></i><i></i>
@@ -784,9 +790,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     <div class="flds">
       <label class="fld"><span>احفظ كـ</span>
         <select id="scanOut">
-          <option value="pdf">PDF — ملف واحد</option>
-          <option value="jpg">صور JPG — صفحة لكل ملف</option>
+          <option value="jpg" selected>صور JPG — صفحة لكل ملف</option>
           <option value="png">صور PNG — صفحة لكل ملف</option>
+          <option value="pdf">PDF — ملف واحد</option>
         </select>
       </label>
       <label class="fld"><span>جودة الملف</span>
@@ -2960,7 +2966,7 @@ const PDFW = (() => {
 <script>
 'use strict';
 /* ============ document scan: auto corners, filters, pages, PDF ============ */
-const SCAN = { img: null, url: '', corners: null, name: '', filter: 'magic', last: null };
+const SCAN = { img: null, url: '', corners: null, name: '', filter: 'magic', last: null, replaceIdx: null };
 const SCANDOC = { pages: [], quality: 'high', pass: '' };
 const SCANIMG = { outs: [] };
 
@@ -3190,7 +3196,7 @@ async function loadScanImage(file) {
   scanBuildStage();
 }
 /* ---- fullscreen + live camera ---- */
-const SCANLIVE = { stream: null, on: false };
+const SCANLIVE = { stream: null, on: false, torch: false, torchTrack: null };
 
 function scanFsOn() {
   try {
@@ -3222,14 +3228,51 @@ async function scanStartCamera() {
     SCANLIVE.on = true;
     video.srcObject = stream;
     try { await video.play(); } catch (e) { /* muted autoplay is allowed */ }
+    scanTorchInit(stream);
   } catch (e) {
     live.hidden = true;
     document.documentElement.classList.remove('no-scroll');
     $('#scanCamInput').click();
   }
 }
+/* flash / torch: only shown when this device actually reports torch support.
+   iOS Safari usually reports none, so no dead button there. */
+function scanTorchReset() {
+  SCANLIVE.torch = false;
+  SCANLIVE.torchTrack = null;
+  const btn = document.getElementById('scanTorch');
+  if (btn) { btn.hidden = true; btn.classList.remove('is-on'); btn.setAttribute('aria-pressed', 'false'); }
+}
+function scanTorchInit(stream) {
+  scanTorchReset();
+  try {
+    const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+    if (!track || typeof track.getCapabilities !== 'function' || typeof track.applyConstraints !== 'function') return;
+    const caps = track.getCapabilities();
+    if (!caps || !('torch' in caps) || !caps.torch) return;
+    SCANLIVE.torchTrack = track;
+    const btn = document.getElementById('scanTorch');
+    if (btn) btn.hidden = false;
+  } catch (e) { /* no torch info: leave the control hidden */ }
+}
+async function scanTorchToggle() {
+  const btn = document.getElementById('scanTorch');
+  const track = SCANLIVE.torchTrack;
+  if (!btn || !track) return;
+  const want = !SCANLIVE.torch;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: want }] });
+    SCANLIVE.torch = want;
+    btn.classList.toggle('is-on', want);
+    btn.setAttribute('aria-pressed', want ? 'true' : 'false');
+  } catch (e) {
+    scanTorchReset();
+    toast('الفلاش مش شغال على الجهاز ده');
+  }
+}
 function scanStopCamera() {
   SCANLIVE.on = false;
+  scanTorchReset();
   if (SCANLIVE.stream) {
     try { SCANLIVE.stream.getTracks().forEach(t => t.stop()); } catch (e) { /* ignore */ }
     SCANLIVE.stream = null;
@@ -3277,6 +3320,7 @@ function scanEditorClose() {
   scanFsOff();
   if (SCAN.url) { try { URL.revokeObjectURL(SCAN.url); } catch (e) { /* ignore */ } SCAN.url = ''; }
   SCAN.img = null;
+  SCAN.replaceIdx = null;
 }
 /* ---- pixel work ---- */
 function scanStraighten(img, corners, maxSide) {
@@ -3484,7 +3528,15 @@ async function applyScan() {
     const blob = await canvasToBlob(cv, 'image/jpeg', 0.92);
     const ocrBlob = await canvasToBlob(ocrCv, 'image/jpeg', 0.9);
     SCAN.last = { blob: blob, w: cv.width, h: cv.height };
-    scanDocAdd(blob, cv.width, cv.height, ocrBlob);
+    if (SCAN.replaceIdx != null && SCANDOC.pages[SCAN.replaceIdx]) {
+      const old = SCANDOC.pages[SCAN.replaceIdx];
+      try { URL.revokeObjectURL(old.url); } catch (e) { /* ignore */ }
+      SCANDOC.pages[SCAN.replaceIdx] = { id: old.id, blob: blob, url: URL.createObjectURL(blob), w: cv.width, h: cv.height, rot: old.rot, ocrBlob: ocrBlob };
+      SCAN.replaceIdx = null;
+      renderScanPages();
+    } else {
+      scanDocAdd(blob, cv.width, cv.height, ocrBlob);
+    }
     scanEditorClose();
     scanDocOpen();
   } catch (e) {
@@ -3526,6 +3578,8 @@ function renderScanPages() {
       '<img alt="" src="' + p.url + '" style="transform:rotate(' + p.rot + 'deg)">' +
       '<span class="n">' + (i + 1) + '</span></button>' +
       '<div class="sp-acts">' +
+      '<button class="mini" type="button" data-a="edit" data-i="' + i + '" aria-label="تعديل الفلتر والأركان">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h6M14 7h6M4 17h4M12 17h8"/><circle cx="12" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>' +
       '<button class="mini" type="button" data-a="left" data-i="' + i + '" aria-label="لف شمال">⟲</button>' +
       '<button class="mini" type="button" data-a="right" data-i="' + i + '" aria-label="لف يمين">⟳</button>' +
       '<button class="mini" type="button" data-a="up" data-i="' + i + '" aria-label="قدّم">' + SVG.up + '</button>' +
@@ -3540,6 +3594,12 @@ function scanPagesAction(a, i) {
   if (!p) return;
   if (a === 'view') {
     viewerOpen(SCANDOC.pages.map((q, k) => ({ src: q.url, label: 'صفحة ' + (k + 1) })), i);
+    return;
+  }
+  if (a === 'edit') {
+    const f = new File([p.blob], 'page-' + (i + 1) + '.jpg', { type: p.blob.type || 'image/jpeg' });
+    SCAN.replaceIdx = i;
+    loadScanImage(f).catch(() => { SCAN.replaceIdx = null; toast('الصفحة مش بتتفتح، جرّب تاني'); });
     return;
   }
   if (a === 'del') {
@@ -3628,7 +3688,7 @@ function scanToReview() {
   if (!SCANDOC.pages.length) { toast('ضيف صفحة الأول'); return; }
   const pass = (document.getElementById('scanPass') && document.getElementById('scanPass').value) || '';
   const quality = (document.getElementById('scanQuality') && document.getElementById('scanQuality').value) || 'high';
-  const out = (document.getElementById('scanOut') && document.getElementById('scanOut').value) || 'pdf';
+  const out = (document.getElementById('scanOut') && document.getElementById('scanOut').value) || 'jpg';
   if (out === 'pdf' && pass && !/^[\x20-\x7E]{4,32}$/.test(pass)) {
     toast('كلمة السر تبقى 4 حروف أو أرقام إنجليزي على الأقل', 4200);
     return;
@@ -4138,6 +4198,7 @@ function init() {
   $('#scanAddCam').addEventListener('click', () => { void scanStartCamera(); });
   $('#scanLiveClose').addEventListener('click', scanCloseCamera);
   $('#scanShutter').addEventListener('click', () => { void scanShoot(); });
+  $('#scanTorch').addEventListener('click', () => { void scanTorchToggle(); });
   $('#scanLiveGallery').addEventListener('click', () => { scanCloseCamera(); $('#scanPickInput').click(); });
   $('#scanEdFs').addEventListener('click', () => { scanFsOn(); });
   $('#scanAddPick').addEventListener('click', () => $('#scanPickInput').click());

@@ -72,8 +72,11 @@ button{font-family:inherit;font-size:inherit;color:inherit}
 /* the drop hint is part of the pick card, not a one-time nudge: it stays put, and it
    says the two ways in at once (tap the button above, or drag a picture onto the page) */
 .drop-hint{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:10px;
-  padding:11px 14px;border:1.5px dashed var(--accent-line);border-radius:var(--radius-sm);
-  background:var(--surface-2);font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.5}
+  width:100%;padding:11px 14px;border:1.5px dashed var(--accent-line);border-radius:var(--radius-sm);
+  background:var(--surface-2);font-family:inherit;font-size:13px;font-weight:700;color:var(--ink-2);
+  line-height:1.5;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background .15s ease,border-color .15s ease}
+.drop-hint:active{background:var(--accent-soft);border-color:var(--accent)}
 .drop-hint svg{width:17px;height:17px;flex:none;color:var(--accent)}
 /* inputs */
 .field{display:flex;gap:8px}
@@ -405,7 +408,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           اختار صور واعمل PDF على طول
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <p class="card-note" id="quickErr" hidden></p>
         <p class="card-note">بيستخدم نفس إعدادات الملف اللي تحت (A4، هامش عادي، جودة عالية). هتشوف الصفحات وتختار فلتر قبل الحفظ.</p>
       </div>
@@ -463,7 +466,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           ضيف صور للمشروع
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
       </div>
 
       <div class="card">
@@ -475,7 +478,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <button class="btn btn-soft btn-sm" id="scanCamBtn" type="button">صوّر صفحة</button>
           <button class="btn btn-line btn-sm" id="scanPickBtn" type="button">افتح من المعرض</button>
         </div>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <div id="scanCardWrap" hidden>
           <button class="btn btn-primary btn-block" id="scanOpenDoc" type="button" style="margin-top:10px">افتح المستند</button>
         </div>
@@ -571,7 +574,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h6l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 6 19V6a1.5 1.5 0 0 1 1-1.5z"/><path d="M12.5 9V4.8"/></svg>
           اختار ملفات PDF
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <div class="order" id="mergeList"></div>
         <div style="margin-top:11px">
           <label class="lbl" for="mergeName">اسم الملف الناتج</label>
@@ -589,7 +592,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5h7l3 3V19a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 7 19V6a1.5 1.5 0 0 1 1-1.5z"/><path d="M4 9v10.5"/></svg>
           اختار ملف PDF
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <p class="card-note" id="splitInfo" hidden></p>
         <div class="chips" id="splitChips"></div>
         <div class="row" style="margin-top:11px" id="splitTools" hidden>
@@ -617,7 +620,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8h4"/></svg>
           اختار ملف PDF
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <p class="card-note" id="pdfImgInfo" hidden></p>
         <div class="chips thumb-grid" id="pdfImgChips"></div>
         <div class="row" style="margin-top:10px" id="pdfImgPickRow" hidden>
@@ -670,7 +673,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <p class="card-sub">لو الملف فيه حقول (اسم، تاريخ، اختيارات) هتظهر هنا تملأها وتحفظ.</p>
         <input id="formPdfInput" type="file" accept="application/pdf,.pdf" hidden>
         <button class="btn btn-soft btn-block" id="pickFormBtn" type="button">اختار ملف PDF</button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <p class="card-note" id="formFillInfo" hidden></p>
         <div id="formFillWrap" hidden>
           <div class="flds" id="formFields"></div>
@@ -688,7 +691,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg>
           اختار ملف PDF
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <p class="card-note" id="editInfo" hidden></p>
         <div id="editTools" hidden>
           <div class="chips" id="editPages" style="margin-top:10px"></div>
@@ -770,7 +773,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 13.5-4.5L20 7"/><path d="M20 4v3.5h-3.5"/><path d="M20 15a8 8 0 0 1-13.5 4.5L4 17"/><path d="M4 20v-3.5h3.5"/></svg>
           اختار صور
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <div class="order" id="convList"></div>
         <div class="row" style="margin-top:12px">
           <div>
@@ -809,7 +812,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H5.5A1 1 0 0 0 4.5 5.5V9M15 4.5h3.5a1 1 0 0 1 1 1V9M9 19.5H5.5a1 1 0 0 1-1-1V15M15 19.5h3.5a1 1 0 0 0 1-1V15"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>
           اختار صور
         </button>
-        <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 7.6v7.2"/><path d="M9 12l3 3 3-3"/></svg><span></span></p>
+        <button class="drop-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></button>
         <div class="order" id="shrinkList"></div>
         <div style="margin-top:12px">
           <label class="lbl" for="shrinkTarget">الحجم المطلوب للصورة (كيلوبايت)</label>
@@ -1078,7 +1081,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-12T00:15';
+window.MALAFFI_BUILD = '2026-12-12T00:40';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1977,6 +1980,11 @@ function hintWire() {
     const parts = kinds.map(k => (k === 'pdf' ? 'ملف PDF' : 'صورة'));
     const noun = parts.length ? parts.join(' أو ') : 'ملف';
     span.textContent = 'اضغط أو اسحب ' + noun + ' لهنا';
+    /* tapping the strip opens the same picker as the button above it, so it never
+       leaves him poking at something that looks like a button and does nothing */
+    const inputs = Array.from(card.querySelectorAll('input[type="file"]'));
+    const target = inputs.filter(i => !i.hasAttribute('capture'))[0] || inputs[0];
+    el.addEventListener('click', () => { if (target) openPicker(target); });
   });
 }
 function newProject() {

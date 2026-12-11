@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:42';
+window.MALAFFI_BUILD = '2026-12-11T19:43';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1487,13 +1487,20 @@ function resultCard(host, { title, sub, blob, name, kind }) {
     '<div class="r-b">' +
     /* a PDF has one way out to WhatsApp, so there is no second generic share
        button next to it: three actions, and the WhatsApp one is the main one */
-    '<button class="btn btn-line btn-sm" type="button" data-act="dl">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.6"/><path d="M7.6 10.2 12 14.6l4.4-4.4"/><path d="M4.8 16.4v2a1.7 1.7 0 0 0 1.7 1.7h11a1.7 1.7 0 0 0 1.7-1.7v-2"/></svg>' + 'نزّل الملف</button>' +
+    '<button class="btn btn-line btn-sm" type="button" data-act="dl">' +
+      'نزّل الملف' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.6"/><path d="M7.6 10.2 12 14.6l4.4-4.4"/><path d="M4.8 16.4v2a1.7 1.7 0 0 0 1.7 1.7h11a1.7 1.7 0 0 0 1.7-1.7v-2"/></svg>' +
+      '</button>' +
     /* one share button for every kind of file: it opens the phone's own sheet, so the
        file can go to WhatsApp, Telegram, mail, Drive, anywhere he keeps things */
     '<button class="btn btn-primary btn-sm" type="button" data-act="share">' +
+      'مشاركة' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 3.6 21 11.2 12.6 18.8V13.9C8 13.9 5.2 15.7 3.4 19.6 4 12.7 6.7 7 12.6 6.3Z"/></svg>' +
-      'مشاركة</button>' +
-    (kind === 'pdf' || kind === 'img' ? '<button class="btn btn-line btn-sm" type="button" data-act="view">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 12S6 6.5 12 6.5 21.6 12 21.6 12 18 17.5 12 17.5 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3"/></svg>' + 'معاينة</button>' : '') +
+      '</button>' +
+    (kind === 'pdf' || kind === 'img' ? '<button class="btn btn-line btn-sm" type="button" data-act="view">' +
+      'معاينة' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 12S6 6.5 12 6.5 21.6 12 21.6 12 18 17.5 12 17.5 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3"/></svg>' +
+      '</button>' : '') +
     '</div></div>';
   const btn = s => host.querySelector('[data-act="' + s + '"]');
   btn('dl').addEventListener('click', () => { downloadBlob(blob, name); toast('اتنزل في مجلد التنزيلات'); });

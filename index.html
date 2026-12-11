@@ -1033,7 +1033,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T21:20';
+window.MALAFFI_BUILD = '2026-12-11T21:40';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2184,7 +2184,7 @@ async function doMerge() {
     });
   } catch (e) {
     busy(false);
-    toast('مش عارف أدمج: ' + (e && e.message ? e.message : 'خطأ'));
+    toast('مش عارف أدمج الملفات دي. لو واحد منهم محمي بكلمة سر، شيل الحماية الأول وجرّب تاني.', 5200);
   }
 }
 
@@ -2279,7 +2279,7 @@ async function extractPages() {
     });
   } catch (e) {
     busy(false);
-    toast('مش عارف أطلع الصفحات: ' + (e && e.message ? e.message : 'خطأ'));
+    toast('مش عارف أطلع الصفحات من الملف ده. جرّب ملف تاني، ولو محمي بكلمة سر شيل الحماية الأول.', 5200);
   }
 }
 async function splitZip() {
@@ -2307,7 +2307,7 @@ async function splitZip() {
     });
   } catch (e) {
     busy(false);
-    toast('مش عارف أقسم الملف: ' + (e && e.message ? e.message : 'خطأ'));
+    toast('مش عارف أقسم الملف ده. جرّب ملف تاني، ولو محمي بكلمة سر شيل الحماية الأول.', 5200);
   }
 }
 
@@ -2756,7 +2756,7 @@ async function compressPdfToTarget() {
     });
   } catch (e) {
     busy(false);
-    toast('مش عارف أضغط الملف: ' + (e && e.message ? e.message : 'خطأ'), 4000);
+    toast('مش عارف أضغط الملف ده. جرّب ملف تاني، ولو محمي بكلمة سر شيل الحماية الأول.', 5200);
   }
 }
 </script>
@@ -2968,7 +2968,7 @@ async function exportEditedPdf() {
     });
   } catch (e) {
     busy(false);
-    toast('مش عارف أحفظ التعديلات: ' + (e && e.message ? e.message : 'خطأ'), 4000);
+    toast('مش عارف أحفظ التعديلات على الملف ده. جرّب تاني، ولو الملف محمي بكلمة سر شيل الحماية الأول.', 5200);
   }
 }
 
@@ -5076,19 +5076,11 @@ async function jpegDecodeBlob(blob) {
 }
 /* one door for every picture the app takes in: converts HEIF, proves the file
    really decodes, and hands back a reason when it does not */
-function errBrief(e) {
-  if (!e) return 'unknown';
-  const n = e.name || (e.constructor && e.constructor.name) || 'Error';
-  const m = e.message || String(e);
-  return (n + ': ' + m).slice(0, 90);
-}
 /* try every way a picture can be decoded: the image element, the bitmap decoder,
    decode() on a fresh url, and finally our own JPEG reader. A phone that refuses
    one path often takes another, and a JPEG is never given up on while the pure-JS
    reader can open it. */
 async function decodeProbe(file, kind) {
-  const tries = [];
-  const push = (name, e) => tries.push(name + ': ' + errBrief(e));
   try {
     const info = await new Promise((res, rej) => {
       const url = URL.createObjectURL(file);
@@ -5098,17 +5090,15 @@ async function decodeProbe(file, kind) {
       im.src = url;
     });
     if (info.w && info.h) return { ok: true, info: info, via: 'img' };
-    tries.push('img: 0x0');
-  } catch (e) { push('img', e); }
+  } catch (e) { /* next path */ }
   try {
     if (typeof createImageBitmap === 'function') {
       const bmp = await createImageBitmap(file);
       const r = { w: bmp.width, h: bmp.height };
       try { bmp.close(); } catch (e) { /* ignore */ }
       if (r.w && r.h) return { ok: true, info: r, via: 'bitmap' };
-      tries.push('bitmap: 0x0');
-    } else { tries.push('bitmap: missing'); }
-  } catch (e) { push('bitmap', e); }
+    }
+  } catch (e) { /* next path */ }
   try {
     const url = URL.createObjectURL(file);
     const im = new Image();
@@ -5117,15 +5107,14 @@ async function decodeProbe(file, kind) {
     const r = { w: im.naturalWidth, h: im.naturalHeight };
     URL.revokeObjectURL(url);
     if (r.w && r.h) return { ok: true, info: r, via: 'decode' };
-    tries.push('decode: 0x0');
-  } catch (e) { push('decode', e); }
+  } catch (e) { /* next path */ }
   if (kind === 'jpg') {
     try {
       const js = await jpegDecodeBlob(file);
       return { ok: true, info: { w: js.w, h: js.h }, via: 'js', canvas: js.canvas };
-    } catch (e) { push('js', e); }
+    } catch (e) { /* nothing left to try */ }
   }
-  return { ok: false, tries: tries };
+  return { ok: false };
 }
 /* what to tell the user when a picture cannot come in */
 function imgErrText(code) {

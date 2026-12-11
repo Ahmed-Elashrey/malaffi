@@ -135,6 +135,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .mini:active{background:var(--tap)}
 .mini svg{width:16px;height:16px}
 .mini[disabled]{opacity:.3;pointer-events:none}
+.mini.is-on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 /* chips for pdf pages */
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:12px}
 .chips.thumb-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
@@ -430,6 +431,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <div class="lbl" style="margin-top:12px">فلتر لكل الصور</div>
           <div class="fchips" id="projFilters"></div>
           <p class="hint" id="projFilterHint">الفلتر بيتطبق على كل الصور قبل ما الـPDF يتعمل — وشوف شكله في الصور تحت.</p>
+          <p class="hint" id="projTrimHint">الحواف السودا بتتقصّ لوحدها. لو صورة عايزها زي ما هي، دوس زرار المقص.</p>
         </div>
         <div class="order" id="orderList"></div>
         <div class="row" style="margin-top:11px" id="projTools" hidden>
@@ -956,7 +958,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T13:25';
+window.MALAFFI_BUILD = '2026-12-11T14:55';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1558,7 +1560,8 @@ const SVG = {
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  dup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1.5 1.5 0 0 1 1.5-1.5H15"/></svg>'
+  dup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1.5 1.5 0 0 1 1.5-1.5H15"/></svg>',
+  scissors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="17.5" r="2.5"/><path d="M8.6 8.2L19 18M8.6 15.8L19 6"/></svg>'
 };
 function moveIn(arr, i, d) {
   const j = i + d;
@@ -1635,19 +1638,21 @@ function renderProject() {
   state.project.forEach((it, i) => {
     const el = document.createElement('div');
     el.className = 'item';
+    const dims = (it.trim && it.crop) ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
     el.innerHTML =
       '<span class="num">' + (i + 1) + '</span>' +
-      '<img class="pic" alt="" src="' + esc(it.url) + '">' +
-      '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + (it.w ? ' · <span dir="ltr">' + it.w + '×' + it.h + '</span>' : '') + '</div></div>' +
+      '<img class="pic" alt="" src="' + esc(trimListUrl(it)) + '">' +
+      '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + (dims ? ' · <span dir="ltr">' + dims + '</span>' : '') + '</div></div>' +
       '<div class="acts">' +
       '<button class="mini" type="button" data-a="up" data-i="' + i + '" aria-label="قدّم">' + SVG.up + '</button>' +
       '<button class="mini" type="button" data-a="down" data-i="' + i + '" aria-label="أخّر"' + (i === n - 1 ? ' disabled' : '') + '>' + SVG.down + '</button>' +
+      (it.crop ? '<button class="mini' + (it.trim ? ' is-on' : '') + '" type="button" data-a="trim" data-i="' + i + '" aria-label="' + (it.trim ? 'رجّع الحواف' : 'اقصص الحواف') + '" title="' + (it.trim ? 'الحواف مقصوصة' : 'الحواف زي ما هي') + '">' + SVG.scissors + '</button>' : '') +
       '<button class="mini" type="button" data-a="dup" data-i="' + i + '" aria-label="نسخة زيادة">' + SVG.dup + '</button>' +
       '<button class="mini" type="button" data-a="del" data-i="' + i + '" aria-label="امسح">' + SVG.x + '</button>' +
       '</div>';
     const pic = el.querySelector('.pic');
     if (pic) pic.style.filter = scanFilterCss(state.projFilter);
-    if (pic) pic.addEventListener('click', () => viewerOpen(state.project.map((p, k) => ({ src: p.url, label: 'صفحة ' + (k + 1) })), i));
+    if (pic) pic.addEventListener('click', () => viewerOpen(state.project.map((p, k) => ({ src: trimListUrl(p), label: 'صفحة ' + (k + 1) })), i));
     list.appendChild(el);
   });
   if (!n) list.innerHTML = '<p class="empty">—</p>';
@@ -1670,17 +1675,26 @@ function setProjFilter(id) {
   renderProject();
 }
 /* apply the chosen filter to one image blob, pixel for pixel, before it goes into the PDF */
-async function projFilteredJpeg(it, maxSide) {
-  const bmp = await createImageBitmap(it.blob);
-  const cap = maxSide || 2400;
-  const sc = Math.min(1, cap / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(bmp.width * sc));
-  cv.height = Math.max(1, Math.round(bmp.height * sc));
-  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  try { bmp.close(); } catch (e) { /* ignore */ }
-  scanApplyFilter(cv, state.projFilter);
-  return await canvasToBlob(cv, 'image/jpeg', 0.92);
+/* the picture as it will go on the page: cropped from the ORIGINAL bitmap at
+   native resolution, capped only when the quality setting asks for a smaller file */
+async function projectCanvas(it, cap, whiteBg) {
+  const { img, release } = await imgFromBlob(it.blob);
+  try {
+    const trimmed = !!(it.trim && it.crop);
+    const cw = trimmed ? it.crop.w : (img.naturalWidth || img.width);
+    const ch = trimmed ? it.crop.h : (img.naturalHeight || img.height);
+    const s = (cap && cap > 0) ? Math.min(1, cap / Math.max(cw, ch)) : 1;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(cw * s));
+    cv.height = Math.max(1, Math.round(ch * s));
+    const ctx = cv.getContext('2d');
+    if (whiteBg) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (trimmed) ctx.drawImage(img, it.crop.x, it.crop.y, cw, ch, 0, 0, cv.width, cv.height);
+    else ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv;
+  } finally {
+    if (release) release();
+  }
 }
 function renderMergeList() {
   const list = $('#mergeList');
@@ -1690,6 +1704,7 @@ function renderMergeList() {
   state.merge.forEach((it, i) => {
     const el = document.createElement('div');
     el.className = 'item';
+    const dims = (it.trim && it.crop) ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
     el.innerHTML =
       '<span class="num">' + (i + 1) + '</span>' +
       '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + ' · ' + (it.pages || '?') + ' صفحة</div></div>' +
@@ -1710,9 +1725,10 @@ function renderConvList() {
   state.conv.forEach((it, i) => {
     const el = document.createElement('div');
     el.className = 'item';
+    const dims = (it.trim && it.crop) ? (it.crop.w + '\u00d7' + it.crop.h) : (it.w ? (it.w + '\u00d7' + it.h) : '');
     el.innerHTML =
       '<span class="num">' + (i + 1) + '</span>' +
-      '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + (it.w ? ' · <span dir="ltr">' + it.w + '×' + it.h + '</span>' : '') + '</div></div>' +
+      '<div class="meta"><div class="n">' + esc(it.name) + '</div><div class="s">' + fmtBytes(it.size) + (dims ? ' · <span dir="ltr">' + dims + '</span>' : '') + '</div></div>' +
       '<div class="acts"><button class="mini" type="button" data-a="del" data-i="' + i + '" aria-label="امسح">' + SVG.x + '</button></div>';
     list.appendChild(el);
   });
@@ -1729,14 +1745,16 @@ async function addImageFiles(files) {
     busy(true, 'بضيف الصور…', (i + 1) + ' من ' + list.length);
     const info = await imageInfo(f);
     if (!info) { failed += 1; continue; }
-    state.project.push({
+    const item = {
       id: nid(),
       name: f.name || ('صورة-' + (state.project.length + 1) + '.jpg'),
       size: f.size,
       blob: f,
       url: URL.createObjectURL(f),
       w: info.w, h: info.h
-    });
+    };
+    try { await trimPrepare(item); } catch (e) { /* keep the picture as it is */ }
+    state.project.push(item);
     added += 1;
   }
   busy(false);
@@ -1755,14 +1773,16 @@ async function addFoundPicked() {
     if (!b) { bad += 1; continue; }
     const info = await imageInfo(b);
     if (!info || !info.w || !info.h) { bad += 1; continue; }
-    state.project.push({
+    const item = {
       id: nid(),
       name: fileNameFromUrl(picks[i].url, 'صورة-' + (state.project.length + 1) + '.jpg'),
       size: b.size,
       blob: b,
       url: URL.createObjectURL(b),
       w: info.w, h: info.h
-    });
+    };
+    try { await trimPrepare(item); } catch (e) { /* keep the picture as it is */ }
+    state.project.push(item);
     ok += 1;
   }
   busy(false);
@@ -1784,49 +1804,67 @@ async function buildProjectPdf(items, nameIn) {
   const q = { high: { maxW: 0, q: 1 }, medium: { maxW: 2400, q: 0.85 }, light: { maxW: 1600, q: 0.68 } }[qOpt] || { maxW: 0, q: 1 };
   const doc = await PDFLib.PDFDocument.create();
   let skipped = 0;
+  const filtered = !!(state.projFilter && state.projFilter !== 'orig');
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    let img = null;
+    let img = null, crop = null;
     try {
       const raw = new Uint8Array(await it.blob.arrayBuffer());
       /* the bytes decide the type, not the file name or the mime header */
       const real = sniffImageKind(raw);
-      let bytes, kind;
-      if (state.projFilter && state.projFilter !== 'orig') {
-        const fb = await projFilteredJpeg(it, q.maxW || 2400);
-        bytes = new Uint8Array(await fb.arrayBuffer()); kind = 'jpg';
-      } else if (real === 'jpg' && qOpt === 'high') {
-        bytes = raw; kind = 'jpg';
-      } else if (real === 'png' && qOpt === 'high') {
-        bytes = raw; kind = 'png';
+      const trimmed = !!(it.trim && it.crop);
+      /* best quality: the picture goes into the PDF exactly as it arrived, not one
+         pixel resampled or re-compressed. A trim does not cut and re-encode it -
+         it clips the page to the part we want to show, so the stored image stays
+         the original one at its original size. */
+      if (qOpt === 'high' && !filtered && (real === 'jpg' || real === 'png')) {
+        img = real === 'png' ? await doc.embedPng(raw) : await doc.embedJpg(raw);
+        if (trimmed) crop = it.crop;
       } else {
-        const jb = await blobToJpeg(it.blob, q.maxW, qOpt === 'high' ? 0.9 : q.q);
-        bytes = new Uint8Array(await jb.arrayBuffer()); kind = 'jpg';
-      }
-      try {
-        img = kind === 'png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-      } catch (e) {
-        /* one odd picture must not break the document: re-encode it and go on */
-        const jb = await blobToJpeg(it.blob, q.maxW || 2400, 0.9);
-        img = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer()));
+        /* a filter, or a format pdf-lib cannot embed as it is: draw the pixels once */
+        const lossless = !filtered && real === 'png';
+        const cv = await projectCanvas(it, q.maxW || 0, !lossless);
+        if (filtered) scanApplyFilter(cv, state.projFilter);
+        const out = await canvasToBlob(cv, lossless ? 'image/png' : 'image/jpeg',
+          lossless ? 1 : (qOpt === 'high' ? 0.98 : q.q));
+        const bytes = new Uint8Array(await out.arrayBuffer());
+        img = lossless ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
       }
     } catch (e) {
       skipped += 1;
       continue;
     }
+    /* vis = the part of the picture this page shows */
+    const vis = crop || { x: 0, y: 0, w: img.width, h: img.height };
     let pw, ph;
-    if (sizeOpt === 'fit') { pw = img.width; ph = img.height; }
+    if (sizeOpt === 'fit') { pw = vis.w; ph = vis.h; }
     else {
       const base = PAGE_SIZES[sizeOpt] || PAGE_SIZES.A4;
       pw = base[0]; ph = base[1];
-      if (img.width > img.height) { const t = pw; pw = ph; ph = t; }
+      if (vis.w > vis.h) { const t = pw; pw = ph; ph = t; }
     }
     const page = doc.addPage([pw, ph]);
     const boxW = Math.max(1, pw - margin * 2);
     const boxH = Math.max(1, ph - margin * 2);
-    const scale = Math.min(boxW / img.width, boxH / img.height);
-    const w = img.width * scale, h = img.height * scale;
-    page.drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+    const scale = Math.min(boxW / vis.w, boxH / vis.h);
+    const w = vis.w * scale, h = vis.h * scale;
+    const bx = (pw - w) / 2, by = (ph - h) / 2;
+    if (crop) {
+      const k = w / vis.w;                       /* page units per image pixel */
+      const W = img.width * k, H = img.height * k;
+      const x0 = bx - vis.x * k;
+      const y0 = by + h - H + vis.y * k;
+      page.pushOperators(PDFLib.pushGraphicsState());
+      page.pushOperators(
+        PDFLib.moveTo(bx, by), PDFLib.lineTo(bx + w, by),
+        PDFLib.lineTo(bx + w, by + h), PDFLib.lineTo(bx, by + h),
+        PDFLib.closePath(), PDFLib.clip(), PDFLib.endPath()
+      );
+      page.drawImage(img, { x: x0, y: y0, width: W, height: H });
+      page.pushOperators(PDFLib.popGraphicsState());
+    } else {
+      page.drawImage(img, { x: bx, y: by, width: w, height: h });
+    }
   }
   if (!doc.getPageCount()) throw new Error('مفيش صورة اتقرأت');
   let name = safeFileName(nameIn, 'صور-' + todayStamp() + '.pdf');
@@ -1845,7 +1883,7 @@ function makePdf() {
     sub: 'بنجهز المعاينة…',
     saveLabel: 'احفظ الـPDF',
     filters: true,
-    items: items.map((it, i) => ({ src: it.url, label: 'صفحة ' + (i + 1), css: scanFilterCss(state.projFilter) })),
+    items: items.map((it, i) => ({ src: trimListUrl(it), label: 'صفحة ' + (i + 1), css: scanFilterCss(state.projFilter) })),
     build: () => buildProjectPdf(items, $('#pdfName').value),
     save: (blob, name) => {
       resultCard($('#imgResult'), {
@@ -4264,6 +4302,182 @@ function ocrSaveTxt() {
 </script>
 <script>
 'use strict';
+/* ============ automatic black-border trim for photos and scans ============ */
+/* Conservative: a side is only cut when the outer rows/columns are almost all
+   dark and the picture left behind is clearly lighter. Anything doubtful stays. */
+const TRIM = {
+  analysisMax: 420,   /* work on a small copy: fast and less sensitive to noise */
+  darkLum: 70,        /* a pixel this dark counts as border */
+  borderMean: 62,     /* a border line averages darker than this */
+  maxSideFrac: 0.42,  /* never cut more than this from one side */
+  minCutPx: 2,        /* ignore a one-pixel line */
+  minInnerLum: 88     /* the kept part has to be clearly brighter than the border */
+};
+
+function trimLuma(data, i) {
+  return (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+}
+/* how much of row y (or column x) is dark */
+function trimDarkFrac(px, w, h, kind, pos) {
+  let dark = 0, total = 0;
+  if (kind === 'row') {
+    for (let x = 0; x < w; x++) { const i = (pos * w + x) * 4; if (trimLuma(px, i) < TRIM.darkLum) dark++; total++; }
+  } else {
+    for (let y = 0; y < h; y++) { const i = (y * w + pos) * 4; if (trimLuma(px, i) < TRIM.darkLum) dark++; total++; }
+  }
+  return total > 0 ? dark / total : 0;
+}
+/* a side is a border when the rows/columns inward from it stay dark on average.
+   Single interrupted rows (a pen mark, a caption) do not stop it, but the first
+   clearly bright line does. */
+function trimLineMean(px, w, h, kind, pos) {
+  let sum = 0, n = 0;
+  if (kind === 'row') {
+    for (let x = 0; x < w; x++) { sum += trimLuma(px, (pos * w + x) * 4); n++; }
+  } else {
+    for (let y = 0; y < h; y++) { sum += trimLuma(px, (y * w + pos) * 4); n++; }
+  }
+  return n ? sum / n : 255;
+}
+function trimSideDepth(px, w, h, kind, fromEnd, maxDepth) {
+  const tol = Math.max(3, Math.round(maxDepth * 0.05));
+  let depth = 0, bright = 0;
+  for (let k = 0; k < maxDepth; k++) {
+    const pos = fromEnd ? (kind === 'row' ? h - 1 - k : w - 1 - k) : k;
+    const mean = trimLineMean(px, w, h, kind, pos);
+    if (mean < TRIM.borderMean) { depth = k + 1; bright = 0; continue; }
+    /* a single lighter line inside a dark band (a pen mark, a caption) is fine */
+    bright++;
+    if (bright > tol) break;
+  }
+  return depth;
+}
+function trimMean(px, w, h, x0, y0, x1, y1) {
+  let sum = 0, n = 0;
+  for (let y = y0; y < y1; y += 2) {
+    for (let x = x0; x < x1; x += 2) {
+      const i = (y * w + x) * 4;
+      sum += trimLuma(px, i); n++;
+    }
+  }
+  return n ? sum / n : 255;
+}
+async function trimDetect(blob) {
+  const { img, release } = await imgFromBlob(blob);
+  try {
+    const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+    if (!w0 || !h0) return null;
+    const s = Math.min(1, TRIM.analysisMax / Math.max(w0, h0));
+    const w = Math.max(8, Math.round(w0 * s)), h = Math.max(8, Math.round(h0 * s));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    const maxV = Math.floor(h * TRIM.maxSideFrac), maxH = Math.floor(w * TRIM.maxSideFrac);
+    let top = trimSideDepth(px, w, h, 'row', false, maxV);
+    let bottom = h - 1 - trimSideDepth(px, w, h, 'row', true, maxV);
+    let left = trimSideDepth(px, w, h, 'col', false, maxH);
+    let right = w - 1 - trimSideDepth(px, w, h, 'col', true, maxH);
+    /* eat the soft edge of the band: a grey transition row or a pen stroke that
+       crosses the boundary must not be left behind */
+    const cap = Math.max(6, Math.round(Math.min(w, h) * 0.08));
+    const settle = (kind, fromStart, limit) => {
+      for (let k = 0; k < cap; k++) {
+        const pos = kind === 'row'
+          ? (fromStart ? top : bottom)
+          : (fromStart ? left : right);
+        if (fromStart ? pos >= limit : pos <= limit) break;
+        const frac = trimDarkFrac(px, w, h, kind, pos);
+        if (frac < 0.35) break;
+        if (kind === 'row') { if (fromStart) top++; else bottom--; }
+        else { if (fromStart) left++; else right--; }
+      }
+    };
+    settle('row', true, bottom - 8); settle('row', false, top + 8);
+    settle('col', true, right - 8); settle('col', false, left + 8);
+    const cutT = top, cutB = (h - 1) - bottom, cutL = left, cutR = (w - 1) - right;
+    const anyCut = cutT + cutB + cutL + cutR;
+    if (anyCut < TRIM.minCutPx) return null;
+    const iw = right - left + 1, ih = bottom - top + 1;
+    if (iw < w * 0.3 || ih < h * 0.3) return null;                 /* too much gone */
+    /* the kept edge must not be dark itself, or we cut into the picture */
+    const edgeDark = (kind, pos) => {
+      let d = 0, n = 0;
+      if (kind === 'row') { for (let x = left; x <= right; x++) { const i = (pos * w + x) * 4; if (trimLuma(px, i) < TRIM.darkLum) d++; n++; } }
+      else { for (let y = top; y <= bottom; y++) { const i = (y * w + pos) * 4; if (trimLuma(px, i) < TRIM.darkLum) d++; n++; } }
+      return n ? d / n : 0;
+    };
+    if (cutT && edgeDark('row', top) > 0.45) return null;
+    if (cutB && edgeDark('row', bottom) > 0.45) return null;
+    if (cutL && edgeDark('col', left) > 0.45) return null;
+    if (cutR && edgeDark('col', right) > 0.45) return null;
+    const inner = trimMean(px, w, h, left, top, right + 1, bottom + 1);
+    const band = (() => {                                          /* mean of the removed band */
+      let sum = 0, n = 0;
+      if (cutT) { sum += trimMean(px, w, h, 0, 0, w, top) * top * w; n += top * w; }
+      if (cutB) { sum += trimMean(px, w, h, 0, bottom + 1, w, h) * cutB * w; n += cutB * w; }
+      if (cutL) { sum += trimMean(px, w, h, 0, top, left, bottom + 1) * ih * cutL; n += ih * cutL; }
+      if (cutR) { sum += trimMean(px, w, h, right + 1, top, w, bottom + 1) * ih * cutR; n += ih * cutR; }
+      return n ? sum / n : 0;
+    })();
+    if (inner < TRIM.minInnerLum || band > 70) return null;         /* the "border" is the picture */
+    /* map back to the original pixels */
+    const kx = w0 / w, ky = h0 / h;
+    return {
+      x: Math.round(left * kx), y: Math.round(top * ky),
+      w: Math.round(iw * kx), h: Math.round(ih * ky),
+      src: { w: w0, h: h0 },
+      cut: { top: Math.round(cutT * ky), bottom: Math.round(cutB * ky), left: Math.round(cutL * kx), right: Math.round(cutR * kx) }
+    };
+  } catch (e) {
+    return null;
+  } finally {
+    if (release) release();
+  }
+}
+/* small preview for the list */
+async function trimPreview(blob, crop, side) {
+  const { img, release } = await imgFromBlob(blob);
+  try {
+    const cw = crop.w, ch = crop.h;
+    const s = Math.min(1, (side || 260) / Math.max(cw, ch));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(cw * s));
+    cv.height = Math.max(1, Math.round(ch * s));
+    cv.getContext('2d').drawImage(img, crop.x, crop.y, cw, ch, 0, 0, cv.width, cv.height);
+    return await canvasToBlob(cv, 'image/jpeg', 0.85);
+  } finally {
+    if (release) release();
+  }
+}
+/* attach trim info to a project item */
+async function trimPrepare(item) {
+  item.crop = null;
+  item.trim = false;
+  const crop = await trimDetect(item.blob);
+  if (!crop) return false;
+  item.crop = crop;
+  item.trim = true;
+  try {
+    const prev = await trimPreview(item.blob, crop, 280);
+    if (prev) item.previewUrl = URL.createObjectURL(prev);
+  } catch (e) { /* the list can fall back to the original */ }
+  return true;
+}
+function trimListUrl(it) {
+  return (it.trim && it.previewUrl) ? it.previewUrl : it.url;
+}
+function trimToggle(i) {
+  const it = state.project[i];
+  if (!it || !it.crop) return;
+  it.trim = !it.trim;
+  renderProject();
+  toast(it.trim ? 'الحواف اتقصّت' : 'الصورة زي ما هي');
+}
+</script>
+<script>
+'use strict';
 /* ============ PDF form filling ============ */
 const FORMFILL = { doc: null, name: '', fields: [] };
 
@@ -4475,11 +4689,16 @@ function onProjectClick(ev) {
   const i = parseInt(b.getAttribute('data-i'), 10);
   const a = b.getAttribute('data-a');
   if (a === 'del') {
-    try { URL.revokeObjectURL(state.project[i].url); } catch (e) { /* ignore */ }
+    const gone = state.project[i];
+    try { URL.revokeObjectURL(gone.url); } catch (e) { /* ignore */ }
+    if (gone.previewUrl && !state.project.some((p, k) => k !== i && p.previewUrl === gone.previewUrl)) {
+      try { URL.revokeObjectURL(gone.previewUrl); } catch (e) { /* ignore */ }
+    }
     state.project.splice(i, 1);
     $('#imgResult').innerHTML = '';
   } else if (a === 'up') moveIn(state.project, i, -1);
   else if (a === 'down') moveIn(state.project, i, 1);
+  else if (a === 'trim') { trimToggle(i); return; }
   else if (a === 'dup') {
     const src = state.project[i];
     if (src) {
@@ -4564,7 +4783,10 @@ function init() {
   $('#orderList').addEventListener('click', onProjectClick);
   $('#reverseBtn').addEventListener('click', () => { state.project.reverse(); renderProject(); });
   $('#clearProj').addEventListener('click', () => {
-    state.project.forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) { /* ignore */ } });
+    state.project.forEach(it => {
+      try { URL.revokeObjectURL(it.url); } catch (e) { /* ignore */ }
+      if (it.previewUrl) { try { URL.revokeObjectURL(it.previewUrl); } catch (e) { /* ignore */ } }
+    });
     state.project = [];
     $('#imgResult').innerHTML = '';
     renderProject();

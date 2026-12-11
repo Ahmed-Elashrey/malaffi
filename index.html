@@ -207,6 +207,13 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .empty{font-size:12.5px;color:var(--ink-3);text-align:center;padding:14px 0}
 .warn{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:11px 13px;font-size:12.5px;
   line-height:1.6;margin-top:10px}
+.dropveil{position:fixed;inset:0;z-index:90;pointer-events:none;display:grid;place-items:center;
+  background:rgba(10,16,15,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.dropveil[hidden]{display:none}
+.dropveil .dropbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 32px;
+  border:2px dashed var(--accent);border-radius:22px;background:var(--surface);color:var(--accent);
+  font-weight:800;font-size:15.5px;box-shadow:var(--shadow)}
+.dropveil svg{width:34px;height:34px}
 .toast{position:fixed;inset-block-start:12px;inset-inline:16px;margin:0 auto;max-width:520px;z-index:95;
   background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:13.5px;font-weight:600;
   text-align:center;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .22s,transform .22s}
@@ -1033,7 +1040,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T21:40';
+window.MALAFFI_BUILD = '2026-12-11T22:05';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -6046,6 +6053,131 @@ async function selfTest() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
+</script>
+<div class="dropveil" id="dropVeil" hidden aria-hidden="true">
+  <div class="dropbox">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+    <span>سيب الصورة هنا</span>
+  </div>
+</div>
+<script>
+'use strict';
+/* ============ drag and drop: a file lands on whichever card is under it ============ */
+/* The file is handed to the same input the card's own button opens, so it goes
+   through exactly the same road as a picked file: bytes taken at once, the same
+   retries, the same sniffing, the same message when it is not a picture. */
+function fileIsPdf(f) {
+  const n = String(f.name || '').toLowerCase();
+  return /\.pdf$/.test(n) || String(f.type || '') === 'application/pdf';
+}
+function acceptTokens(inp) {
+  return String(inp.getAttribute('accept') || '').toLowerCase().split(',').map(t => t.trim()).filter(Boolean);
+}
+function inputTakes(inp, f) {
+  const toks = acceptTokens(inp);
+  if (!toks.length) return false;
+  const name = String(f.name || '').toLowerCase();
+  const type = String(f.type || '').toLowerCase();
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (t === '*/*' || t === '*') return true;
+    if (t.charAt(0) === '.' && name.slice(-t.length) === t) return true;
+    if (t.slice(-2) === '/*' && type.indexOf(t.slice(0, -1)) === 0) return true;
+    if (t === type) return true;
+  }
+  return false;
+}
+function dropInputs(root) {
+  return Array.from(root.querySelectorAll('input[type=file]')).filter(i => !i.hasAttribute('capture'));
+}
+function bestInput(root, files) {
+  let best = null, score = 0;
+  dropInputs(root).forEach(inp => {
+    let n = 0;
+    files.forEach(f => { if (inputTakes(inp, f)) n += 1; });
+    if (n > score) { best = inp; score = n; }
+  });
+  return best ? { input: best, score: score } : null;
+}
+function feedInput(input, files) {
+  const take = files.filter(f => inputTakes(input, f));
+  const send = take.length ? take : files;
+  try {
+    const dt = new DataTransfer();
+    send.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return send.length;
+  } catch (e) { return 0; }
+}
+function dropRoute(x, y, files) {
+  let card = null;
+  try {
+    const el = document.elementFromPoint(x, y);
+    card = (el && el.closest) ? el.closest('.card') : null;
+  } catch (e) { card = null; }
+  /* the card under the finger, but only if it can take everything dropped */
+  if (card) {
+    const hit = bestInput(card, files);
+    if (hit && hit.score === files.length) return feedInput(hit.input, files) > 0;
+  }
+  /* then the tab that is open */
+  const views = Array.from(document.querySelectorAll('.view')).filter(v => !v.hidden);
+  for (let i = 0; i < views.length; i++) {
+    const hit = bestInput(views[i], files);
+    if (hit) return feedInput(hit.input, files) > 0;
+  }
+  /* then the card it landed on, even if it can only take some of them */
+  if (card) {
+    const hit = bestInput(card, files);
+    if (hit) return feedInput(hit.input, files) > 0;
+  }
+  /* and last, the main picture list */
+  const main = document.getElementById('quickGalleryInput');
+  if (main) return feedInput(main, files) > 0;
+  return false;
+}
+(function dropWiring() {
+  const veil = document.getElementById('dropVeil');
+  let depth = 0;
+  const hasFiles = e => {
+    const t = e.dataTransfer && e.dataTransfer.types;
+    return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0;
+  };
+  const show = on => { if (veil) veil.hidden = !on; };
+  window.addEventListener('dragenter', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth += 1;
+    show(true);
+  });
+  window.addEventListener('dragover', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) { try { e.dataTransfer.dropEffect = 'copy'; } catch (err) { /* ignore */ } }
+    show(true);
+  });
+  window.addEventListener('dragleave', e => {
+    if (!hasFiles(e)) return;
+    depth = Math.max(0, depth - 1);
+    if (!depth || !e.relatedTarget) { depth = 0; show(false); }
+  });
+  window.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    depth = 0;
+    show(false);
+    /* a sheet on top means the screen is busy with something else */
+    if (document.querySelector('.sheet.show')) return;
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter(f => f && f.size > 0);
+    if (!files.length) return;
+    primePicked(files);                       /* the bytes are taken right here */
+    if (!dropRoute(e.clientX || 0, e.clientY || 0, files) && typeof toast === 'function') {
+      toast('مش عارف أحط الملف ده هنا. جرّب تسيبه جوه كارت من الكروت.', 4600);
+    }
+  });
+})();
 </script>
 </body>
 </html>

@@ -439,9 +439,26 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   font-weight:800;padding:7px 14px;border-radius:10px;cursor:pointer;
   transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease)}
 .undo button:active{transform:scale(.95);background:rgba(255,255,255,.28)}
+/* the tick that says it is done: a green circle with the tick drawing itself in, then out of the way */
+.done-tick{position:absolute;inset-block-start:-34px;inset-inline-start:50%;margin-inline-start:-36px;
+  width:72px;height:72px;border-radius:50%;background:var(--accent);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;color:#fff;
+  box-shadow:0 10px 22px rgba(20,60,50,.26);pointer-events:none;
+  animation:tickBeat 1.5s var(--m-ease) both}
+.done-tick svg{width:27px;height:27px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:13px;font-weight:900;line-height:1;letter-spacing:0}
+.done-tick svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickDraw 420ms var(--m-ease) 130ms both}
+@keyframes tickBeat{
+  0%{opacity:0;transform:scale(.55)}
+  22%{opacity:1;transform:scale(1.06)}
+  34%{transform:scale(1)}
+  72%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(.96)}
+}
+@keyframes tickDraw{to{stroke-dashoffset:0}}
 /* the moment a file is ready */
 @keyframes popIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
-.result{animation:popIn var(--m3) var(--m-spring) both}
+.result{position:relative;animation:popIn var(--m3) var(--m-spring) both}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
     transition-duration:.001ms !important;scroll-behavior:auto !important}
@@ -1415,6 +1432,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
   const url = URL.createObjectURL(blob);
   host.innerHTML =
     '<div class="result">' +
+    '<div class="done-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>تم</b></div>' +
     '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' + esc(title) + '</span></div>' +
     '<div class="r-s">' + esc(sub) + '</div>' +
     (downloadName(name) !== name ? '<div class="r-s">هيتنزل باسم <span dir="ltr" style="font-weight:600">' + esc(downloadName(name)) + '</span></div>' : '') +

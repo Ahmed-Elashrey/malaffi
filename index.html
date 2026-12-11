@@ -440,20 +440,20 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease)}
 .undo button:active{transform:scale(.95);background:rgba(255,255,255,.28)}
 /* the tick that says it is done: a green circle with the tick drawing itself in, then out of the way */
-.done-tick{position:absolute;inset-block-start:-28px;left:50%;display:flex;align-items:center;gap:8px;
+.done-tick{position:absolute;inset-block-start:9px;left:10px;display:flex;align-items:center;gap:7px;
   pointer-events:none;animation:tickBeat 1.5s var(--m-ease) both}
-.done-tick .dt-c{width:56px;height:56px;border-radius:50%;background:var(--accent);display:grid;place-items:center;
+.done-tick .dt-c{width:48px;height:48px;border-radius:50%;background:var(--accent);display:grid;place-items:center;
   box-shadow:0 10px 22px rgba(20,60,50,.26);flex:none}
-.done-tick svg{width:28px;height:28px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:17px;font-weight:900;line-height:1;
+.done-tick svg{width:24px;height:24px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.done-tick b{font-family:CairoX,system-ui,sans-serif;font-size:14.5px;font-weight:900;line-height:1;
   color:var(--accent);letter-spacing:0;white-space:nowrap}
 .done-tick svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickDraw 420ms var(--m-ease) 130ms both}
 @keyframes tickBeat{
-  0%{opacity:0;transform:translate(-50%,0) scale(.55)}
-  22%{opacity:1;transform:translate(-50%,0) scale(1.06)}
-  34%{transform:translate(-50%,0) scale(1)}
-  72%{opacity:1;transform:translate(-50%,0) scale(1)}
-  100%{opacity:0;transform:translate(-50%,0) scale(.96)}
+  0%{opacity:0;transform:scale(.55)}
+  22%{opacity:1;transform:scale(1.06)}
+  34%{transform:scale(1)}
+  72%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(.96)}
 }
 @keyframes tickDraw{to{stroke-dashoffset:0}}
 /* the moment a file is ready */
@@ -1198,7 +1198,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:38';
+window.MALAFFI_BUILD = '2026-12-11T19:40';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1491,7 +1491,7 @@ function resultCard(host, { title, sub, blob, name, kind }) {
     /* one share button for every kind of file: it opens the phone's own sheet, so the
        file can go to WhatsApp, Telegram, mail, Drive, anywhere he keeps things */
     '<button class="btn btn-primary btn-sm" type="button" data-act="share">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.6"/><path d="M8.3 7.3L12 3.6l3.7 3.7"/><path d="M5.6 13.6v4.5a1.5 1.5 0 0 0 1.5 1.5h9.8a1.5 1.5 0 0 0 1.5-1.5v-4.5"/></svg>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 19.4c0-5.4 3.7-8.4 9.4-8.4h7.6"/><path d="M15.4 5.8l5.6 5.2-5.6 5.2"/></svg>' +
       'مشاركة</button>' +
     (kind === 'pdf' || kind === 'img' ? '<button class="btn btn-line btn-sm" type="button" data-act="view">اتفرج</button>' : '') +
     '</div></div>';

@@ -993,14 +993,16 @@ const LIB_LABEL = {
   pdflib: 'بجهّز أدوات الـPDF…',
   pdfjs: 'بجهّز قارئ الـPDF…',
   tesseract: 'بجهّز قارئ النصوص…',
-  heic: 'بجهّز قارئ صور HEIC…'
+  heic: 'بجهّز قارئ صور HEIC…',
+  jpgjs: 'بجهّز قارئ بديل للصورة…'
 };
 /* the hosted build keeps the libraries next to the page instead of inside it */
 const LIB_URL = {
   pdflib: 'lib/pdf-lib.min.js',
   pdfjs: 'lib/pdf.min.js',
   tesseract: 'lib/tesseract.min.js',
-  heic: 'lib/libheif.min.js'
+  heic: 'lib/libheif.min.js',
+  jpgjs: 'lib/jpegjs.js'
 };
 function libSource(id) {
   if (LIB_TEXT[id] !== undefined) return LIB_TEXT[id];
@@ -1029,7 +1031,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T18:20';
+window.MALAFFI_BUILD = '2026-12-11T19:10';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1251,7 +1253,16 @@ function imgFromBlob(blob) {
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => res({ img: img, release: () => URL.revokeObjectURL(url) });
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('DECODE')); };
+    img.onerror = async () => {
+      URL.revokeObjectURL(url);
+      /* the browser refused this picture. Read the JPEG ourselves and hand back a
+         canvas, which draws exactly like an <img> everywhere in this app, so the
+         thumbnail, the trim, the crop and the PDF all keep working. */
+      try {
+        const js = await jpegDecodeBlob(blob);
+        res({ img: js.canvas, release: () => {} });
+      } catch (e) { rej(new Error('DECODE')); }
+    };
     img.src = url;
   });
 }
@@ -1313,7 +1324,26 @@ function pickFiles(input, handler) {
     handler(files, ev);
   });
 }
-/* real image type from the bytes: wikis and proxies often serve WebP under .png names */
+/* real image type from the bytes: wikis and proxies serve WebP under .png names,
+   and phones hand over HEIF under a .jpg name or with no type at all. The bytes
+   decide, never the file name and never the mime the picker reports. */
+const KIND_MIME = {
+  jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+  bmp: 'image/bmp', ico: 'image/x-icon', tiff: 'image/tiff',
+  heic: 'image/heic', avif: 'image/avif', jp2: 'image/jp2', svg: 'image/svg+xml'
+};
+const HEIF_BRANDS = /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs|mif1|mif2|mif3|msf1)$/;
+const AVIF_BRANDS = /^(avif|avis)$/;
+const VIDEO_BRANDS = /^(isom|iso2|iso4|iso5|iso6|mp41|mp42|mp71|qt  |M4V |M4A |3gp4|3gp5|3gp6|avc1|dash|mmp4|MSNV)$/;
+function hexHead(u8, n) {
+  const k = Math.min(n || 12, u8 ? u8.length : 0);
+  const out = [];
+  for (let i = 0; i < k; i++) out.push((u8[i] < 16 ? '0' : '') + u8[i].toString(16));
+  return out.join(' ');
+}
+function fourcc(u8, at) {
+  try { return String.fromCharCode(u8[at], u8[at + 1], u8[at + 2], u8[at + 3]); } catch (e) { return ''; }
+}
 function sniffImageKind(u8) {
   if (!u8 || u8.length < 12) return 'unknown';
   if (u8[0] === 0xFF && u8[1] === 0xD8 && u8[2] === 0xFF) return 'jpg';
@@ -1322,8 +1352,39 @@ function sniffImageKind(u8) {
   if (u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 &&
       u8[8] === 0x57 && u8[9] === 0x45 && u8[10] === 0x42 && u8[11] === 0x50) return 'webp';
   if (u8[0] === 0x42 && u8[1] === 0x4D) return 'bmp';
-  try { if (String.fromCharCode.apply(null, u8.slice(0, 12)).indexOf('ftyp') >= 0) return 'heic'; } catch (e) { /* ignore */ }
+  if ((u8[0] === 0x49 && u8[1] === 0x49 && u8[2] === 0x2A && u8[3] === 0x00) ||
+      (u8[0] === 0x4D && u8[1] === 0x4D && u8[2] === 0x00 && u8[3] === 0x2A)) return 'tiff';
+  if (u8[0] === 0x00 && u8[1] === 0x00 && u8[2] === 0x01 && u8[3] === 0x00) return 'ico';
+  if (u8[0] === 0x00 && u8[1] === 0x00 && u8[2] === 0x00 && u8[3] === 0x0C &&
+      u8[4] === 0x6A && u8[5] === 0x50 && u8[6] === 0x20 && u8[7] === 0x20) return 'jp2';
+  /* an ISO-BMFF container: the ftyp box says what is inside it */
+  for (let at = 0; at + 12 <= Math.min(u8.length, 32); at++) {
+    if (fourcc(u8, at) !== 'ftyp') continue;
+    const brand = fourcc(u8, at + 4);
+    if (HEIF_BRANDS.test(brand)) return 'heic';
+    if (AVIF_BRANDS.test(brand)) return 'avif';
+    if (VIDEO_BRANDS.test(brand)) return 'video';
+    return 'heic';                       /* unknown brand in a picture box: let the HEIF reader try */
+  }
+  if (u8[0] === 0x3C || (u8[0] === 0xEF && u8[1] === 0xBB)) return 'svg';
   return 'unknown';
+}
+/* what the grey line says the file is, in the words of its own bytes */
+function sniffLabel(u8, kind) {
+  if (kind === 'jpg') {
+    try {
+      const f = jpegFacts(u8);
+      if (f.cmyk) return 'jpg cmyk';
+      if (f.progressive) return 'jpg progressive';
+    } catch (e) { /* ignore */ }
+    return 'jpg';
+  }
+  if (kind === 'heic' || kind === 'avif') {
+    for (let at = 0; at + 12 <= Math.min(u8.length, 32); at++) {
+      if (fourcc(u8, at) === 'ftyp') return kind + ' ' + fourcc(u8, at + 4);
+    }
+  }
+  return kind;
 }
 /* arabic counting: 1 ملف · 2 ملفين · 3-10 ملفات · 11+ ملف */
 function arCount(n, one, two, few, many) {
@@ -1840,7 +1901,7 @@ async function addImageFiles(files) {
   const list = Array.from(files || []);
   if (!list.length) return;
   busy(true, 'بضيف الصور…', '');
-  let added = 0, converted = 0;
+  let added = 0, converted = 0, failed = 0;
   const reasons = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
@@ -1853,7 +1914,8 @@ async function addImageFiles(files) {
       const code = raw.split('|')[0];
       const detail = raw.split('|').slice(1).join('|');
       if (reasons.indexOf(imgErrText(code)) < 0) reasons.push(imgErrText(code));
-      if (detail) state.lastImgDetail = detail + ' · ' + (f.type || 'بدون نوع') + ' · ' + Math.round((f.size || 0) / 1024) + 'KB';
+      failed += 1;
+      if (detail) state.lastImgDetail = detail;
       continue;
     }
     if (prep.converted) converted += 1;
@@ -1862,10 +1924,11 @@ async function addImageFiles(files) {
       name: (prep.file && prep.file.name) || f.name || ('صورة-' + (state.project.length + 1) + '.jpg'),
       size: prep.file ? prep.file.size : f.size,
       blob: prep.file || f,
-      url: URL.createObjectURL(prep.file || f),
+      url: prep.thumbUrl || URL.createObjectURL(prep.file || f),
       w: prep.w, h: prep.h,
       rotated: !!prep.rotated,
-      recode: !!prep.recode
+      recode: !!prep.recode,
+      via: prep.via || ''
     };
     try { await trimPrepare(item); } catch (e) { /* keep the picture as it is */ }
     state.project.push(item);
@@ -1873,8 +1936,8 @@ async function addImageFiles(files) {
   }
   busy(false);
   renderProject();
-  if (added) toast(added + ' صورة اتضافت' + (converted ? ' · ' + converted + ' كانت HEIC واتحوّلت' : ''));
-  if (reasons.length) toast(reasons[0], 5200);
+  if (added) toast(added + ' صورة اتضافت' + (converted ? ' · ' + converted + ' كانت HEIC واتحوّلت' : '') + (failed ? ' · ' + failed + ' مش اتقرأت' : ''));
+  if (reasons.length) toast(reasons[0] + (failed && list.length > 1 ? ' (' + failed + ' من ' + list.length + ')' : ''), 5200);
   state.lastImgErr = reasons.length ? reasons[0] : '';
   if (!reasons.length) state.lastImgDetail = '';
   state.lastImgAdded = added;
@@ -1897,7 +1960,7 @@ async function addFoundPicked() {
       name: (prep.file && prep.file.name) || nm,
       size: prep.file ? prep.file.size : b.size,
       blob: prep.file || b,
-      url: URL.createObjectURL(prep.file || b),
+      url: prep.thumbUrl || URL.createObjectURL(prep.file || b),
       w: prep.w, h: prep.h
     };
     try { await trimPrepare(item); } catch (e) { /* keep the picture as it is */ }
@@ -4933,6 +4996,24 @@ async function heifToJpeg(file) {
   const base = String(file.name || 'صورة').replace(/\.[a-z0-9]{2,5}$/i, '');
   return new File([blob], base + '.jpg', { type: 'image/jpeg' });
 }
+/* our own JPEG decoder. It never touches the browser's image pipeline, so it
+   still reads a picture on a phone that refuses the file the browser calls broken. */
+async function jpegDecodeBlob(blob) {
+  await ensureLib('jpgjs');
+  const js = window['jpeg-js'] || window.JPEGJS;
+  if (!js || typeof js.decode !== 'function') throw new Error('NOJPEGLIB');
+  const u8 = new Uint8Array(await blob.arrayBuffer());
+  const out = js.decode(u8, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 512 });
+  const w = out.width | 0, h = out.height | 0;
+  if (!w || !h) throw new Error('NOJPEGPIXELS');
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  const data = ctx.createImageData(w, h);
+  data.data.set(out.data);
+  ctx.putImageData(data, 0, 0);
+  return { w: w, h: h, canvas: cv };
+}
 /* one door for every picture the app takes in: converts HEIF, proves the file
    really decodes, and hands back a reason when it does not */
 function errBrief(e) {
@@ -4941,12 +5022,13 @@ function errBrief(e) {
   const m = e.message || String(e);
   return (n + ': ' + m).slice(0, 90);
 }
-/* try every way the browser can decode a picture. A phone that refuses the
-   <img> path often still decodes through createImageBitmap or decode(), so a
-   plain JPEG never ends up in the "cannot read" branch because of one quirk. */
-async function decodeProbe(file) {
+/* try every way a picture can be decoded: the image element, the bitmap decoder,
+   decode() on a fresh url, and finally our own JPEG reader. A phone that refuses
+   one path often takes another, and a JPEG is never given up on while the pure-JS
+   reader can open it. */
+async function decodeProbe(file, kind) {
   const tries = [];
-  /* 1. the plain image element (no options at all) */
+  const push = (name, e) => tries.push(name + ': ' + errBrief(e));
   try {
     const info = await new Promise((res, rej) => {
       const url = URL.createObjectURL(file);
@@ -4955,20 +5037,18 @@ async function decodeProbe(file) {
       im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img error')); };
       im.src = url;
     });
-    if (info.w && info.h) return { info: info, via: 'img' };
+    if (info.w && info.h) return { ok: true, info: info, via: 'img' };
     tries.push('img: 0x0');
-  } catch (e) { tries.push('img: ' + errBrief(e)); }
-  /* 2. createImageBitmap, called with no options so no version can reject them */
+  } catch (e) { push('img', e); }
   try {
     if (typeof createImageBitmap === 'function') {
       const bmp = await createImageBitmap(file);
       const r = { w: bmp.width, h: bmp.height };
       try { bmp.close(); } catch (e) { /* ignore */ }
-      if (r.w && r.h) return { info: r, via: 'bitmap' };
+      if (r.w && r.h) return { ok: true, info: r, via: 'bitmap' };
       tries.push('bitmap: 0x0');
     } else { tries.push('bitmap: missing'); }
-  } catch (e) { tries.push('bitmap: ' + errBrief(e)); }
-  /* 3. decode() on a fresh url, which is a different code path again */
+  } catch (e) { push('bitmap', e); }
   try {
     const url = URL.createObjectURL(file);
     const im = new Image();
@@ -4976,18 +5056,64 @@ async function decodeProbe(file) {
     if (im.decode) await im.decode(); else await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('img error')); });
     const r = { w: im.naturalWidth, h: im.naturalHeight };
     URL.revokeObjectURL(url);
-    if (r.w && r.h) return { info: r, via: 'decode' };
+    if (r.w && r.h) return { ok: true, info: r, via: 'decode' };
     tries.push('decode: 0x0');
-  } catch (e) { tries.push('decode: ' + errBrief(e)); }
-  throw new Error('DECODE|' + tries.join(' · '));
+  } catch (e) { push('decode', e); }
+  if (kind === 'jpg') {
+    try {
+      const js = await jpegDecodeBlob(file);
+      return { ok: true, info: { w: js.w, h: js.h }, via: 'js', canvas: js.canvas };
+    } catch (e) { push('js', e); }
+  }
+  return { ok: false, tries: tries };
 }
 /* what to tell the user when a picture cannot come in */
 function imgErrText(code) {
   if (code === 'HEICLIB' || code === 'HEICDECODE') {
     return 'الصورة بصيغة HEIC ومش عارف أقراها. حوّلها JPG من تطبيق الصور وارجع ضيفها.';
   }
+  if (code === 'NOTIMG') return 'الملف ده فيديو مش صورة. اختار صورة JPG أو PNG.';
+  if (code === 'NOBYTES') return 'التليفون مدّاش الملف كامل. جرّب تختار الصورة تاني.';
   if (code === 'BIG') return 'الصورة كبيرة أوي على المتصفح. صغّرها شوية وارجع ضيفها.';
   return 'الملف ده مش صورة المتصفح بيعرف يقراها. جرّب صيغة تانية زي JPG أو PNG.';
+}
+/* everything the grey line shows when a file is refused: the bytes it really has,
+   the format they really are, and how much of the file the phone actually gave us */
+async function fileFacts(file) {
+  const facts = { kind: 'unknown', label: 'unknown', head: '', tail: '', read: 0, size: file.size || 0, sum: 0, err: '' };
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    facts.read = buf.length;
+    facts.head = hexHead(buf, 12);
+    facts.tail = buf.length > 4 ? hexHead(buf.slice(buf.length - 4, buf.length), 4) : '';
+    let sum = 0;
+    const step = Math.max(1, Math.floor(buf.length / 2048));
+    for (let i = 0; i < buf.length; i += step) sum = (sum + buf[i]) % 65521;
+    facts.sum = sum;
+    facts.kind = sniffImageKind(buf);
+    facts.label = sniffLabel(buf, facts.kind);
+  } catch (e) { facts.err = errBrief(e); }
+  return facts;
+}
+function factsLine(f) {
+  const bits = [];
+  bits.push('head ' + (f.head || '—'));
+  bits.push(f.label || f.kind);
+  if (f.tail) bits.push('tail ' + f.tail);
+  bits.push('read ' + f.read + '/' + f.size);
+  bits.push('sum ' + f.sum);
+  if (f.err) bits.push(f.err);
+  return bits.join(' · ');
+}
+/* a phone can report a type the bytes do not agree with, or no type at all. The
+   bytes win, so every decoder is handed a blob whose type it can trust. */
+function retypeFile(file, kind) {
+  const want = KIND_MIME[kind];
+  const now = String(file.type || '');
+  if (!want || now === want) return file;
+  try {
+    return new File([file], file.name || ('صورة.' + (kind === 'jpg' ? 'jpg' : 'png')), { type: want, lastModified: file.lastModified || Date.now() });
+  } catch (e) { return file; }
 }
 /* a camera JPEG can carry an EXIF rotation. The browser shows it upright, so the
    list, the trim and the crop are all in the upright space - the raw bytes are not.
@@ -5053,20 +5179,50 @@ function jpegFacts(u8) {
   return out;
 }
 async function imgPrep(file) {
-  let f = file;
-  const head = new Uint8Array(await f.slice(0, 64).arrayBuffer());
-  if (isHeifBytes(head)) {
-    try { f = await heifToJpeg(f); }
-    catch (e) { throw new Error(e && e.message === 'NOHEICLIB' ? 'HEICLIB' : 'HEICDECODE'); }
+  /* the phone sometimes hands over a file before its bytes are there. Read a small
+     slice first and give it one more chance instead of blaming the picture. */
+  let head = null;
+  for (let attempt = 0; attempt < 2 && !head; attempt++) {
+    try {
+      const b = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      if (b.length) head = b;
+    } catch (e) { /* detached: try once more */ }
+    if (!head) await new Promise(r => setTimeout(r, 250));
   }
-  const probe = await decodeProbe(f);
+  if (!head) throw new Error('NOBYTES|' + factsLine(await fileFacts(file)));
+  const kind = sniffImageKind(head);
+  if (kind === 'video') throw new Error('NOTIMG|' + factsLine(await fileFacts(file)));
+  let f = retypeFile(file, kind);
+  let converted = false;
+  let probe = null;
+  if (kind === 'heic' || kind === 'avif') {
+    /* some Android builds decode HEIF themselves; use that before the decoder lib */
+    probe = await decodeProbe(f, kind);
+    if (!probe.ok) {
+      try { f = await heifToJpeg(f); converted = true; }
+      catch (e) {
+        const code = (e && e.message === 'NOHEICLIB') ? 'HEICLIB' : 'HEICDECODE';
+        throw new Error(code + '|' + probe.tries.join(' · ') + ' · ' + factsLine(await fileFacts(file)));
+      }
+      probe = await decodeProbe(f, 'jpg');
+    }
+  } else {
+    probe = await decodeProbe(f, kind);
+  }
+  if (!probe.ok) throw new Error('DECODE|' + probe.tries.join(' · ') + ' · ' + factsLine(await fileFacts(file)));
   const info = probe.info;
-  if (!info || !info.w || !info.h) throw new Error('DECODE');
+  if (!info || !info.w || !info.h) throw new Error('DECODE|' + factsLine(await fileFacts(file)));
   const head2 = new Uint8Array(await f.slice(0, 262144).arrayBuffer());
   const isJpeg = head2[0] === 0xFF && head2[1] === 0xD8;
   const facts = isJpeg ? jpegFacts(head2) : { progressive: false, cmyk: false, orientation: 1 };
+  /* when only our own reader could open it, the phone cannot draw the file either,
+     so give the list a picture it can show without re-encoding the one we keep */
+  let thumbUrl = '';
+  if (probe.via === 'js' && probe.canvas) {
+    try { thumbUrl = URL.createObjectURL(await canvasToBlob(probe.canvas, 'image/jpeg', 0.92)); } catch (e) { thumbUrl = ''; }
+  }
   return {
-    file: f, w: info.w, h: info.h, converted: f !== file, via: probe.via,
+    file: f, w: info.w, h: info.h, converted: converted, via: probe.via, thumbUrl: thumbUrl,
     rotated: facts.orientation > 1,
     /* these cannot go into the PDF as they are */
     recode: facts.progressive || facts.cmyk || facts.orientation > 1

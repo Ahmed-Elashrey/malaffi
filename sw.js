@@ -1,4 +1,4 @@
-const CACHE = 'malaffi-hosted-v6';
+const CACHE = 'malaffi-hosted-v7';
 /* the page itself plus the PDF libraries: small, cached first so the app opens offline */
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/tesseract.min.js'];

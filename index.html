@@ -1210,7 +1210,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T21:01';
+window.MALAFFI_BUILD = '2026-12-11T21:40';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2894,11 +2894,11 @@ async function buildProjectPdfInner(items, nameIn) {
       pages.forEach((pg, idx) => {
         const sz = pg.getSize();
         const label = (idx + 1) + ' / ' + total;
-        const size = Math.max(8, Math.min(11, Math.round(Math.min(sz.width, sz.height) * 0.022)));
+        const size = Math.max(8, Math.min(13, Math.round(Math.min(sz.width, sz.height) * 0.022)));
         const tw = font.widthOfTextAtSize(label, size);
         /* inside the bottom margin band, and never off the edge when the margin is none */
         const y = Math.max(9, Math.min(margin * 0.45, 24));
-        pg.drawText(label, { x: (sz.width - tw) / 2, y: y, size: size, font: font, color: PDFLib.rgb(0.45, 0.49, 0.49) });
+        pg.drawText(label, { x: (sz.width - tw) / 2, y: y, size: size, font: font, color: PDFLib.rgb(0, 0, 0) });
       });
     } catch (e) { /* a page number must never cost him the PDF */ }
   }

@@ -376,6 +376,65 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 .live-shot:active{transform:scale(.94);background:rgba(255,255,255,.55)}
 .live-gap{width:84px;flex:none}
 .live-foot .btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.24);color:#fff}
+
+/* ============ motion: one system, one feel ============ */
+:root{
+  --m1:130ms;                              /* a press */
+  --m2:200ms;                              /* a move: switch, card, sheet */
+  --m3:280ms;                              /* a settle: a result arriving */
+  --m-ease:cubic-bezier(.2,.7,.3,1);       /* the one easing family */
+  --m-spring:cubic-bezier(.34,1.32,.64,1); /* knobs and pops only */
+}
+.btn{transition:transform var(--m1) var(--m-ease),filter var(--m1) var(--m-ease),
+  opacity var(--m2) var(--m-ease),background-color var(--m2) var(--m-ease),border-color var(--m2) var(--m-ease)}
+.btn:active{transform:scale(.96);filter:brightness(.94)}
+.btn[disabled]:active{transform:none;filter:none}
+.icon-btn{transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease),border-color var(--m2) var(--m-ease)}
+.icon-btn:active{transform:scale(.93)}
+.chip{transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease),
+  color var(--m2) var(--m-ease),border-color var(--m2) var(--m-ease)}
+.chip:active{transform:scale(.96)}
+.tab{transition:transform var(--m1) var(--m-ease),color var(--m2) var(--m-ease),opacity var(--m2) var(--m-ease)}
+.tab:active{transform:scale(.95)}
+/* the switch: the knob slides, the track colours in, the label gives a small tick */
+.tsw{transition:background-color var(--m2) var(--m-ease),border-color var(--m2) var(--m-ease),transform var(--m1) var(--m-ease)}
+.tsw:active{transform:scale(.97)}
+.tsw .tsw-k{transition:inset-inline-start var(--m2) var(--m-spring),transform var(--m1) var(--m-ease)}
+.tsw:active .tsw-k{transform:scale(.9)}
+.trm-t{display:inline-block;transform-origin:100% 50%;transition:transform var(--m2) var(--m-spring)}
+.trm-t.tick{transform:scale(1.04)}
+.set-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.set-opt{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:12px;
+  padding:12px 8px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+  transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease),
+  color var(--m2) var(--m-ease),border-color var(--m2) var(--m-ease)}
+.set-opt:active{transform:scale(.96)}
+.set-opt.is-on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* cards settle in, one after the other */
+@keyframes cardIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+.view > .card{animation:cardIn var(--m2) var(--m-ease) both}
+.view > .card:nth-child(2){animation-delay:45ms}
+.view > .card:nth-child(3){animation-delay:90ms}
+.view > .card:nth-child(n+4){animation-delay:135ms}
+/* sheets and the full screens rise instead of appearing */
+.sheet .box{transform:translate3d(0,12px,0) scale(.98);transition:transform var(--m2) var(--m-spring)}
+.sheet.show .box{transform:none}
+@keyframes sheetIn{from{opacity:0}to{opacity:1}}
+@keyframes bodyIn{from{transform:translate3d(0,16px,0)}to{transform:none}}
+.scanx{animation:sheetIn var(--m2) var(--m-ease) both}
+.scanx .sx-body,.scanx .sx-stage{animation:bodyIn var(--m2) var(--m-ease) both}
+/* a wait that shows it is working */
+.busy-bar{height:3px;border-radius:99px;background:var(--accent-soft);overflow:hidden;margin:13px 0 2px}
+.busy-bar i{display:block;height:100%;width:38%;border-radius:99px;background:var(--accent);
+  animation:barSlide 1.15s var(--m-ease) infinite}
+@keyframes barSlide{from{transform:translate3d(-110%,0,0)}to{transform:translate3d(320%,0,0)}}
+/* the moment a file is ready */
+@keyframes popIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.result{animation:popIn var(--m3) var(--m-spring) both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
 </style>
 </head>
 <body>
@@ -384,9 +443,6 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     <img class="appicon" src="data:image/png;base64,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" alt="ملفّي">
     <h1>ملفّي</h1>
     <p class="tag">صورك وملفاتك تبقى PDF — على موبايلك، من غير إنترنت</p>
-    <button id="themeBtn" class="icon-btn" type="button" aria-label="تغيير الوضع">
-      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
-    </button>
   </header>
 
   <main>
@@ -558,6 +614,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         </button>
         <div id="imgResult"></div>
       </div>
+
     </section>
 
     <!-- ============ PDF ============ -->
@@ -855,6 +912,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 13.5-4.5L20 7"/><path d="M20 4v3.5h-3.5"/><path d="M20 15a8 8 0 0 1-13.5 4.5L4 17"/><path d="M4 20v-3.5h3.5"/></svg>
         <span>تحويل</span>
       </button>
+      <button class="tab" id="tabSettings" type="button" aria-label="إعدادات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.6l1.5 2.2 2.6-.6.6 2.6 2.2 1.5-1.3 2.3 1.3 2.3-2.2 1.5-.6 2.6-2.6-.6L12 21.4l-1.5-2.2-2.6.6-.6-2.6-2.2-1.5 1.3-2.3L5.1 8.3l2.2-1.5.6-2.6 2.6.6z"/></svg>
+        <span>إعدادات</span>
+      </button>
     </div>
   </nav>
 </div>
@@ -944,6 +1005,35 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   </div>
 </div>
 
+<!-- settings -->
+<div class="scanx" id="settings" hidden>
+  <div class="sx-top">
+    <button class="vbtn" id="settingsClose" type="button" aria-label="اقفل">&#10005;</button>
+    <div class="sx-ttl"><div class="sx-t">إعدادات</div><div class="sx-s">المظهر وأصوات الأزرار</div></div>
+  </div>
+  <div class="sx-body">
+    <div class="card">
+      <div class="card-h"><span class="dot"></span><h2>المظهر</h2></div>
+      <p class="card-sub">فاتح، أو غامق، أو زي إعدادات الموبايل.</p>
+      <div class="set-row">
+        <button class="set-opt" type="button" data-theme="light">فاتح</button>
+        <button class="set-opt" type="button" data-theme="dark">غامق</button>
+        <button class="set-opt" type="button" data-theme="auto">زي النظام</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="dot"></span><h2>أصوات الأزرار</h2></div>
+      <div class="trimbar">
+        <button class="tsw" id="soundBtn" type="button" role="switch" aria-checked="false" aria-label="أصوات الأزرار"><span class="tsw-k"></span></button>
+        <div class="trm">
+          <div class="trm-t">أصوات الأزرار</div>
+          <div class="trm-s">نقرة خفيفة على الزراير، وطقطقة صغيرة للسويتش، ونغمة هادية لما الملف يخلص. مقفول افتراضيًا.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- review before saving -->
 <div class="scanx" id="review" hidden>
   <div class="sx-top">
@@ -1025,6 +1115,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     <div class="spin"></div>
     <p class="t" id="busyTitle">لحظة…</p>
     <p class="st" id="busySub"></p>
+    <div class="busy-bar"><i></i></div>
   </div>
 </div>
 <script>
@@ -1077,7 +1168,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T19:08';
+window.MALAFFI_BUILD = '2026-12-11T19:15';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1130,6 +1221,56 @@ function todayStamp() {
 const THEME_KEY = 'malaffi.theme.v1';
 function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function storeSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+/* ============ sound: three short voices, no files, nothing until a real tap ============ */
+let SND_CTX = null;
+function sndCtx() {
+  try {
+    if (!SND_CTX) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      SND_CTX = new C();
+    }
+    if (SND_CTX.state === 'suspended') { SND_CTX.resume().catch(() => {}); }
+    return SND_CTX;
+  } catch (e) { return null; }
+}
+function sndNote(freq, dur, type, peak, at, glideTo) {
+  try {
+    const c = sndCtx();
+    if (!c) return;
+    const t0 = c.currentTime + (at || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) { /* no audio here, and that is fine */ }
+}
+/* the button: one soft press */
+function sndTap() { if (!state.sound) return; sndNote(300, 0.055, 'triangle', 0.05); }
+/* the switch: two little ticks, so you can hear it has two positions */
+function sndSwitch() {
+  if (!state.sound) return;
+  sndNote(520, 0.026, 'square', 0.032);
+  sndNote(780, 0.03, 'square', 0.028, 0.038);
+}
+/* a finished file: warmer, two notes */
+function sndDone() {
+  if (!state.sound) return;
+  sndNote(523.25, 0.15, 'triangle', 0.05);
+  sndNote(783.99, 0.22, 'triangle', 0.042, 0.085);
+}
+function soundSet(on) {
+  state.sound = !!on;
+  storeSet('malaffi.sound', on ? '1' : '0');
+  const b = $('#soundBtn');
+  if (b) { b.classList.toggle('is-on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  if (on) sndSwitch();
+}
 const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/>';
 const MOON_SVG = '<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/>';
 let themePref = storeGet(THEME_KEY) || 'auto';
@@ -1150,6 +1291,31 @@ function toggleTheme() {
   themePref = t === 'dark' ? 'light' : 'dark';
   if (!storeSet(THEME_KEY, themePref)) { /* private mode: applies for this session only */ }
   applyTheme();
+}
+/* ============ settings screen ============ */
+function settingsSync() {
+  $$('#settings .set-opt').forEach(b => b.classList.toggle('is-on', b.getAttribute('data-theme') === themePref));
+  const b = $('#soundBtn');
+  if (b) { b.classList.toggle('is-on', !!state.sound); b.setAttribute('aria-checked', state.sound ? 'true' : 'false'); }
+}
+function themeSet(pref) {
+  themePref = pref === 'dark' ? 'dark' : (pref === 'light' ? 'light' : 'auto');
+  if (!storeSet(THEME_KEY, themePref)) { /* private mode: applies for this session only */ }
+  applyTheme();
+  settingsSync();
+}
+function settingsOpen() {
+  const el = $('#settings');
+  if (!el) return;
+  settingsSync();
+  el.hidden = false;
+  document.documentElement.classList.add('no-scroll');
+}
+function settingsClose() {
+  const el = $('#settings');
+  if (!el) return;
+  el.hidden = true;
+  document.documentElement.classList.remove('no-scroll');
 }
 
 /* ============ ui bits ============ */
@@ -1232,6 +1398,7 @@ async function shareToWhatsApp(blob, name, title) {
   return false;
 }
 function resultCard(host, { title, sub, blob, name, kind }) {
+  sndDone();
   const url = URL.createObjectURL(blob);
   host.innerHTML =
     '<div class="result">' +
@@ -1814,6 +1981,7 @@ const state = {
   trimAll: true,          /* the project-wide switch for the automatic black-edge crop */
   pageNum: false,         /* print a small page number under every page */
   ocrText: false,         /* put the words of every picture into the PDF as real text */
+  sound: storeGet('malaffi.sound') === '1',   /* quiet taps; off until he asks for them */
   merge: [],
   conv: [],
   shrink: [],
@@ -5914,10 +6082,36 @@ function buildLabel(v) {
 
 function init() {
   applyTheme();
+  /* one press sound for the whole app, on the same beat as the press */
+  document.addEventListener('pointerdown', e => {
+    const t = e.target;
+    if (!e.isTrusted || !t || !t.closest) return;
+    if (t.closest('.tsw')) { sndSwitch(); return; }
+    if (t.closest('.btn,.chip,.tab,.icon-btn,.vbtn,.sw')) sndTap();
+  }, true);
+  /* the label beside a switch gives a small tick when it changes */
+  document.addEventListener('click', e => {
+    const sw = e.target && e.target.closest && e.target.closest('.tsw');
+    if (!sw) return;
+    const lbl = sw.parentElement && sw.parentElement.querySelector('.trm-t');
+    if (!lbl) return;
+    lbl.classList.remove('tick');
+    void lbl.offsetWidth;
+    lbl.classList.add('tick');
+    clearTimeout(lbl._tickT);
+    lbl._tickT = setTimeout(() => lbl.classList.remove('tick'), 240);
+  }, true);
+  const sndBtn = $('#soundBtn');
+  if (sndBtn) sndBtn.addEventListener('click', () => soundSet(!state.sound));
+  settingsSync();
   const stamp = document.getElementById('buildStamp');
   if (stamp && window.MALAFFI_BUILD) stamp.textContent = 'build ' + buildLabel(window.MALAFFI_BUILD);
-  $('#themeBtn').addEventListener('click', toggleTheme);
-  $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
+  const setBtn = $('#tabSettings');
+  if (setBtn) setBtn.addEventListener('click', settingsOpen);
+  const setClose = $('#settingsClose');
+  if (setClose) setClose.addEventListener('click', settingsClose);
+  $$('#settings .set-opt').forEach(b => b.addEventListener('click', () => themeSet(b.getAttribute('data-theme'))));
+  $$('.tab[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
 
   $('#fetchBtn').addEventListener('click', () => { void onFetch(); });
   $('#postUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); void onFetch(); } });

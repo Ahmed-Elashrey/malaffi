@@ -18,7 +18,7 @@
 :root{
   color-scheme: light;
   --bg:#F4F3EE; --surface:#FFFFFF; --surface-2:#FAF9F5; --line:#E4E1D8;
-  --ink:#1D2A28; --ink-2:#596863; --ink-3:#8A9793;
+  --ink:#1D2A28; --ink-2:#4E5C58; --ink-3:#64716D;
   --accent:#2E6F61; --accent-ink:#FFFFFF; --accent-soft:#E3EFEA; --accent-line:#BBD8CE;
   --warn:#8F5628; --warn-soft:#F6EBDF;
   --danger:#9B3B34; --danger-soft:#F7E7E4;
@@ -127,7 +127,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
   font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
 .item .pic{width:44px;height:44px;border-radius:9px;object-fit:cover;background:var(--line);flex:none}
 .item .meta{min-width:0;flex:1}
-.item .meta .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
 .item .meta .s{font-size:11.5px;color:var(--ink-3)}
 .item .acts{display:flex;gap:4px;flex:none}
 .mini{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
@@ -223,7 +223,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .flds{display:grid;gap:10px;margin-top:10px;max-height:340px;overflow:auto}
 #formFields{max-height:none;overflow:visible}
 .ff-raw{font-size:10.5px;color:var(--ink-3);font-weight:500}
-.build-stamp{font-size:10px;color:var(--ink-3);opacity:.7}
+.build-stamp{font-size:10px;color:var(--ink-3)}
 .fld{display:grid;gap:5px}
 .fld>span{font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.4}
 .fld>span b,.fld>span strong{color:var(--ink)}
@@ -956,7 +956,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T13:11';
+window.MALAFFI_BUILD = '2026-12-11T13:25';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2087,10 +2087,14 @@ function renderConvResult(outs) {
   }
   const box = document.createElement('div');
   box.className = 'result';
+  const one = ok.length === 1;
   box.innerHTML =
-    '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' + ok.length + ' ملف جاهز</span></div>' +
+    '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' +
+      (one ? 'الصورة جاهزة' : ok.length + ' ' + arCount(ok.length, 'ملف جاهز', 'ملفين جاهزين', 'ملفات جاهزة', 'ملف جاهز')) + '</span></div>' +
     '<div class="r-s">' + (bad.length ? bad.length + ' صورة فشلت · ' : '') + 'التحويل تم على الجهاز</div>' +
-    '<div class="r-b"><button class="btn btn-primary btn-sm" type="button" data-zip="1">نزّل الكل (ZIP)</button></div>';
+    '<div class="r-b">' + (one
+      ? '<button class="btn btn-primary btn-sm" type="button" data-one="1">نزّل الصورة</button>'
+      : '<button class="btn btn-primary btn-sm" type="button" data-zip="1">نزّل الكل (ZIP)</button>') + '</div>';
   host.appendChild(box);
   const rows = document.createElement('div');
   rows.className = 'order';
@@ -2106,7 +2110,13 @@ function renderConvResult(outs) {
     rows.appendChild(el);
   });
   host.appendChild(rows);
-  box.querySelector('[data-zip]').addEventListener('click', async () => {
+  const oneBtn = box.querySelector('[data-one]');
+  if (oneBtn) oneBtn.addEventListener('click', () => {
+    downloadBlob(ok[0].blob, latinName(ok[0].name, 'photo-1', extOf(ok[0].name)));
+    toast('اتنزل في التنزيلات');
+  });
+  const zipBtn = box.querySelector('[data-zip]');
+  if (zipBtn) zipBtn.addEventListener('click', async () => {
     const files = [];
     for (const o of ok) files.push({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) });
     downloadBlob(zipStore(files), 'converted-' + todayStamp() + '.zip');
@@ -2217,10 +2227,14 @@ function renderFileResults(host, outs, zipName, kb) {
   }
   const box = document.createElement('div');
   box.className = 'result';
+  const one = ok.length === 1;
   box.innerHTML =
-    '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' + ok.length + ' ملف جاهز' + (kb ? ' تحت ' + kb + ' كيلو' : '') + '</span></div>' +
+    '<div class="r-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>' +
+      (one ? 'الملف جاهز' : ok.length + ' ' + arCount(ok.length, 'ملف جاهز', 'ملفين جاهزين', 'ملفات جاهزة', 'ملف جاهز')) + (kb ? ' تحت ' + kb + ' كيلو' : '') + '</span></div>' +
     '<div class="r-s">' + (bad.length ? bad.length + ' صورة فشلت · ' : '') + 'كله اتعمل على الجهاز</div>' +
-    '<div class="r-b"><button class="btn btn-primary btn-sm" type="button" data-zip="1">نزّل الكل (ZIP)</button></div>';
+    '<div class="r-b">' + (one
+      ? '<button class="btn btn-primary btn-sm" type="button" data-one="1">نزّل الملف</button>'
+      : '<button class="btn btn-primary btn-sm" type="button" data-zip="1">نزّل الكل (ZIP)</button>') + '</div>';
   host.appendChild(box);
   const rows = document.createElement('div');
   rows.className = 'order';
@@ -2239,10 +2253,16 @@ function renderFileResults(host, outs, zipName, kb) {
     rows.appendChild(el);
   });
   host.appendChild(rows);
-  box.querySelector('[data-zip]').addEventListener('click', async () => {
+  const zipBtn = box.querySelector('[data-zip]');
+  if (zipBtn) zipBtn.addEventListener('click', async () => {
     const files = [];
     for (const o of ok) files.push({ name: latinName(o.name, 'photo', 'jpg'), data: new Uint8Array(await o.blob.arrayBuffer()) });
     downloadBlob(zipStore(files), zipName);
+    toast('الملف اتنزل في التنزيلات');
+  });
+  const oneBtn = box.querySelector('[data-one]');
+  if (oneBtn) oneBtn.addEventListener('click', () => {
+    downloadBlob(ok[0].blob, ok[0].name);
     toast('الملف اتنزل في التنزيلات');
   });
 }
@@ -4334,7 +4354,8 @@ function renderFormFields() {
       const opts = f.options.slice();
       /* keep the value the file already carries, even when it is not in the option list */
       if (f.value && opts.indexOf(f.value) < 0) opts.unshift(f.value);
-      control = '<select id="ff' + i + '" data-f="' + i + '">' + '<option value="">— بدون —</option>' +
+      const blank = f.value ? '' : '<option value="">— بدون —</option>';
+      control = '<select id="ff' + i + '" data-f="' + i + '">' + blank +
         opts.map(o => '<option value="' + esc(o) + '"' + (o === f.value ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
     } else {
       control = '<p class="card-note">حقل من نوع تاني (توقيع أو غيره) — مش بيتعدل من هنا.</p>';

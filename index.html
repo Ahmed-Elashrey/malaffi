@@ -48,7 +48,7 @@ body{
 }
 h1,h2,h3,p{margin:0}
 button{font-family:inherit;font-size:inherit;color:inherit}
-.app{max-width:640px;margin:0 auto;padding:0 16px 132px}
+.app{max-width:640px;margin:0 auto;padding:0 16px 156px}
 /* top bar */
 .topbar{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;
   padding:22px 16px 16px;text-align:center}
@@ -150,7 +150,8 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .fchips .chip{aspect-ratio:auto;padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:700}
 .chip .o{position:absolute;inset-block-start:3px;inset-inline-start:5px;font-size:9.5px;font-weight:700;opacity:.85}
 /* result */
-.result{margin-top:12px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:14px;padding:13px}
+.result{margin-top:12px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:14px;padding:13px;
+  scroll-margin-block-end:150px}
 .result .r-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;color:var(--accent)}
 .result .r-h svg{width:17px;height:17px}
 .result .r-s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
@@ -220,6 +221,8 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .check input{width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto}
 
 .flds{display:grid;gap:10px;margin-top:10px;max-height:340px;overflow:auto}
+#formFields{max-height:none;overflow:visible}
+.ff-raw{font-size:10.5px;color:var(--ink-3);font-weight:500}
 .fld{display:grid;gap:5px}
 .fld>span{font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.4}
 .fld>span b,.fld>span strong{color:var(--ink)}
@@ -240,7 +243,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 .vw-hint{position:absolute;left:12px;right:12px;bottom:16px;text-align:center;font-size:11.5px;color:rgba(231,237,234,.72);pointer-events:none;transition:opacity .45s}
 /* ---- overlay screens: scan editor, document, review ---- */
 .scanx{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
-  padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
+  padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
 .sx-top{display:flex;align-items:center;gap:10px;padding:0 14px 10px;border-bottom:1px solid var(--line)}
 .sx-top .vbtn{border-color:var(--line);background:var(--surface);color:var(--ink)}
 .sx-ttl{flex:1;min-width:0}
@@ -274,9 +277,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 
 /* ---- full-screen scan editor ---- */
 .scan-full{background:#0A100F;color:#E7EDEA;padding:0}
-.scan-full .full-stage{position:absolute;inset:0;overflow:hidden}
-.scan-full .scan-stage{margin:0;border-radius:0;width:100vw;height:100vh;background:#000}
-.scan-full .scan-stage img{width:100%;height:100%;object-fit:contain;display:block}
+.scan-full .full-stage{position:absolute;inset:0;display:flex;overflow:visible;
+  padding:calc(env(safe-area-inset-top,0px) + 68px) 18px calc(env(safe-area-inset-bottom,0px) + 170px)}
+.scan-full .scan-stage{margin:0;border-radius:12px;width:auto;height:auto;flex:1;position:relative;overflow:visible;background:transparent}
+.scan-full .scan-stage img{width:100%;height:100%;object-fit:contain;display:block;border-radius:12px}
 .full-top{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:10px;
   padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 14px;background:linear-gradient(rgba(6,12,11,.78),rgba(6,12,11,0))}
 .full-top .sx-t{color:#fff}
@@ -343,9 +347,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <input id="quickGalleryInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff,.heic" multiple hidden>
         <button class="btn btn-primary btn-block" id="quickGalleryBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
-          اختار صور واعمل PDF
+          اختار صور واعمل PDF على طول
         </button>
-        <p class="card-note">بيستخدم نفس إعدادات الملف اللي تحت (A4، هامش عادي، جودة عالية). تقدر ترتب الصور بعدها وتعيد التصدير.</p>
+        <p class="card-note">بيستخدم نفس إعدادات الملف اللي تحت (A4، هامش عادي، جودة عالية). هتشوف الصفحات وتختار فلتر قبل الحفظ.</p>
       </div>
 
       <div class="card">
@@ -371,7 +375,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
             <path d="M9.9 14.3h4.2"/>
           </svg></span>
         </button>
-        <p class="card-note" style="margin-top:8px;font-size:11.5px;color:var(--ink-3)">لحد 5 صور من اللينك الواحد؛ لو فيه أكتر، التطبيق مش هيقدر يجيب الباقي.</p>
+        <p class="card-note" style="margin-top:8px;font-size:11.5px;color:var(--ink-3)">بيجيب أول 5 صور من اللينك الواحد. لو محتاج أكتر، نزّلهم من المتصفح وأضفهم من الموبايل.</p>
         <p class="card-note">فيسبوك وإنستجرام مينفعش يتقروا من المتصفح، فاستخدم «اطلب الـPDF من Instinct» ويوصلك الملف. باقي المواقع بتتسحب عادي.</p>
         <details style="margin-top:10px">
           <summary style="font-size:12.5px;color:var(--accent);font-weight:700;cursor:pointer">لينكات صور جاهزة</summary>
@@ -394,12 +398,12 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       </div>
 
       <div class="card">
-        <div class="card-h"><span class="dot"></span><h2>صور بسرعة — PDF على طول</h2></div>
-        <p class="card-sub">أسرع طريقة: اختار صور من المعرض، واختار فلتر لو عايز، والملف بيتعمل على طول.</p>
+        <div class="card-h"><span class="dot"></span><h2>ضيف صور للمشروع</h2></div>
+        <p class="card-sub">بتتضاف في القايمة اللي تحت، وتقدر ترتبها وتختار فلتر وتعمل الـPDF وقت ما تحب.</p>
         <input id="fileInput" type="file" accept="image/*,.gif,.bmp,.ico,.avif,.svg,.tif,.tiff,.heic" multiple hidden>
         <button class="btn btn-soft btn-block" id="pickImagesBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
-          اختار صور واعمل PDF
+          ضيف صور للمشروع
         </button>
       </div>
 
@@ -505,6 +509,14 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <button class="btn btn-line btn-sm" id="splitAll" type="button">كل الصفحات</button>
           <button class="btn btn-line btn-sm" id="splitNone" type="button">مسح الاختيار</button>
         </div>
+        <div id="splitRangeWrap" hidden style="margin-top:11px">
+          <label class="lbl" for="splitRange">نطاق صفحات (اختياري)</label>
+          <div class="field">
+            <input id="splitRange" type="text" dir="ltr" placeholder="1-3,5,8" autocomplete="off" spellcheck="false">
+            <button class="btn btn-line btn-sm" id="splitRangeBtn" type="button">طبّق</button>
+          </div>
+          <p class="hint">اكتب الصفحات اللي عايزها بالترتيب: 1-3 من 1 لـ3، و5 لوحدها، وبينهم فاصلة.</p>
+        </div>
         <button class="btn btn-primary btn-block" id="splitExtract" type="button" style="margin-top:10px" disabled>استخرج الصفحات المختارة</button>
         <button class="btn btn-line btn-block" id="splitZip" type="button" style="margin-top:8px" disabled>كل صفحة في ملف (ZIP)</button>
         <div id="splitResult"></div>
@@ -520,6 +532,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         </button>
         <p class="card-note" id="pdfImgInfo" hidden></p>
         <div class="chips thumb-grid" id="pdfImgChips"></div>
+        <div class="row" style="margin-top:10px" id="pdfImgPickRow" hidden>
+          <button class="btn btn-line btn-sm" id="pdfImgAll" type="button">كل الصفحات</button>
+          <button class="btn btn-line btn-sm" id="pdfImgNone" type="button">مسح الاختيار</button>
+        </div>
         <div class="row" style="margin-top:11px" id="pdfImgTools" hidden>
           <div>
             <label class="lbl" for="pdfImgFmt">صيغة الصور</label>
@@ -845,6 +861,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   </div>
   <div class="sx-body">
     <p class="sx-note">دوس على أي صفحة تكبّرها وتشوفها على الشاشة كلها قبل ما تحفظ.</p>
+    <div id="reviewFilterWrap" hidden style="margin-bottom:10px">
+      <div class="lbl">فلتر لكل الصفحات</div>
+      <div class="fchips" id="reviewFilters"></div>
+    </div>
     <div class="rv-grid" id="reviewGrid"></div>
   </div>
   <div class="sx-foot">
@@ -1191,6 +1211,26 @@ async function blobToType(blob, type, maxW, quality) {
   if (!out) throw new Error('ENCODE');
   return out;
 }
+/* real image type from the bytes: wikis and proxies often serve WebP under .png names */
+function sniffImageKind(u8) {
+  if (!u8 || u8.length < 12) return 'unknown';
+  if (u8[0] === 0xFF && u8[1] === 0xD8 && u8[2] === 0xFF) return 'jpg';
+  if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) return 'png';
+  if (u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46) return 'gif';
+  if (u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 &&
+      u8[8] === 0x57 && u8[9] === 0x45 && u8[10] === 0x42 && u8[11] === 0x50) return 'webp';
+  if (u8[0] === 0x42 && u8[1] === 0x4D) return 'bmp';
+  try { if (String.fromCharCode.apply(null, u8.slice(0, 12)).indexOf('ftyp') >= 0) return 'heic'; } catch (e) { /* ignore */ }
+  return 'unknown';
+}
+/* arabic counting: 1 ملف · 2 ملفين · 3-10 ملفات · 11+ ملف */
+function arCount(n, one, two, few, many) {
+  const k = Number(n) || 0;
+  if (k === 1) return one;
+  if (k === 2) return two;
+  if (k >= 3 && k <= 10) return few;
+  return many;
+}
 async function imageInfo(blob) {
   try {
     const { img, release } = await imgFromBlob(blob);
@@ -1443,7 +1483,7 @@ function extractImages(html, baseUrl) {
   const md = /!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g;
   let m;
   while ((m = md.exec(html))) add(m[1]);
-  return out.slice(0, 80);
+  return out.slice(0, 5);
 }
 async function fetchImageBlob(url) {
   try {
@@ -1494,7 +1534,8 @@ function nid() { state.uid += 1; return 'x' + state.uid; }
 const SVG = {
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>',
-  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  dup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1.5 1.5 0 0 1 1.5-1.5H15"/></svg>'
 };
 function moveIn(arr, i, d) {
   const j = i + d;
@@ -1578,6 +1619,7 @@ function renderProject() {
       '<div class="acts">' +
       '<button class="mini" type="button" data-a="up" data-i="' + i + '" aria-label="قدّم">' + SVG.up + '</button>' +
       '<button class="mini" type="button" data-a="down" data-i="' + i + '" aria-label="أخّر"' + (i === n - 1 ? ' disabled' : '') + '>' + SVG.down + '</button>' +
+      '<button class="mini" type="button" data-a="dup" data-i="' + i + '" aria-label="نسخة زيادة">' + SVG.dup + '</button>' +
       '<button class="mini" type="button" data-a="del" data-i="' + i + '" aria-label="امسح">' + SVG.x + '</button>' +
       '</div>';
     const pic = el.querySelector('.pic');
@@ -1688,13 +1730,15 @@ async function addFoundPicked() {
     busy(true, 'بنزّل الصور…', (i + 1) + ' من ' + picks.length);
     const b = await fetchImageBlob(picks[i].url);
     if (!b) { bad += 1; continue; }
+    const info = await imageInfo(b);
+    if (!info || !info.w || !info.h) { bad += 1; continue; }
     state.project.push({
       id: nid(),
       name: fileNameFromUrl(picks[i].url, 'صورة-' + (state.project.length + 1) + '.jpg'),
       size: b.size,
       blob: b,
       url: URL.createObjectURL(b),
-      w: 0, h: 0
+      w: info.w, h: info.h
     });
     ok += 1;
   }
@@ -1716,24 +1760,37 @@ async function buildProjectPdf(items, nameIn) {
   const qOpt = $('#qualitySel').value;
   const q = { high: { maxW: 0, q: 1 }, medium: { maxW: 2400, q: 0.85 }, light: { maxW: 1600, q: 0.68 } }[qOpt] || { maxW: 0, q: 1 };
   const doc = await PDFLib.PDFDocument.create();
+  let skipped = 0;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    const type = (it.blob.type || '').toLowerCase();
-    let bytes, kind;
-    const isJpg = type === 'image/jpeg' || /\.jpe?g$/i.test(it.name);
-    const isPng = type === 'image/png' || /\.png$/i.test(it.name);
-    if (state.projFilter && state.projFilter !== 'orig') {
-      const fb = await projFilteredJpeg(it, q.maxW || 2400);
-      bytes = new Uint8Array(await fb.arrayBuffer()); kind = 'jpg';
-    } else if (isJpg && qOpt === 'high') {
-      bytes = new Uint8Array(await it.blob.arrayBuffer()); kind = 'jpg';
-    } else if (isPng && qOpt === 'high') {
-      bytes = new Uint8Array(await it.blob.arrayBuffer()); kind = 'png';
-    } else {
-      const jb = await blobToJpeg(it.blob, q.maxW, qOpt === 'high' ? 0.9 : q.q);
-      bytes = new Uint8Array(await jb.arrayBuffer()); kind = 'jpg';
+    let img = null;
+    try {
+      const raw = new Uint8Array(await it.blob.arrayBuffer());
+      /* the bytes decide the type, not the file name or the mime header */
+      const real = sniffImageKind(raw);
+      let bytes, kind;
+      if (state.projFilter && state.projFilter !== 'orig') {
+        const fb = await projFilteredJpeg(it, q.maxW || 2400);
+        bytes = new Uint8Array(await fb.arrayBuffer()); kind = 'jpg';
+      } else if (real === 'jpg' && qOpt === 'high') {
+        bytes = raw; kind = 'jpg';
+      } else if (real === 'png' && qOpt === 'high') {
+        bytes = raw; kind = 'png';
+      } else {
+        const jb = await blobToJpeg(it.blob, q.maxW, qOpt === 'high' ? 0.9 : q.q);
+        bytes = new Uint8Array(await jb.arrayBuffer()); kind = 'jpg';
+      }
+      try {
+        img = kind === 'png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      } catch (e) {
+        /* one odd picture must not break the document: re-encode it and go on */
+        const jb = await blobToJpeg(it.blob, q.maxW || 2400, 0.9);
+        img = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer()));
+      }
+    } catch (e) {
+      skipped += 1;
+      continue;
     }
-    const img = kind === 'png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
     let pw, ph;
     if (sizeOpt === 'fit') { pw = img.width; ph = img.height; }
     else {
@@ -1748,13 +1805,14 @@ async function buildProjectPdf(items, nameIn) {
     const w = img.width * scale, h = img.height * scale;
     page.drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
   }
+  if (!doc.getPageCount()) throw new Error('مفيش صورة اتقرأت');
   let name = safeFileName(nameIn, 'صور-' + todayStamp() + '.pdf');
   if (!/\.pdf$/i.test(name)) name += '.pdf';
   doc.setTitle(baseName(name));
   doc.setProducer('ملفّي');
   const bytes = await doc.save();
   const blob = new Blob([bytes], { type: 'application/pdf' });
-  return { blob: blob, name: name, count: items.length };
+  return { blob: blob, name: name, count: doc.getPageCount(), extra: skipped ? skipped + ' صورة اتجاهلت' : '' };
 }
 function makePdf() {
   const items = state.project.slice();
@@ -1763,6 +1821,7 @@ function makePdf() {
     title: 'راجع قبل الحفظ',
     sub: 'بنجهز المعاينة…',
     saveLabel: 'احفظ الـPDF',
+    filters: true,
     items: items.map((it, i) => ({ src: it.url, label: 'صفحة ' + (i + 1), css: scanFilterCss(state.projFilter) })),
     build: () => buildProjectPdf(items, $('#pdfName').value),
     save: (blob, name) => {
@@ -1780,9 +1839,11 @@ function makePdf() {
 'use strict';
 /* ============ merge ============ */
 async function addMergeFiles(files) {
-  await ensureLib('pdflib');
-  const list = Array.from(files || []).filter(f => /\.pdf$/i.test(f.name || '') || f.type === 'application/pdf');
+  const all = Array.from(files || []);
+  if (!all.length) return;
+  const list = all.filter(f => /\.pdf$/i.test(f.name || '') || f.type === 'application/pdf');
   if (!list.length) { toast('اختار ملفات PDF'); return; }
+  await ensureLib('pdflib');
   busy(true, 'بنقرا الملفات…', '');
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
@@ -1844,6 +1905,10 @@ async function loadSplitFile(file) {
     info.hidden = false;
     info.textContent = state.split.count + ' صفحة. دوس على الصفحات بالترتيب اللي تحبه، أو سيبها فاضية تاخد الملف كله.';
     $('#splitTools').hidden = false;
+    const rw = $('#splitRangeWrap');
+    if (rw) rw.hidden = false;
+    const ri = $('#splitRange');
+    if (ri) ri.value = '';
     renderSplitChips();
   } catch (e) {
     busy(false);
@@ -1874,6 +1939,28 @@ function renderSplitChips() {
   ex.disabled = !s.count;
   ex.textContent = n ? 'استخرج ' + n + ' صفحة' : 'استخرج الملف كله';
   $('#splitZip').disabled = !s.count;
+}
+function splitApplyRange() {
+  const s = state.split;
+  if (!s.file || !s.count) return;
+  const raw = String(($('#splitRange') && $('#splitRange').value) || '').replace(/\s+/g, '');
+  if (!raw) { toast('اكتب نطاق زي 1-3,5'); return; }
+  const out = [];
+  for (const part of raw.split(',')) {
+    if (!part) continue;
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!m) { toast('الصيغة غلط — مثال: 1-3,5'); return; }
+    const a = parseInt(m[1], 10);
+    const b = m[2] ? parseInt(m[2], 10) : a;
+    const lo = Math.max(1, Math.min(a, b));
+    const hi = Math.min(s.count, Math.max(a, b));
+    if (lo > hi) continue;
+    for (let p = lo; p <= hi; p++) out.push(p - 1);
+  }
+  if (!out.length) { toast('مفيش صفحات في النطاق ده — الملف ' + s.count + ' صفحة'); return; }
+  s.order = out;
+  renderSplitChips();
+  toast(out.length + ' ' + arCount(out.length, 'صفحة', 'صفحتين', 'صفحات', 'صفحة') + ' في الترتيب');
 }
 async function extractPages() {
   await ensureLib('pdflib');
@@ -1920,7 +2007,7 @@ async function splitZip() {
     busy(false);
     resultCard($('#splitResult'), {
       title: 'كل صفحة في ملف — جاهز',
-      sub: s.count + ' ملف داخل ZIP · ' + fmtBytes(zip.size),
+      sub: s.count + ' ' + arCount(s.count, 'ملف', 'ملفين', 'ملفات', 'ملف') + ' داخل ZIP · ' + fmtBytes(zip.size),
       blob: zip, name: latinName(s.name, 'doc', 'pdf').replace(/\.pdf$/, '') + '-pages.zip'
     });
   } catch (e) {
@@ -1931,7 +2018,9 @@ async function splitZip() {
 
 /* ============ convert ============ */
 async function addConvFiles(files) {
-  const list = Array.from(files || []).filter(f => /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|ico|avif|svg|tiff?|heic)$/i.test(f.name || ''));
+  const all = Array.from(files || []);
+  if (!all.length) return;
+  const list = all.filter(f => /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|ico|avif|svg|tiff?|heic)$/i.test(f.name || ''));
   if (!list.length) { toast('اختار صور'); return; }
   busy(true, 'بنقرا الصور…', '');
   for (let i = 0; i < list.length; i++) {
@@ -2061,7 +2150,9 @@ function renderShrinkList() {
   });
 }
 async function addShrinkFiles(files) {
-  const list = Array.from(files || []).filter(f => /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|ico|avif|svg|tiff?|heic)$/i.test(f.name || ''));
+  const all = Array.from(files || []);
+  if (!all.length) return;
+  const list = all.filter(f => /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|ico|avif|svg|tiff?|heic)$/i.test(f.name || ''));
   if (!list.length) { toast('اختار صور'); return; }
   busy(true, 'بنقرا الصور…', '');
   for (let i = 0; i < list.length; i++) {
@@ -2115,7 +2206,7 @@ function renderFileResults(host, outs, zipName, kb) {
     const el = document.createElement('div');
     el.className = 'item';
     el.innerHTML =
-      '<div class="meta"><div class="n">' + esc(o.name) + '</div><div class="s">' + fmtBytes(o.from) + ' → ' + fmtBytes(o.blob.size) + (o.w ? ' · <span dir="ltr">' + o.w + '×' + o.h + '</span>' : '') + '</div></div>' +
+      '<div class="meta"><div class="n">' + esc(o.name) + '</div><div class="s">' + (o.from ? fmtBytes(o.from) + ' → ' : '') + fmtBytes(o.blob.size) + (o.w ? ' · <span dir="ltr">' + o.w + '×' + o.h + '</span>' : '') + '</div></div>' +
       '<div class="acts"><button class="mini" type="button" aria-label="نزّل">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M5 18.5h14"/></svg></button></div>';
     el.querySelector('button').addEventListener('click', () => {
@@ -2210,7 +2301,11 @@ function renderPdfThumbs(host, pdf, sizes) {
 function updatePdfImgButtons() {
   const n = state.pdfImg.picked.length;
   const a = $('#pdfImgRun');
-  if (a) { a.disabled = !n; a.textContent = n ? 'طلّع ' + n + ' صورة' : 'طلّع الصور'; }
+  if (a) {
+    a.disabled = !state.pdfImg.count;
+    a.textContent = !state.pdfImg.count ? 'طلّع الصور'
+      : (n ? 'طلّع ' + n + ' صورة' : 'طلّع كل الصفحات (' + state.pdfImg.count + ')');
+  }
   const c = $('#pdfCompressRun');
   if (c) c.disabled = !state.pdfImg.count;
 }
@@ -2223,6 +2318,8 @@ async function loadPdfForImages(file) {
     $('#pdfImgInfo').hidden = false;
     $('#pdfImgInfo').textContent = pdf.numPages + ' صفحة. دوس على الصفحات اللي عايزها صور.';
     $('#pdfImgTools').hidden = false;
+    const pr = $('#pdfImgPickRow');
+    if (pr) pr.hidden = false;
     renderPdfThumbs($('#pdfImgChips'), pdf, sizes);
     updatePdfImgButtons();
   } catch (e) {
@@ -2248,7 +2345,7 @@ async function pdfToImages() {
       busy(true, 'بنطلّع الصور…', (i + 1) + ' من ' + pages.length);
       const canvas = await renderPdfPage(s.pdf, pages[i], scale);
       const blob = await canvasToBlob(canvas, fmt, q);
-      if (blob) outs.push({ name: base + '-page-' + pages[i] + '.' + ext, blob: blob, from: 0, w: canvas.width, h: canvas.height });
+      if (blob) outs.push({ name: base + '-page-' + pages[i] + '.' + ext, blob: blob, from: pages.length === 1 ? s.file.size : 0, w: canvas.width, h: canvas.height });
     }
   } catch (e) {
     busy(false);
@@ -2358,13 +2455,25 @@ function stampCanvas(text, color) {
   ctx.lineWidth = s * 0.022;
   ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.44, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.37, 0, Math.PI * 2); ctx.stroke();
-  ctx.font = '700 ' + Math.round(s * 0.1) + 'px ' + AR_FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const t = String(text || 'معتمد').slice(0, 18);
-  ctx.fillText(t, s / 2, s / 2 - s * 0.04);
-  ctx.font = Math.round(s * 0.062) + 'px ' + AR_FONT;
-  ctx.fillText(new Date().toLocaleDateString('ar-EG'), s / 2, s / 2 + s * 0.12);
+  const maxW = s * 0.62;
+  let size = s * 0.1;
+  ctx.font = '700 ' + Math.round(size) + 'px ' + AR_FONT;
+  while (ctx.measureText(t).width > maxW && size > s * 0.035) {
+    size -= 2;
+    ctx.font = '700 ' + Math.round(size) + 'px ' + AR_FONT;
+  }
+  ctx.fillText(t, s / 2, s / 2 - s * 0.05);
+  let dsize = s * 0.062;
+  const dt = new Date().toLocaleDateString('ar-EG');
+  ctx.font = Math.round(dsize) + 'px ' + AR_FONT;
+  while (ctx.measureText(dt).width > maxW && dsize > s * 0.03) {
+    dsize -= 1;
+    ctx.font = Math.round(dsize) + 'px ' + AR_FONT;
+  }
+  ctx.fillText(dt, s / 2, s / 2 + s * 0.12);
   return c;
 }
 async function loadPdfForEdit(file) {
@@ -2455,7 +2564,8 @@ function stagePoint(ev) {
 async function addEditItemAt(x, y) {
   const mode = EDIT.mode;
   if (mode === 'text') {
-    const txt = EDIT.text || $('#editText').value || 'نص';
+    const txt = String(EDIT.text || $('#editText').value || '').trim();
+    if (!txt) { toast('اكتب الكلام الأول في الخانة، وبعدين دوس على مكانه'); return; }
     const c = renderTextImage(txt, { size: EDIT.size, color: EDIT.color, font: EDIT.font });
     EDIT.items.push({ type: 'text', page: EDIT.page, x: x, y: y, w: c.width / EDIT.previewW, data: c.toDataURL('image/png') });
   } else if (mode === 'date') {
@@ -2820,6 +2930,34 @@ async function reviewBuild() {
     console.error(e);
   }
 }
+function reviewRenderFilters(on) {
+  const wrap = document.getElementById('reviewFilterWrap');
+  const host = document.getElementById('reviewFilters');
+  if (!wrap || !host) return;
+  wrap.hidden = !on;
+  if (!on) { host.innerHTML = ''; return; }
+  host.innerHTML = '';
+  SCAN_FILTERS.forEach(f => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (state.projFilter === f.id ? ' is-on' : '');
+    b.textContent = f.label;
+    b.setAttribute('data-f', f.id);
+    b.addEventListener('click', () => reviewPickFilter(f.id));
+    host.appendChild(b);
+  });
+}
+function reviewPickFilter(id) {
+  setProjFilter(id);
+  REVIEW.items = REVIEW.items.map(it => Object.assign({}, it, { css: scanFilterCss(state.projFilter) }));
+  reviewGrid(REVIEW.items, true);
+  reviewRenderFilters(true);
+  const save = document.getElementById('reviewSave');
+  const sub = document.getElementById('reviewSub');
+  if (save) save.disabled = true;
+  if (sub) sub.textContent = 'بنجهز المعاينة…';
+  void reviewBuild();
+}
 function reviewOpen(opts) {
   const sheet = document.getElementById('review');
   if (!sheet) return;
@@ -2833,6 +2971,7 @@ function reviewOpen(opts) {
   if (t) t.textContent = opts.title || 'راجع قبل الحفظ';
   if (s) s.textContent = opts.sub || 'بنجهز المعاينة…';
   if (b) { b.disabled = true; b.textContent = opts.saveLabel || 'احفظ الملف'; }
+  reviewRenderFilters(!!opts.filters);
   reviewGrid(REVIEW.items, true);
   sheet.hidden = false;
   document.documentElement.classList.add('no-scroll');
@@ -2841,6 +2980,7 @@ function reviewOpen(opts) {
 function reviewClose() {
   const sheet = document.getElementById('review');
   if (sheet) sheet.hidden = true;
+  reviewRenderFilters(false);
   document.documentElement.classList.remove('no-scroll');
   REVIEW.blob = null; REVIEW.pages = [];
 }
@@ -3849,6 +3989,16 @@ function scanToReview() {
       return { blob: blob, name: outs.length === 1 ? 'malaffi-scan-1.' + out : 'malaffi-scan.zip', count: outs.length, extra: out.toUpperCase() };
     },
     save: (blob, name) => {
+      if (!asImages) {
+        downloadBlob(blob, name);
+        resultCard(document.getElementById('scanResult'), {
+          title: 'الـPDF جاهز',
+          sub: SCANDOC.pages.length + ' صفحة · ' + fmtBytes(blob.size) + (pass ? ' · بكلمة سر' : ''),
+          blob: blob, name: name, kind: 'pdf'
+        });
+        toast('الـPDF اتنزل في التنزيلات');
+        return;
+      }
       const outs = SCANIMG.outs || [];
       if (outs.length === 1) {
         downloadBlob(outs[0].blob, 'malaffi-scan-1.' + out);
@@ -3973,19 +4123,37 @@ async function ocrPageBlob(blob) {
     if (release) release();
   }
 }
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(new Error('read failed'));
+    fr.readAsDataURL(blob);
+  });
+}
 async function ocrImage(blob, onProgress) {
   const worker = await ocrWorker(onProgress);
-  const url = typeof blob === 'string' ? blob : URL.createObjectURL(blob);
+  /* a data URL needs no fetch inside the worker, which is where the phone browsers failed */
+  let src;
+  try { src = typeof blob === 'string' ? blob : await blobToDataURL(blob); }
+  catch (e) { src = typeof blob === 'string' ? blob : URL.createObjectURL(blob); }
   try {
-    const { data } = await worker.recognize(url);
+    let data;
+    try {
+      data = (await worker.recognize(src)).data;
+    } catch (e) {
+      /* one retry with a fresh worker before giving up */
+      try { if (OCR.worker && OCR.worker.terminate) await OCR.worker.terminate(); } catch (e2) { /* ignore */ }
+      OCR.worker = null;
+      const w2 = await ocrWorker(onProgress);
+      data = (await w2.recognize(src)).data;
+    }
     const raw = data && data.text ? data.text : '';
     /* drop junk lines that carry no letters or digits */
     const lines = raw.split('\n').map(l => l.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/\s+$/, ''))
       .filter(l => !l.trim() || /[\p{L}\p{N}]/u.test(l));
     return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  } finally {
-    if (typeof blob !== 'string') setTimeout(() => URL.revokeObjectURL(url), 4000);
-  }
+  } finally { /* nothing to release: the worker gets a data URL */ }
 }
 async function ocrScanDoc() {
   if (!SCANDOC.pages.length) { toast('ضيف صفحة الأول'); return; }
@@ -4056,6 +4224,25 @@ function ocrSaveTxt() {
 /* ============ PDF form filling ============ */
 const FORMFILL = { doc: null, name: '', fields: [] };
 
+function formFieldLabel(f) {
+  try {
+    const dict = f.acroField && f.acroField.dict;
+    if (dict && PDFLib.PDFName) {
+      const tu = dict.get(PDFLib.PDFName.of('TU'));
+      if (tu) {
+        const t = typeof tu.decodeText === 'function' ? tu.decodeText() : '';
+        if (t && t.trim()) return t.trim();
+      }
+    }
+  } catch (e) { /* fall back to the raw name */ }
+  const raw = String(f.getName() || '');
+  const pretty = raw
+    .replace(/[._\[\]]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return pretty || raw;
+}
 function formFieldKind(f) {
   const L = PDFLib;
   if (L.PDFTextField && f instanceof L.PDFTextField) return 'text';
@@ -4078,7 +4265,7 @@ async function loadFormPdf(file) {
     FORMFILL.name = file.name || 'form.pdf';
     FORMFILL.fields = raw.map(f => {
       const kind = formFieldKind(f);
-      const item = { name: f.getName(), kind: kind, options: [], value: '', checked: false, readOnly: false };
+      const item = { name: f.getName(), label: formFieldLabel(f), kind: kind, options: [], value: '', checked: false, readOnly: false };
       try { item.readOnly = typeof f.isReadOnly === 'function' ? f.isReadOnly() : false; } catch (e) { item.readOnly = false; }
       try {
         if (kind === 'text') item.value = f.getText() || '';
@@ -4109,19 +4296,23 @@ function renderFormFields() {
   wrap.hidden = count === 0;
   if (!count) { host.innerHTML = ''; return; }
   host.innerHTML = FORMFILL.fields.map((f, i) => {
-    const label = '<label class="lbl" for="ff' + i + '">' + esc(f.name) + '</label>';
+    const raw = '<span class="ff-raw" dir="ltr">' + esc(f.name) + '</span>';
+    const label = '<label class="lbl" for="ff' + i + '">' + esc(f.label || f.name) + ' ' + raw + '</label>';
     let control = '';
     if (f.kind === 'text') {
       control = '<input class="inp" id="ff' + i + '" type="text" data-f="' + i + '" value="' + esc(f.value) + '"' + (f.readOnly ? ' readonly' : '') + '>';
     } else if (f.kind === 'check') {
-      control = '<label class="check"><input id="ff' + i + '" type="checkbox" data-f="' + i + '"' + (f.checked ? ' checked' : '') + '><span>متعلّم</span></label>';
+      control = '<label class="check"><input id="ff' + i + '" type="checkbox" data-f="' + i + '"' + (f.checked ? ' checked' : '') + '><span>' + esc(f.label || f.name) + '</span></label>';
     } else if (f.kind === 'radio' || f.kind === 'select' || f.kind === 'list') {
+      const opts = f.options.slice();
+      /* keep the value the file already carries, even when it is not in the option list */
+      if (f.value && opts.indexOf(f.value) < 0) opts.unshift(f.value);
       control = '<select id="ff' + i + '" data-f="' + i + '">' + '<option value="">— بدون —</option>' +
-        f.options.map(o => '<option value="' + esc(o) + '"' + (o === f.value ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+        opts.map(o => '<option value="' + esc(o) + '"' + (o === f.value ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
     } else {
       control = '<p class="card-note">حقل من نوع تاني (توقيع أو غيره) — مش بيتعدل من هنا.</p>';
     }
-    return '<div class="fld">' + label + control + '</div>';
+    return '<div class="fld">' + (f.kind === 'check' ? '<span class="lbl">' + esc(f.label || f.name) + ' ' + raw + '</span>' : label) + control + '</div>';
   }).join('');
 }
 function formFillValues() {
@@ -4241,6 +4432,13 @@ function onProjectClick(ev) {
     $('#imgResult').innerHTML = '';
   } else if (a === 'up') moveIn(state.project, i, -1);
   else if (a === 'down') moveIn(state.project, i, 1);
+  else if (a === 'dup') {
+    const src = state.project[i];
+    if (src) {
+      state.project.splice(i + 1, 0, Object.assign({}, src, { id: nid(), url: URL.createObjectURL(src.blob) }));
+      $('#imgResult').innerHTML = '';
+    }
+  }
   renderProject();
 }
 function onMergeClick(ev) {
@@ -4287,8 +4485,9 @@ function init() {
   $('#manualBtn').addEventListener('click', onManual);
   $('#quickGalleryBtn').addEventListener('click', () => $('#quickGalleryInput').click());
   $('#quickGalleryInput').addEventListener('change', e => {
-    const files = e.target.files;
+    const files = Array.from(e.target.files || []);
     e.target.value = '';
+    if (!files.length) return;
     void (async () => {
       await addImageFiles(files);
       if (!state.project.length) return;
@@ -4298,7 +4497,7 @@ function init() {
     })();
   });
   $('#pickImagesBtn').addEventListener('click', () => $('#fileInput').click());
-  $('#fileInput').addEventListener('change', e => { void addImageFiles(e.target.files); e.target.value = ''; });
+  $('#fileInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addImageFiles(f); });
   $('#pickAll').addEventListener('click', () => { state.found.forEach(f => { if (!f.bad) f.picked = true; }); renderFound(); });
   $('#pickNone').addEventListener('click', () => { state.found.forEach(f => { f.picked = false; }); renderFound(); });
   $('#addPicked').addEventListener('click', () => { void addFoundPicked(); });
@@ -4327,12 +4526,12 @@ function init() {
   $('#makePdfBtn').addEventListener('click', () => { void makePdf(); });
 
   $('#pickMergeBtn').addEventListener('click', () => $('#mergeInput').click());
-  $('#mergeInput').addEventListener('change', e => { void addMergeFiles(e.target.files); e.target.value = ''; });
+  $('#mergeInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addMergeFiles(f); });
   $('#mergeList').addEventListener('click', onMergeClick);
   $('#mergeBtn').addEventListener('click', () => { void doMerge(); });
 
   $('#pickSplitBtn').addEventListener('click', () => $('#splitInput').click());
-  $('#splitInput').addEventListener('change', e => { if (e.target.files && e.target.files[0]) void loadSplitFile(e.target.files[0]); e.target.value = ''; });
+  $('#splitInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) void loadSplitFile(f); });
   $('#splitAll').addEventListener('click', () => {
     const s = state.split;
     s.order = Array.from({ length: s.count }, (_, i) => i);
@@ -4340,22 +4539,39 @@ function init() {
   });
   $('#splitNone').addEventListener('click', () => { state.split.order = []; renderSplitChips(); });
   $('#splitExtract').addEventListener('click', () => { void extractPages(); });
+  $('#splitRangeBtn').addEventListener('click', splitApplyRange);
+  $('#splitRange').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); splitApplyRange(); } });
   $('#pickPdfImgBtn').addEventListener('click', () => $('#pdfImgInput').click());
   $('#pdfImgInput').addEventListener('change', e => {
-    if (e.target.files && e.target.files[0]) void loadPdfForImages(e.target.files[0]);
+    const f = e.target.files && e.target.files[0];
     e.target.value = '';
+    if (f) void loadPdfForImages(f);
   });
   $('#pdfImgRun').addEventListener('click', () => { void pdfToImages(); });
+  $('#pdfImgAll').addEventListener('click', () => {
+    const s = state.pdfImg;
+    if (!s || !s.count) return;
+    s.picked = Array.from({ length: s.count }, (_, i) => i + 1);
+    renderPdfThumbs($('#pdfImgChips'), s.pdf, s.sizes);
+    updatePdfImgButtons();
+  });
+  $('#pdfImgNone').addEventListener('click', () => {
+    const s = state.pdfImg;
+    if (!s || !s.count) return;
+    s.picked = [];
+    renderPdfThumbs($('#pdfImgChips'), s.pdf, s.sizes);
+    updatePdfImgButtons();
+  });
   $('#pdfImgQuality').addEventListener('input', e => { $('#pdfImgQVal').textContent = e.target.value; });
   $('#pdfImgFmt').addEventListener('change', e => { $('#pdfImgQWrap').hidden = e.target.value !== 'image/jpeg'; });
   $$('[data-ckb]').forEach(b => b.addEventListener('click', () => { $('#pdfCompressTarget').value = b.getAttribute('data-ckb'); }));
   $('#pdfCompressRun').addEventListener('click', () => { void compressPdfToTarget(); });
 
   $('#pickFormBtn').addEventListener('click', () => $('#formPdfInput').click());
-  $('#formPdfInput').addEventListener('change', async e => {
+  $('#formPdfInput').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
-    if (f) await loadFormPdf(f);
+    if (f) void loadFormPdf(f);
   });
   $('#formFillApply').addEventListener('click', () => { void applyFormFill(); });
 
@@ -4397,8 +4613,9 @@ function init() {
 
   $('#pickEditBtn').addEventListener('click', () => $('#editInput').click());
   $('#editInput').addEventListener('change', e => {
-    if (e.target.files && e.target.files[0]) void loadPdfForEdit(e.target.files[0]);
+    const f = e.target.files && e.target.files[0];
     e.target.value = '';
+    if (f) void loadPdfForEdit(f);
   });
   $$('#editModes [data-mode]').forEach(b => b.addEventListener('click', () => {
     EDIT.mode = b.getAttribute('data-mode');
@@ -4421,7 +4638,7 @@ function init() {
   $('#splitZip').addEventListener('click', () => { void splitZip(); });
 
   $('#pickConvBtn').addEventListener('click', () => $('#convInput').click());
-  $('#convInput').addEventListener('change', e => { void addConvFiles(e.target.files); e.target.value = ''; });
+  $('#convInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addConvFiles(f); });
   $('#convList').addEventListener('click', onConvClick);
   $('#convQuality').addEventListener('input', e => { $('#convQVal').textContent = e.target.value; });
   $('#convFmt').addEventListener('change', e => {
@@ -4432,7 +4649,7 @@ function init() {
   $('#convBtn').addEventListener('click', () => { void doConvert(); });
 
   $('#pickShrinkBtn').addEventListener('click', () => $('#shrinkInput').click());
-  $('#shrinkInput').addEventListener('change', e => { void addShrinkFiles(e.target.files); e.target.value = ''; });
+  $('#shrinkInput').addEventListener('change', e => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) void addShrinkFiles(f); });
   $('#shrinkList').addEventListener('click', ev => {
     const b = ev.target.closest('button[data-a]');
     if (!b) return;

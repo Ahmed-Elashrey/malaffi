@@ -445,8 +445,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   transition:transform var(--m1) var(--m-ease),background-color var(--m2) var(--m-ease)}
 .undo button:active{transform:scale(.95);background:rgba(255,255,255,.28)}
 /* the tick that says it is done: a green circle with the tick drawing itself in, then out of the way */
-.done-tick{position:absolute;inset-block-start:11px;left:10px;display:flex;align-items:center;gap:6px;
-  pointer-events:none;animation:tickBeat 1.5s var(--m-ease) both}
+/* the badge owns a row of its own at the top of the card: nothing can sit under it,
+   and when its moment is over the row folds away so the card closes up */
+.done-tick{display:flex;align-items:center;gap:6px;max-height:26px;margin-block-end:8px;overflow:hidden;
+  pointer-events:none;animation:tickBeat 1.5s var(--m-ease) both,tickFold 1.5s var(--m-ease) both}
 .done-tick .dt-c{width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);display:grid;place-items:center;
   box-shadow:0 2px 6px rgba(20,60,50,.20);flex:none}
 .done-tick svg{width:15px;height:15px;stroke:#fff;stroke-width:3.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -461,6 +463,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
   100%{opacity:0;transform:scale(.96)}
 }
 @keyframes tickDraw{to{stroke-dashoffset:0}}
+@keyframes tickFold{0%,70%{max-height:26px;margin-block-end:8px}100%{max-height:0;margin-block-end:0}}
 /* the moment a file is ready */
 @keyframes popIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 .result{position:relative;animation:popIn var(--m3) var(--m-spring) both}
@@ -1203,7 +1206,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T20:01';
+window.MALAFFI_BUILD = '2026-12-11T20:04';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2086,8 +2089,8 @@ function netNote(anchor, msg, ms) {
   return el;
 }
 const NET_WORDS = {
-  link: 'الحتة دي محتاجة إنترنت. باقي التطبيق شغال عادي من غيره.',
-  ocr: 'قارئ الكلام العربي محتاج ينزّل بياناته أول مرة، وده محتاج إنترنت. باقي التطبيق شغال من غيره.'
+  link: 'الميزة دي محتاجة إنترنت. باقي التطبيق شغال عادي من غيره.',
+  ocr: 'قارئ النص العربي محتاج ينزّل بياناته أول مرة، وده محتاج إنترنت. باقي التطبيق شغال عادي من غيره.'
 };
 async function timedFetch(url, opts, ms) {
   const ctrl = new AbortController();
@@ -2837,7 +2840,6 @@ function makePdf() {
         sub: items.length + ' صفحة · ' + fmtBytes(blob.size) + ' · ' + name,
         blob: blob, name: name, kind: 'pdf'
       });
-      toast('الـPDF جاهز — نزّله أو شاركه');
     }
   });
 }

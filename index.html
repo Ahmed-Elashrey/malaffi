@@ -69,6 +69,10 @@ button{font-family:inherit;font-size:inherit;color:inherit}
 .card-h h2{font-size:15.5px;font-weight:700}
 .card-sub{font-size:12.5px;color:var(--ink-2);margin:2px 0 12px}
 .card-note{font-size:12px;color:var(--ink-3);margin-top:10px;line-height:1.55}
+.drop-hint{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--ink-3);line-height:1.5}
+.drop-hint[hidden]{display:none}
+.drop-hint .new{flex:none;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);
+  font-size:10.5px;font-weight:800}
 /* inputs */
 .field{display:flex;gap:8px}
 input[type=range]{accent-color:var(--accent);height:34px;margin:0;width:100%}
@@ -192,6 +196,10 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .result .r-b{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
 .result .r-b .btn{flex:1 1 120px}
 /* tabs */
+#restoreNote{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);
+  font-size:12.5px;color:var(--ink-2)}
+#restoreNote[hidden]{display:none}
 .tabbar{position:fixed;inset-inline:0;inset-block-end:0;z-index:30;display:flex;justify-content:center;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom));
   background:linear-gradient(to top,var(--bg) 62%,rgba(0,0,0,0))}
@@ -395,6 +403,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           اختار صور واعمل PDF على طول
         </button>
+        <p class="drop-hint" id="dropHint" hidden>
+          <span class="new">جديد</span>
+          <span>أو اسحب صورة وسيبها على الصفحة</span>
+        </p>
         <p class="card-note" id="quickErr" hidden></p>
         <p class="card-note">بيستخدم نفس إعدادات الملف اللي تحت (A4، هامش عادي، جودة عالية). هتشوف الصفحات وتختار فلتر قبل الحفظ.</p>
       </div>
@@ -472,6 +484,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>الترتيب والتعديل</h2></div>
         <p class="card-sub" id="projSub">مفيش صور لسه. أضف من لينك أو من الموبايل.</p>
+        <div id="restoreNote" hidden>
+          <span>رجّعنا الصور اللي كانت مفتوحة آخر مرة.</span>
+          <button class="btn btn-line btn-sm" id="newProjectBtn" type="button">ابدأ مشروع جديد</button>
+        </div>
         <div class="trimbar" id="trimBar" hidden>
           <button class="tsw is-on" id="trimAllBtn" type="button" role="switch" aria-checked="true" aria-label="قص الحواف السودا"><span class="tsw-k"></span></button>
           <div class="trm">
@@ -1047,7 +1063,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-11T22:55';
+window.MALAFFI_BUILD = '2026-12-11T23:20';
 /* ============ helpers ============ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1813,6 +1829,145 @@ function fileNameFromUrl(u, fallback) {
   } catch (e) { return fallback; }
 }
 
+/* ============ the project lives on the device ============ */
+/* Closing the app must not lose his work. The pictures and their order are kept
+   in the browser's own database on this phone and nowhere else: nothing is
+   uploaded, and a new project wipes it. */
+const PDB = { db: null, warned: false };
+let RESTORING = false;
+let SAVE_TIMER = 0;
+function pdbOpen() {
+  if (PDB.db) return Promise.resolve(PDB.db);
+  return new Promise((res, rej) => {
+    let req = null;
+    try { req = indexedDB.open('malaffi', 1); } catch (e) { rej(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('project')) db.createObjectStore('project', { keyPath: 'id' });
+    };
+    req.onsuccess = () => { PDB.db = req.result; res(PDB.db); };
+    req.onerror = () => rej(req.error || new Error('nodb'));
+  });
+}
+function pdbWrite(rows) {
+  return pdbOpen().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('project', 'readwrite');
+    const st = tx.objectStore('project');
+    st.clear();
+    rows.forEach(r => st.put(r));
+    tx.oncomplete = () => res(true);
+    tx.onerror = () => rej(tx.error || new Error('nowrite'));
+    tx.onabort = () => rej(tx.error || new Error('nowrite'));
+  }));
+}
+function pdbClear() {
+  return pdbOpen().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('project', 'readwrite');
+    tx.objectStore('project').clear();
+    tx.oncomplete = () => res(true);
+    tx.onerror = () => rej(tx.error || new Error('noclear'));
+  }));
+}
+function pdbRead() {
+  return pdbOpen().then(db => new Promise((res, rej) => {
+    const out = [];
+    const tx = db.transaction('project', 'readonly');
+    const req = tx.objectStore('project').openCursor();
+    req.onsuccess = () => {
+      const cur = req.result;
+      if (!cur) { res(out); return; }
+      out.push(cur.value);
+      cur.continue();
+    };
+    req.onerror = () => rej(req.error || new Error('noread'));
+  }));
+}
+/* called from renderProject, so every add, remove, reorder and trim is covered */
+function saveProject() {
+  if (RESTORING) return;
+  clearTimeout(SAVE_TIMER);
+  SAVE_TIMER = setTimeout(() => {
+    const rows = state.project.map((it, i) => ({
+      id: it.id, order: i, name: it.name || '', size: it.size || 0, blob: it.blob,
+      w: it.w || 0, h: it.h || 0, rotated: !!it.rotated, recode: !!it.recode,
+      crop: it.crop || null, manual: !!it.manual, trim: !!it.trim
+    })).filter(r => r.blob);
+    const done = rows.length ? pdbWrite(rows) : pdbClear();
+    done.catch(() => {
+      if (PDB.warned) return;
+      PDB.warned = true;
+      if (typeof toast === 'function') toast('مساحة الجهاز مش كفاية — مش هقدر أحفظ شغلك لما تقفل التطبيق', 5200);
+    });
+    try {
+      storeSet('malaffi.pdfName', $('#pdfName').value || '');
+      storeSet('malaffi.pageSize', $('#pageSize').value || 'A4');
+      storeSet('malaffi.margin', $('#marginSel').value || 'normal');
+      storeSet('malaffi.quality', $('#qualitySel').value || 'high');
+      storeSet('malaffi.filter', state.projFilter || 'orig');
+    } catch (e) { /* settings are a convenience, never a blocker */ }
+  }, 400);
+}
+async function restoreProject() {
+  /* his settings come back whether or not there are pictures waiting */
+  const ps = storeGet('malaffi.pageSize'); if (ps && $('#pageSize')) $('#pageSize').value = ps;
+  const mg = storeGet('malaffi.margin'); if (mg && $('#marginSel')) $('#marginSel').value = mg;
+  const ql = storeGet('malaffi.quality'); if (ql && $('#qualitySel')) $('#qualitySel').value = ql;
+  const nm = storeGet('malaffi.pdfName'); if (nm != null && $('#pdfName')) $('#pdfName').value = nm;
+  const fl = storeGet('malaffi.filter'); if (fl) state.projFilter = fl;
+  let rows = [];
+  try { rows = await pdbRead(); } catch (e) { rows = []; }
+  if (!rows || !rows.length) return;
+  RESTORING = true;
+  try {
+    rows.sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(r => {
+      if (!r.blob || !r.blob.size) return;
+      let url = '';
+      try { url = URL.createObjectURL(r.blob); } catch (e) { url = ''; }
+      if (!url) return;
+      state.project.push({
+        id: r.id || nid(), name: r.name || 'صورة', size: r.size || r.blob.size, blob: r.blob, url: url,
+        w: r.w || 0, h: r.h || 0, rotated: !!r.rotated, recode: !!r.recode,
+        crop: r.crop || null, manual: !!r.manual, trim: !!r.trim
+      });
+    });
+    renderProject();
+    const note = document.getElementById('restoreNote');
+    if (note && state.project.length) note.hidden = false;
+  } finally { RESTORING = false; }
+}
+/* the drag hint is a nudge, not furniture: it leaves after the first real drop,
+   and in any case after he has picked pictures three times */
+function dropHintCheck() {
+  const el = document.getElementById('dropHint');
+  if (!el) return;
+  const used = storeGet('malaffi.dropHint') === '1';
+  const picks = parseInt(storeGet('malaffi.picks') || '0', 10) || 0;
+  el.hidden = used || picks >= 3;
+}
+function dropHintDone() {
+  try { storeSet('malaffi.dropHint', '1'); } catch (e) { /* ignore */ }
+  const el = document.getElementById('dropHint');
+  if (el) el.hidden = true;
+}
+function dropHintPick() {
+  const n = (parseInt(storeGet('malaffi.picks') || '0', 10) || 0) + 1;
+  try { storeSet('malaffi.picks', String(n)); } catch (e) { /* ignore */ }
+  dropHintCheck();
+}
+function newProject() {
+  state.project.forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) { /* ignore */ } });
+  state.project.length = 0;
+  const note = document.getElementById('restoreNote');
+  if (note) note.hidden = true;
+  pdbClear().catch(() => {});
+  try { storeSet('malaffi.pdfName', ''); } catch (e) { /* ignore */ }
+  if ($('#pdfName')) $('#pdfName').value = '';
+  const host = document.getElementById('imgResult');
+  if (host) host.innerHTML = '';
+  renderProject();
+  toast('مشروع جديد — ابدأ ضيف صورك');
+}
+
 /* ============ tabs ============ */
 function setTab(name) {
   ['images', 'pdf', 'edit', 'convert'].forEach(n => {
@@ -1856,6 +2011,9 @@ function renderFound() {
 
 /* ============ project (images for pdf) ============ */
 function renderProject() {
+  saveProject();
+  /* the restore banner is a one-time courtesy: it goes the moment he touches the work */
+  if (!RESTORING) { const n = document.getElementById('restoreNote'); if (n) n.hidden = true; }
   const list = $('#orderList');
   const n = state.project.length;
   $('#projSub').textContent = n
@@ -2033,6 +2191,7 @@ async function addImageFiles(files) {
   if (reasons.length) toast(reasons[0] + (failed && list.length > 1 ? ' (' + failed + ' من ' + list.length + ')' : ''), 5200);
   state.lastImgErr = reasons.length ? reasons[0] : '';
   state.lastImgAdded = added;
+  if (added) dropHintPick();
 }
 async function addFoundPicked() {
   const picks = state.found.filter(f => f.picked);
@@ -5683,6 +5842,10 @@ function init() {
     pnBtn.classList.toggle('is-on', !!state.pageNum);
     pnBtn.setAttribute('aria-checked', state.pageNum ? 'true' : 'false');
   }
+  dropHintCheck();
+  const newBtn = $('#newProjectBtn');
+  if (newBtn) newBtn.addEventListener('click', newProject);
+  void restoreProject();
   cropBind();
   $('#reverseBtn').addEventListener('click', () => { state.project.reverse(); renderProject(); });
   $('#clearProj').addEventListener('click', () => {
@@ -6240,7 +6403,9 @@ function dropRoute(x, y, files) {
     const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter(f => f && f.size > 0);
     if (!files.length) return;
     primePicked(files);                       /* the bytes are taken right here */
-    if (!dropRoute(e.clientX || 0, e.clientY || 0, files) && typeof toast === 'function') {
+    if (dropRoute(e.clientX || 0, e.clientY || 0, files)) {
+      dropHintDone();
+    } else if (typeof toast === 'function') {
       toast('مش عارف أحط الملف ده هنا. جرّب تسيبه جوه كارت من الكروت.', 4600);
     }
   });

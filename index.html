@@ -267,6 +267,45 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 .ocr-ta{width:100%;min-height:58vh;border:1px solid var(--line);border-radius:14px;padding:12px;
   font:inherit;line-height:1.95;background:var(--surface);color:var(--ink);resize:vertical;outline:none}
 .ocr-ta:focus{border-color:var(--accent)}
+
+/* ---- full-screen scan editor ---- */
+.scan-full{background:#0A100F;color:#E7EDEA;padding:0}
+.scan-full .full-stage{position:absolute;inset:0;overflow:hidden}
+.scan-full .scan-stage{margin:0;border-radius:0;width:100vw;height:100vh;background:#000}
+.scan-full .scan-stage img{width:100%;height:100%;object-fit:contain;display:block}
+.full-top{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 14px;background:linear-gradient(rgba(6,12,11,.78),rgba(6,12,11,0))}
+.full-top .sx-t{color:#fff}
+.full-top .sx-s{color:rgba(255,255,255,.72)}
+.full-top .vbtn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff}
+.full-bottom{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:10px;
+  padding:22px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(rgba(6,12,11,0),rgba(6,12,11,.86))}
+.scan-full .sx-filters{padding:0;justify-content:center}
+.scan-full .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff;aspect-ratio:auto;padding:9px 15px;border-radius:12px}
+.scan-full .chip.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.full-actions{display:flex;gap:10px}
+.full-actions .btn{flex:1}
+/* ---- live camera ---- */
+.scan-live{background:#000;padding:0}
+.scan-live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.live-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 16px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.live-top .vbtn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.24);color:#fff}
+.live-hint{color:#fff;font-size:12.5px;font-weight:700;opacity:.9}
+.live-frame{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 58px) 14px calc(env(safe-area-inset-bottom,0px) + 118px);z-index:2;pointer-events:none}
+.live-frame i{position:absolute;width:38px;height:38px;border:3px solid rgba(255,255,255,.92);border-radius:6px}
+.live-frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+.live-frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.live-frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+.live-frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.live-foot{position:absolute;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;gap:12px;padding:18px 22px calc(env(safe-area-inset-bottom,0px) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.live-foot .btn{justify-self:start}
+.live-shot{width:74px;height:74px;border-radius:50%;border:5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.28);
+  cursor:pointer;flex:none;transition:transform .1s ease}
+.live-shot:active{transform:scale(.94);background:rgba(255,255,255,.55)}
+.live-gap{width:84px;flex:none}
+.live-foot .btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.24);color:#fff}
 </style>
 </head>
 <body>
@@ -693,17 +732,37 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 </div>
 
 
-<!-- scan editor -->
-<div class="scanx" id="scanEditor" hidden>
-  <div class="sx-top">
-    <button class="vbtn" id="scanEdClose" type="button" aria-label="اقفل">&#10005;</button>
-    <div class="sx-ttl"><div class="sx-t">ظبط الصفحة</div><div class="sx-s" id="scanEdSub">اسحب الأركان لو محتاج، واختار الفلتر</div></div>
+<!-- live scanner -->
+<div class="scanx scan-live" id="scanLive" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="live-top">
+    <button class="vbtn" id="scanLiveClose" type="button" aria-label="اقفل">&#10005;</button>
+    <span class="live-hint">خلي الورقة جوه الكادر</span>
   </div>
-  <div class="sx-stage"><div class="scan-stage" id="scanStage"></div></div>
-  <div class="sx-filters" id="scanFilters"></div>
-  <div class="sx-foot">
-    <button class="btn btn-line" id="scanReset" type="button">الأركان كلها</button>
-    <button class="btn btn-primary" id="scanApply" type="button">أضف الصفحة</button>
+  <div class="live-frame" aria-hidden="true">
+    <i></i><i></i><i></i><i></i>
+  </div>
+  <div class="live-foot">
+    <button class="btn btn-line btn-sm" id="scanLiveGallery" type="button">من المعرض</button>
+    <button class="live-shot" id="scanShutter" type="button" aria-label="صوّر"></button>
+    <span class="live-gap"></span>
+  </div>
+</div>
+
+<!-- scan editor -->
+<div class="scanx scan-full" id="scanEditor" hidden>
+  <div class="full-stage"><div class="scan-stage" id="scanStage"></div></div>
+  <div class="full-top">
+    <button class="vbtn" id="scanEdClose" type="button" aria-label="اقفل">&#10005;</button>
+    <div class="sx-ttl"><div class="sx-t">ظبط الصفحة</div><div class="sx-s" id="scanEdSub">اسحب الأركان لو محتاج</div></div>
+    <button class="vbtn" id="scanEdFs" type="button" aria-label="شاشة كاملة">&#9974;</button>
+  </div>
+  <div class="full-bottom">
+    <div class="sx-filters" id="scanFilters"></div>
+    <div class="full-actions">
+      <button class="btn btn-line btn-sm" id="scanReset" type="button">الأركان كلها</button>
+      <button class="btn btn-primary btn-sm" id="scanApply" type="button">أضف الصفحة</button>
+    </div>
   </div>
 </div>
 
@@ -3023,27 +3082,47 @@ function scanFilterCss(id) {
   if (id === 'magic') return 'saturate(1.12) contrast(1.14) brightness(1.05)';
   return 'none';
 }
+function scanStageMap() {
+  const wrap = document.getElementById('scanStage');
+  const img = SCAN.img;
+  const vw = wrap ? wrap.clientWidth : 0, vh = wrap ? wrap.clientHeight : 0;
+  const iw = img ? (img.naturalWidth || img.width) : 1, ih = img ? (img.naturalHeight || img.height) : 1;
+  if (!vw || !vh || !iw || !ih) return { vw: 1, vh: 1, dw: 1, dh: 1, ox: 0, oy: 0 };
+  const s = Math.min(vw / iw, vh / ih);   /* fit the page as large as the screen allows */
+  const dw = iw * s, dh = ih * s;
+  return { vw: vw, vh: vh, dw: dw, dh: dh, ox: (vw - dw) / 2, oy: (vh - dh) / 2 };
+}
+function scanCornerPct(c) {
+  const m = scanStageMap();
+  return { x: ((m.ox + c.x * m.dw) / m.vw) * 100, y: ((m.oy + c.y * m.dh) / m.vh) * 100 };
+}
+function scanPctToImg(px, py) {
+  const m = scanStageMap();
+  const sx = (px / 100) * m.vw, sy = (py / 100) * m.vh;
+  return { x: Math.min(1, Math.max(0, (sx - m.ox) / m.dw)), y: Math.min(1, Math.max(0, (sy - m.oy) / m.dh)) };
+}
 function scanDrawStage() {
   const wrap = document.getElementById('scanStage');
   const img = SCAN.img;
   if (!wrap || !img) return;
+  const pts = SCAN.corners.map(scanCornerPct);
   wrap.innerHTML =
     '<img alt="" src="' + img.src + '" style="filter:' + scanFilterCss(SCAN.filter) + '">' +
     '<svg class="scan-poly" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-    '<polygon points="' + SCAN.corners.map(c => (c.x * 100).toFixed(2) + ',' + (c.y * 100).toFixed(2)).join(' ') + '"></polygon>' +
+    '<polygon points="' + pts.map(p => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ') + '"></polygon>' +
     '</svg>' +
-    SCAN.corners.map((c, i) => '<span class="scan-h" data-i="' + i + '" style="left:' + (c.x * 100) + '%;top:' + (c.y * 100) + '%"></span>').join('');
+    pts.map((p, i) => '<span class="scan-h" data-i="' + i + '" style="left:' + p.x.toFixed(2) + '%;top:' + p.y.toFixed(2) + '%"></span>').join('');
   wrap.querySelectorAll('.scan-h').forEach(h => {
     const i = Number(h.dataset.i);
     const move = e => {
       const r = wrap.getBoundingClientRect();
-      const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      SCAN.corners[i] = { x: x, y: y };
-      const poly = wrap.querySelector('polygon');
-      poly.setAttribute('points', SCAN.corners.map(c => (c.x * 100).toFixed(2) + ',' + (c.y * 100).toFixed(2)).join(' '));
-      h.style.left = (x * 100) + '%';
-      h.style.top = (y * 100) + '%';
+      const px = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
+      const py = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100));
+      SCAN.corners[i] = scanPctToImg(px, py);
+      const all = SCAN.corners.map(scanCornerPct);
+      wrap.querySelector('polygon').setAttribute('points', all.map(p => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' '));
+      h.style.left = px + '%';
+      h.style.top = py + '%';
     };
     h.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -3079,9 +3158,82 @@ async function loadScanImage(file) {
   scanDrawStage();
   if (release) setTimeout(release, 1000);
 }
+/* ---- fullscreen + live camera ---- */
+const SCANLIVE = { stream: null, on: false };
+
+function scanFsOn() {
+  try {
+    const el = document.documentElement;
+    if (el.requestFullscreen) return el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    if (el.webkitRequestFullscreen) { el.webkitRequestFullscreen(); return; }
+  } catch (e) { /* iOS Safari has no element fullscreen: the overlay already fills the screen */ }
+}
+function scanFsOff() {
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } catch (e) { /* ignore */ }
+}
+async function scanStartCamera() {
+  scanFsOn();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#scanCamInput').click(); return; }
+  const live = document.getElementById('scanLive');
+  const video = document.getElementById('scanVideo');
+  if (!live || !video) { $('#scanCamInput').click(); return; }
+  live.hidden = false;
+  document.documentElement.classList.add('no-scroll');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } },
+      audio: false
+    });
+    SCANLIVE.stream = stream;
+    SCANLIVE.on = true;
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) { /* autoplay muted is allowed */ }
+  } catch (e) {
+    live.hidden = true;
+    document.documentElement.classList.remove('no-scroll');
+    $('#scanCamInput').click();
+  }
+}
+function scanStopCamera() {
+  SCANLIVE.on = false;
+  if (SCANLIVE.stream) {
+    try { SCANLIVE.stream.getTracks().forEach(t => t.stop()); } catch (e) { /* ignore */ }
+    SCANLIVE.stream = null;
+  }
+  const video = document.getElementById('scanVideo');
+  if (video) video.srcObject = null;
+  const live = document.getElementById('scanLive');
+  if (live) live.hidden = true;
+  document.documentElement.classList.remove('no-scroll');
+}
+function scanCloseCamera() {
+  scanStopCamera();
+  scanFsOff();
+}
+async function scanShoot() {
+  const video = document.getElementById('scanVideo');
+  if (!video || !video.videoWidth) { toast('الكاميرا لسه بتفتح — جرّب تاني'); return; }
+  const w = video.videoWidth, h = video.videoHeight;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(video, 0, 0, w, h);
+  const blob = await canvasToBlob(cv, 'image/jpeg', 0.94);
+  scanStopCamera();
+  busy(true, 'بنجهز الصفحة…', '');
+  try {
+    await loadScanImage(new File([blob], 'scan-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+  } catch (e) {
+    toast('الصورة دي مش بتتقرأ');
+  } finally { busy(false); }
+}
+
 function scanEditorOpen() {
   const ed = document.getElementById('scanEditor');
   if (!ed) return;
+  scanFsOn();
   ed.hidden = false;
   document.documentElement.classList.add('no-scroll');
   const sub = document.getElementById('scanEdSub');
@@ -3091,6 +3243,7 @@ function scanEditorClose() {
   const ed = document.getElementById('scanEditor');
   if (ed) ed.hidden = true;
   document.documentElement.classList.remove('no-scroll');
+  scanFsOff();
 }
 /* ---- pixel work ---- */
 function scanStraighten(img, corners, maxSide) {
@@ -3900,9 +4053,13 @@ function init() {
   });
   $('#formFillApply').addEventListener('click', () => { void applyFormFill(); });
 
-  $('#scanCamBtn').addEventListener('click', () => $('#scanCamInput').click());
+  $('#scanCamBtn').addEventListener('click', () => { void scanStartCamera(); });
   $('#scanPickBtn').addEventListener('click', () => $('#scanPickInput').click());
-  $('#scanAddCam').addEventListener('click', () => $('#scanCamInput').click());
+  $('#scanAddCam').addEventListener('click', () => { void scanStartCamera(); });
+  $('#scanLiveClose').addEventListener('click', scanCloseCamera);
+  $('#scanShutter').addEventListener('click', () => { void scanShoot(); });
+  $('#scanLiveGallery').addEventListener('click', () => { scanCloseCamera(); $('#scanPickInput').click(); });
+  $('#scanEdFs').addEventListener('click', () => { scanFsOn(); });
   $('#scanAddPick').addEventListener('click', () => $('#scanPickInput').click());
   const scanIn = el => el.addEventListener('change', e => {
     const files = Array.from(e.target.files || []);

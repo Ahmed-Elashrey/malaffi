@@ -1379,7 +1379,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T18:59';
+window.MALAFFI_BUILD = '2026-12-13T19:02';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -5714,6 +5714,16 @@ function ocrAssetText(id) {
    so it is fetched once, kept in Cache Storage so the next run is instant, and given as
    long as it needs: a slow download is not a failure */
 const OCR_CACHE_NAME = 'malaffi-ocr-v1';
+/* The English reader and the HEIC reader are no longer carried inside the app: they are
+   a few megabytes each and most people never touch them. They come from the site the
+   first time they are needed, and stay cached on the phone after that. */
+const ASSET_REMOTE = 'https://ahmed-elashrey.github.io/malaffi/';
+async function remoteAsset(url) {
+  try {
+    const r = await fetch(ASSET_REMOTE + url, { cache: 'force-cache' });
+    return r && r.ok ? r : null;
+  } catch (e) { return null; }
+}
 async function ocrCacheOpen() {
   try { if (typeof caches === 'undefined') return null; return await caches.open(OCR_CACHE_NAME); }
   catch (e) { return null; }
@@ -5732,8 +5742,12 @@ async function ocrAssetFetch(id) {
       }
     } catch (e) { /* fall through to the network */ }
   }
-  const res = await fetch(url, { cache: 'force-cache' });
-  if (!res.ok) throw new Error('asset ' + id + ' ' + res.status);
+  let res = await fetch(url, { cache: 'force-cache' });
+  if (!res || !res.ok) {
+    /* not shipped with the app: one download from the site, then cached here */
+    res = await remoteAsset(url);
+    if (!res) throw new Error('asset ' + id + ' unreachable');
+  }
   const text = (await res.text()).trim();
   if (!text) throw new Error('asset ' + id + ' empty');
   if (store) {
@@ -6482,9 +6496,27 @@ async function ensureHeic() {
     if (b64) {
       wasmBinary = heicBytesFromB64(b64);
     } else {
-      const r = await fetch('heic/libheif.wasm');
-      if (!r.ok) throw new Error('NOHEICLIB');
-      wasmBinary = new Uint8Array(await r.arrayBuffer());
+      /* the reader is not shipped with the app: fetch it once, keep it on the phone */
+      const WASM_URL = 'heic/libheif.wasm';
+      let buf = null;
+      try {
+        const store = await ocrCacheOpen();
+        if (store) {
+          const hit = await store.match(WASM_URL);
+          if (hit) buf = new Uint8Array(await hit.arrayBuffer());
+        }
+      } catch (e) { /* fall through to the network */ }
+      if (!buf) {
+        let r = await fetch(WASM_URL);
+        if (!r || !r.ok) r = await remoteAsset(WASM_URL);
+        if (!r || !r.ok) throw new Error('NOHEICLIB');
+        buf = new Uint8Array(await r.arrayBuffer());
+        try {
+          const store = await ocrCacheOpen();
+          if (store) await store.put(WASM_URL, new Response(buf, { headers: { 'Content-Type': 'application/wasm' } }));
+        } catch (e) { /* the copy in memory is enough for this run */ }
+      }
+      wasmBinary = buf;
     }
     const mod = await factory({ wasmBinary: wasmBinary });
     if (!mod || !mod.HeifDecoder) throw new Error('NOHEICLIB');

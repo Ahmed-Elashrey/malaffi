@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F4F3EE">
 <meta name="color-scheme" content="light dark">
+<script>/* the theme is decided before the first paint: the choice the app saved, then the
+   phone's own setting, and only then light. Without this the page paints light first,
+   so a dark-mode refresh flashed cream for a few frames. */
+(function(){try{
+  var k='malaffi.theme.v1',v=null;
+  try{v=localStorage.getItem(k);}catch(e){}
+  if(v!=='dark'&&v!=='light'){try{v=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}catch(e){v='light';}}
+  document.documentElement.setAttribute('data-theme',v);
+  var color=(v==='dark')?'#0F1517':'#F4F3EE';
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m)m.setAttribute('content',color);
+  /* the app paints its own window behind the page, so it gets the same answer now
+     instead of staying cream until the settings screen is opened */
+  try{if(window.MalaffiNative&&window.MalaffiNative.theme)window.MalaffiNative.theme(color);}catch(e){}
+}catch(e){}})();</script>
 <meta name="description" content="تجميع صور في PDF، دمج وتقسيم PDF، وتحويل صيغ الصور — كل حاجة على جهازك.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ملفّي">
@@ -1406,7 +1421,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T23:05';
+window.MALAFFI_BUILD = '2026-12-13T23:26';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */

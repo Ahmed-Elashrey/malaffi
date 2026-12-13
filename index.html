@@ -1381,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T20:02';
+window.MALAFFI_BUILD = '2026-12-13T20:08';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -8524,7 +8524,7 @@ function fsApply() {
     document.documentElement.style.setProperty('--fs', String(v / 100));
   } catch (e) { /* an old engine keeps its own size rather than a broken one */ }
   const out = document.getElementById('fsVal');
-  if (out) out.textContent = v + '%';
+  if (out) { out.textContent = arDigits(v) + '\u066A'; out.setAttribute('dir', 'ltr'); out.style.unicodeBidi = 'isolate'; }
   const dn = document.getElementById('fsDown'), up = document.getElementById('fsUp');
   if (dn) dn.disabled = v <= FS.min;
   if (up) up.disabled = v >= FS.max;

@@ -1381,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:57';
+window.MALAFFI_BUILD = '2026-12-13T19:58';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7020,7 +7020,9 @@ function nativeScroll(url) {
       cookies: Array.isArray(got) ? -1 : (got.cookies | 0),
       text: Array.isArray(got) ? -1 : (got.text | 0),
       imgs: Array.isArray(got) ? -1 : (got.imgs | 0),
-      status: Array.isArray(got) ? -1 : (got.status | 0)
+      status: Array.isArray(got) ? -1 : (got.status | 0),
+      ms: Array.isArray(got) ? -1 : (got.ms | 0),
+      events: Array.isArray(got) ? '' : String(got.events || '')
     };
   } catch (e) { return { urls: [], why: 'parse' }; }
 }
@@ -7040,6 +7042,8 @@ function writeFetchReport(url, found) {
       'walk cookies: ' + w.cookies,
       'walk final: ' + (w.final || ''),
       'walk why: ' + (w.why || ''),
+      'walk waited ms: ' + w.ms,
+      'walk loader events: ' + (w.events || ''),
       'server: ' + (d.siteGet || '') + ' (' + (window.__siteWhy || '') + ')',
       '--- page text the browser loaded ---',
       String(window.__walkPageText || '').slice(0, 2000),
@@ -7321,6 +7325,7 @@ async function savePageFiles() {
 function showDiag(text) {
   var el = document.getElementById('linkDiag');
   if (!el) return;
+  el.style.whiteSpace = 'pre-line';
   el.textContent = text || '';
   el.hidden = !text;
 }
@@ -7374,19 +7379,18 @@ async function runLink(mode) {
   var d = window.__fbDiag;
   if (siteOf(url) === 'facebook') {
     writeFetchReport(url, found);
-    var bits = ['الصفحة: ' + (d ? d.page : 0), 'موبايل: ' + (d ? d.mobile : 0), 'ألبوم: ' + (d ? d.ids : 0),
-      'صفحات ردت: ' + (d ? d.answered : 0), 'تمرير: ' + (d && d.walked != null ? d.walked : 0),
-      'اتضاف: ' + found.urls.length];
+    var lines = [];
+    lines.push('الصفحة: ' + (d ? d.page : 0) + ' · موبايل: ' + (d ? d.mobile : 0) + ' · ألبوم: ' + (d ? d.ids : 0));
+    lines.push('صفحات ردت: ' + (d ? d.answered : 0) + ' · تمرير: ' + (d && d.walked != null ? d.walked : 0) + ' · اتضاف: ' + found.urls.length);
     if (d && d.walk) {
-      bits.push('آخر صفحة: ' + (d.walk.final || '؟'));
-      bits.push('كوكيز: ' + d.walk.cookies);
-      bits.push('نص: ' + d.walk.text);
-      bits.push('صور: ' + d.walk.imgs);
-      if (d.walk.why) bits.push(d.walk.why);
-      if (d.siteGet) bits.push('سيرفر: ' + d.siteGet + (window.__siteWhy ? ' (' + window.__siteWhy + ')' : ''));
+      lines.push('آخر صفحة: ' + (d.walk.final || 'فاضية'));
+      lines.push('كوكيز: ' + d.walk.cookies + ' · نص: ' + d.walk.text + ' · صور: ' + d.walk.imgs + ' · استنى: ' + d.walk.ms);
+      if (d.walk.why) lines.push('السبب: ' + d.walk.why);
+      if (d.walk.events) lines.push('المتصفح: ' + String(d.walk.events).slice(0, 160));
+      if (d.siteGet) lines.push('السيرفر: ' + d.siteGet + (window.__siteWhy ? ' — ' + window.__siteWhy : ''));
     }
-    if (window.__reportName) bits.push('التقرير: ' + window.__reportName + ' في التنزيلات');
-    showDiag(bits.join(' · '));
+    if (window.__reportName) lines.push('التقرير: ' + window.__reportName + ' في التنزيلات');
+    showDiag(lines.join('\n'));
   } else {
     showDiag('اتضاف: ' + found.urls.length + ' صورة');
   }

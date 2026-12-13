@@ -7765,7 +7765,10 @@ function dropRoute(x, y, files) {
     try { window.langSync && window.langSync(); } catch (e) {}
   }
   document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('[data-lang]') : null;
+    /* only the chooser's own options: <html> carries data-lang too, so a bare
+       [data-lang] lookup matched every element on the page and this handler was
+       cancelling every link in the app */
+    var b = e.target && e.target.closest ? e.target.closest('.lang-opt[data-lang]') : null;
     if (!b) return;
     e.preventDefault();
     setLang(b.getAttribute('data-lang'));
@@ -8200,7 +8203,9 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     if (reset) reset.hidden = !(j && j.mode === 'folder');
   }
   function load() {
-    fetch('/__savepath', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(paint).catch(function () {});
+    /* a cache-buster: a WebView will happily hand back the first answer it saw, and a
+       save location read from a cache is worse than no answer at all */
+    fetch('/__savepath?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(paint).catch(function () {});
   }
   window.__savePathChanged = load;
   load();

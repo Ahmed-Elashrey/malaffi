@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T20:31';
+window.MALAFFI_BUILD = '2026-12-13T20:45';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7537,8 +7537,12 @@ async function runLink(mode) {
   if (siteOf(url) === 'facebook') {
     writeFetchReport(url, found);
     var lines = [];
-    lines.push('الصفحة: ' + (d ? d.page : 0) + ' · موبايل: ' + (d ? d.mobile : 0) + ' · ألبوم: ' + (d ? d.ids : 0));
-    lines.push('لقيت: ' + (d ? d.page : 0) + ' · الصور بتاعت البوست: ' + (d && d.walked != null ? d.walked : 0) + ' · اتضاف: ' + found.urls.length
+    /* no raw address count here: a second number next to «لقيت» is exactly what
+       made the card look like it was counting something else */
+    lines.push('موبايل: ' + (d ? d.mobile : 0) + ' · ألبوم: ' + (d ? d.ids : 0));
+    /* one number, one pass: what the card counted while it worked is what it
+       reports here. The raw number of addresses seen lives in the report file. */
+    lines.push('لقيت: ' + (d && d.walked != null ? d.walked : 0) + ' · اتضاف: ' + found.urls.length
       + (window.__savedCount != null ? ' · اتحفظ: ' + window.__savedCount : ''));
     if (d && d.walk) {
       lines.push('آخر صفحة: ' + (d.walk.final || 'فاضية'));

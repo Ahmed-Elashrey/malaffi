@@ -2892,6 +2892,7 @@ function renderProject() {
   const fw = $('#projFilterWrap');
   if (fw) fw.hidden = !n;
   renderProjFilters();
+  if (window.__promo) window.__promo.sync();   /* work on screen means no promos on it */
   const bar = $('#trimBar');
   if (bar) bar.hidden = !n;
   const makeBtn = $('#makePdfBtn');
@@ -8213,17 +8214,61 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   var ua = navigator.userAgent || '';
   var android = /Android/i.test(ua);
   var inApp = !!window.MalaffiNative;   /* the WebView bridge: set only inside the APK */
-  if (!android || inApp) return;
   var card = document.getElementById('installCard');
   var row = document.getElementById('installCardSet');
-  var hidden = false;
-  try { hidden = localStorage.getItem(KEY) === '1'; } catch (e) {}
-  if (card && !hidden) card.hidden = false;
-  if (row) row.hidden = false;
+  var dismissed = false;
+  try { dismissed = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var allowed = android && !inApp && !dismissed;
+
+  /* A promo belongs on an empty first screen and nowhere else. The moment there is
+     work in the project it goes, and it comes back only when the screen is empty
+     again. When it goes while he is scrolled into the page, the page is scrolled back
+     by the same height so what he is looking at does not move under his finger. */
+  function hasWork() {
+    try { return typeof state !== 'undefined' && state.project && state.project.length > 0; }
+    catch (e) { return false; }
+  }
+  var sosu = document.getElementById('sosuCard');
+  /* both cards are promos for an empty screen: the moment there is work they go, and
+     they come back when the screen is empty again. Nothing here runs while a finger is
+     down on a control: it runs when the project gains or loses its first photo. */
+  function apply(el, show) {
+    if (!el || el.hidden === !show) return false;
+    el.hidden = !show;
+    return true;
+  }
+  function sync() {
+    var empty = !hasWork();
+    /* measured, not guessed: remember where a fixed point on the screen was, take the
+       cards away, then give back exactly the distance it moved as scroll. The page gets
+       shorter above him and what he is looking at stays under his eye. */
+    var anchor = document.getElementById('quickGalleryBtn');
+    var was = anchor ? anchor.getBoundingClientRect().top : 0;
+    var showInstall = allowed && empty;
+    var hid = false;
+    if (apply(card, showInstall) && !showInstall) hid = true;
+    if (apply(sosu, empty) && !empty) hid = true;
+    /* only a hide shortens the page above him; showing the cards at load must not
+       scroll anything */
+    if (hid && anchor) {
+      /* correct, then check: the page may be mid-layout on the first read, so it is
+         measured again until the point on the screen is back where it started */
+      for (var i = 0; i < 3; i++) {
+        var moved = anchor.getBoundingClientRect().top - was;
+        if (Math.abs(moved) < 1) break;
+        try { window.scrollBy(0, moved); } catch (e) { break; }
+      }
+    }
+  }
+  window.__promo = { sync: sync };
+  if (row) row.hidden = !allowed;
+  sync();
+
   var x = document.getElementById('installDismiss');
   if (x) x.addEventListener('click', function () {
-    if (card) card.hidden = true;
+    dismissed = true; allowed = false;
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    sync();
   });
 })();
 </script>

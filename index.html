@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T21:26';
+window.MALAFFI_BUILD = '2026-12-13T21:36';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7153,6 +7153,14 @@ async function nativeScroll(url) {
       if (!k || seen[k]) return;
       seen[k] = 1;
       items.push(it);
+    });
+    /* the app walked the photo pages the tiles point at and brought back their
+       pictures, which are the full-size ones */
+    var extra = Array.isArray(got.photoUrls) ? got.photoUrls : [];
+    extra.forEach(function (x) {
+      if (!x || typeof x.u !== 'string' || !/^https?:/i.test(x.u)) return;
+      items.push({ u: x.u, nw: x.nw || 0, nh: x.nh || 0, name: String(x.u).split('?')[0].split('/').pop(),
+        cw: 0, ch: 0, href: '', hint: '', route: 'page' });
     });
     window.__walkRef = String(got.final || url);
     window.__walkItems = items;

@@ -1379,7 +1379,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:04';
+window.MALAFFI_BUILD = '2026-12-13T19:06';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -6988,10 +6988,16 @@ async function siteSignIn(site) {
   var label = SITE_LABEL[site] || site;
   toast('ادخل حسابك على ' + label + ' مرة واحدة، وبعدها التطبيق بينزّل الصور لوحده', 6000);
   try { await fetch('/__login?site=' + encodeURIComponent(site), { method: 'POST' }); } catch (e) { /* nothing to open */ }
+  var cameBack = 0;
   for (var i = 0; i < 120; i++) {
     await sleep(1500);
     await probeLogins();
     if (signedIn(site)) return true;
+    /* he closed the sign-in screen without an account: say so now instead of waiting */
+    if (!document.hidden) {
+      cameBack += 1;
+      if (cameBack >= 2) return false;
+    }
   }
   return false;
 }

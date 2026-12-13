@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T20:25';
+window.MALAFFI_BUILD = '2026-12-13T20:31';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -3265,7 +3265,10 @@ async function addFoundPicked() {
   for (let i = 0; i < picks.length; i++) {
     busy(true, 'بنزّل الصور…', (i + 1) + ' من ' + picks.length);
     const b = await fetchImageBlob(picks[i].url);
-    if (!b) { bad += 1; continue; }
+    /* measured, not guessed: the report keeps the width and the bytes each address
+       actually returned, so the size of what came down is a fact and not a promise */
+    const log = window.__fetchLog || (window.__fetchLog = []);
+    if (!b) { log.push({ u: picks[i].url, ok: false, why: window.__imgWhy || '' }); bad += 1; continue; }
     const nm = fileNameFromUrl(picks[i].url, 'صورة-' + (state.project.length + 1) + '.jpg');
     let prep;
     try { prep = await imgPrep(new File([b], nm, { type: b.type || '' })); }
@@ -3278,6 +3281,7 @@ async function addFoundPicked() {
       url: prep.thumbUrl || URL.createObjectURL(prep.file || b),
       w: prep.w, h: prep.h
     };
+    log.push({ u: picks[i].url, ok: true, w: prep.w || 0, h: prep.h || 0, bytes: b.size || 0 });
     kept.push(item);
   }
   /* measured, not guessed: a picture far smaller than the rest of the set is the
@@ -7194,6 +7198,11 @@ function writeFetchReport(url, found) {
         + '  box ' + (it.cw || 0) + 'x' + (it.ch || 0)
         + '  href ' + String(it.href || '').slice(0, 40)
         + '  label ' + String(it.hint || '').slice(0, 24);
+    }))
+    .concat(['--- what actually came down (width x height, bytes) ---'])
+    .concat((window.__fetchLog || []).map(function (x) {
+      return (x.ok ? 'ok   ' : 'FAIL ') + (x.w || 0) + 'x' + (x.h || 0) + '  ' + (x.bytes || 0) + ' bytes  '
+        + (x.why ? '(' + x.why + ')  ' : '') + String(x.u || '').split('/').pop().slice(0, 70);
     }))
     .concat(['--- addresses kept ---'])
     .concat(((found && found.urls) || []).slice(0, 40));

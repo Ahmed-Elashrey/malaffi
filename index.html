@@ -1381,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:49';
+window.MALAFFI_BUILD = '2026-12-13T19:53';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7004,6 +7004,7 @@ function nativeScroll(url) {
     var raw = String(MalaffiNative.scrollImages(String(url)) || '');
     if (!raw) return { urls: [], why: 'empty' };
     var got = JSON.parse(raw);
+    if (got && got.pageText) window.__walkPageText = String(got.pageText);
     var arr = Array.isArray(got) ? got : (got.urls || []);
     var out = [], seen = {};
     arr.forEach(function (u) {
@@ -7022,6 +7023,31 @@ function nativeScroll(url) {
       status: Array.isArray(got) ? -1 : (got.status | 0)
     };
   } catch (e) { return { urls: [], why: 'parse' }; }
+}
+
+/* one plain report of what a Facebook attempt saw, saved where he can send it to us */
+function writeFetchReport(url, found) {
+  try {
+    var d = window.__fbDiag || {};
+    var w = d.walk || {};
+    var lines = [
+      'malaffi fetch report',
+      'when: ' + new Date().toISOString(),
+      'url: ' + url,
+      'found: ' + ((found && found.urls) ? found.urls.length : 0) + ' (' + ((found && found.route) || '?') + ')',
+      'page: ' + (d.page || 0) + '  mobile: ' + (d.mobile || 0) + '  album ids: ' + (d.ids || 0) + '  photo pages answered: ' + (d.answered || 0),
+      'walk found: ' + (w.urls ? w.urls.length : 0) + '  walk imgs: ' + w.imgs + '  walk text: ' + w.text,
+      'walk cookies: ' + w.cookies,
+      'walk final: ' + (w.final || ''),
+      'walk why: ' + (w.why || ''),
+      'server: ' + (d.siteGet || '') + ' (' + (window.__siteWhy || '') + ')',
+      '--- page text the browser loaded ---',
+      String(window.__walkPageText || '').slice(0, 2000),
+      '--- addresses found ---'
+    ].concat(((found && found.urls) || []).slice(0, 40));
+    var blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    downloadBlob(blob, 'malaffi-fetch-report.txt');
+  } catch (e) { /* the report is a courtesy, never a failure */ }
 }
 
 /* the one translator, for text this code writes after the page has been painted */
@@ -7344,6 +7370,7 @@ async function runLink(mode) {
   }
   var d = window.__fbDiag;
   if (siteOf(url) === 'facebook') {
+    writeFetchReport(url, found);
     var bits = ['الصفحة: ' + (d ? d.page : 0), 'موبايل: ' + (d ? d.mobile : 0), 'ألبوم: ' + (d ? d.ids : 0),
       'صفحات ردت: ' + (d ? d.answered : 0), 'تمرير: ' + (d && d.walked != null ? d.walked : 0),
       'اتضاف: ' + found.urls.length];

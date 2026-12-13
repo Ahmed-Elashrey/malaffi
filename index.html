@@ -1381,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:58';
+window.MALAFFI_BUILD = '2026-12-13T19:59';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -1963,8 +1963,8 @@ function downloadBlob(blob, name) {
      only once the file is really on the phone; in the browser the anchor click is the
      answer, because the browser takes over from there. */
   const done = ok => {
-    if (ok) toast('الملف نزل، هتلاقيه في التنزيلات');
-    else toast('الملف مش اتحفظ — جرّب تاني', 5200);
+    if (ok) toast(isEnNow() ? 'The file was downloaded. You will find it in Downloads.' : 'تم تنزيل الملف. هتلاقيه في التنزيلات.');
+    else toast(isEnNow() ? 'The file was not saved. Try again.' : 'تعذّر حفظ الملف. حاول مرة أخرى.', 5200);
     return ok;
   };
   if (typeof window.__malaffiSave === 'function') {
@@ -2369,6 +2369,23 @@ function sniffImageKind(u8) {
   return 'unknown';
 }
 /* arabic counting: 1 ملف · 2 ملفين · 3-10 ملفات · 11+ ملف */
+function isEnNow() {
+  try { return !!(window.__i18n && __i18n.lang && __i18n.lang() === 'en'); } catch (e) { return false; }
+}
+/* Arabic counts are written in Arabic-Indic digits, the way a system states them */
+function arDigits(n) {
+  return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
+}
+/* one sentence for a count, in the language on screen, with the right plural */
+function saidCount(n, kind) {
+  var en = isEnNow();
+  var word = kind === 'file' ? { one: 'ملف واحد', two: 'ملفين', few: 'ملفات', many: 'ملف', en1: 'file', enN: 'files' }
+                             : { one: 'صورة واحدة', two: 'صورتين', few: 'صور', many: 'صورة', en1: 'image', enN: 'images' };
+  if (en) return n + ' ' + (n === 1 ? word.en1 : word.enN);
+  if (n === 1) return word.one;
+  if (n === 2) return word.two;
+  return arDigits(n) + ' ' + (n <= 10 ? word.few : word.many);
+}
 function arCount(n, one, two, few, many) {
   const k = Number(n) || 0;
   if (k === 1) return one;
@@ -3205,7 +3222,9 @@ async function addImageFiles(files) {
   }
   busy(false);
   renderProject();
-  if (added) toast(added + ' صورة اتضافت' + (converted ? ' · ' + converted + ' كانت HEIC واتحوّلت' : '') + (failed ? ' · ' + failed + ' مش اتقرأت' : ''));
+  if (added) toast((isEnNow() ? ('Added ' + saidCount(added, 'image') + '.') : ('تمت إضافة ' + saidCount(added, 'image') + '.'))
+    + (converted ? ' · ' + (isEnNow() ? converted + ' converted from HEIC' : saidCount(converted, 'image') + ' كانت HEIC واتحوّلت') : '')
+    + (failed ? ' · ' + (isEnNow() ? failed + ' could not be read' : saidCount(failed, 'image') + ' مش اتقرأت') : ''), 4200);
   if (reasons.length) toast(reasons[0] + (failed && list.length > 1 ? ' (' + failed + ' من ' + list.length + ')' : ''), 5200);
   state.lastImgErr = reasons.length ? reasons[0] : '';
   state.lastImgAdded = added;
@@ -3250,7 +3269,9 @@ async function addFoundPicked() {
   state.found = state.found.filter(f => !f.picked);
   renderFound();
   renderProject();
-  toast(ok + ' صورة اتضافت' + (skipped ? ' — ' + skipped + ' اتشالت (ستيكر أو أيقونة)' : '') + (bad ? ' — ' + bad + ' فشلت' : ''));
+  toast((isEnNow() ? ('Added ' + saidCount(ok, 'image') + '.') : ('تمت إضافة ' + saidCount(ok, 'image') + '.'))
+    + (skipped ? ' — ' + (isEnNow() ? skipped + ' removed (sticker or icon)' : saidCount(skipped, 'image') + ' اتشالت (ستيكر أو أيقونة)') : '')
+    + (bad ? ' — ' + (isEnNow() ? bad + ' failed' : saidCount(bad, 'image') + ' فشلت') : ''));
 }
 
 /* ============ pdf from images ============ */
@@ -5683,7 +5704,7 @@ function scanToReview() {
           sub: outs[0].w + '×' + outs[0].h + ' · ' + fmtBytes(outs[0].blob.size) + ' · ' + out.toUpperCase(),
           blob: outs[0].blob, name: 'malaffi-scan-1.' + out, kind: 'img'
         });
-        toast('الصورة اتنزلت في التنزيلات');
+        toast(isEnNow() ? 'The image was downloaded.' : 'تم تنزيل الصورة.');
       } else if (outs.length) {
         renderFileResults(document.getElementById('scanResult'), outs, 'malaffi-scan.zip');
         toast('الصور جاهزة — نزّلهم ZIP');
@@ -7405,7 +7426,9 @@ async function runLink(mode) {
     if (host && host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } else {
     var n = await savePageFiles();
-    toast(n ? ('نزّلنا ' + n + ' صورة في التنزيلات') : 'مش قادر أنزّل الصور — جرّب تاني', 4600);
+    toast(n
+    ? (isEnNow() ? ('Downloaded ' + saidCount(n, 'image') + '.') : ('تم تنزيل ' + saidCount(n, 'image') + '.'))
+    : (isEnNow() ? 'Could not download the images. Try again.' : 'تعذّر تنزيل الصور. حاول مرة أخرى.'), 4600);
   }
 }
 /* the first thing in the clipboard that really is a link, if there is one.

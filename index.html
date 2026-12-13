@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T21:36';
+window.MALAFFI_BUILD = '2026-12-13T21:46';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7059,6 +7059,8 @@ function probeLogins() {
       picture's area is a thumbnail of something else. */
 function postPhotosOnly(items) {
   var kept = items.filter(function (it) {
+    /* facebook's advert server and its icons are not pictures of the post */
+    if (/hads-ak|rsrc\.php|static\.xx\.fbcdn|platform-lookaside/i.test(String(it.u || ''))) return false;
     var box = Math.min(it.cw || 0, it.ch || 0);
     if (box > 0 && box < 120) return false;
     var hint = String(it.hint || '').toLowerCase();

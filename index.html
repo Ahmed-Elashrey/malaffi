@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T20:20';
+window.MALAFFI_BUILD = '2026-12-13T20:25';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2710,6 +2710,19 @@ function extractImages(html, baseUrl) {
   return out;
 }
 async function fetchImageBlob(url) {
+  /* a picture on Facebook's CDN belongs to the session that loaded the page: the app
+     fetches it with that session's cookies and the page as referer */
+  if (window.MalaffiNative && /fbcdn|scontent/i.test(url)) {
+    try {
+      const r = await timedFetch('/__img?u=' + encodeURIComponent(url) + '&ref=' + encodeURIComponent(window.__walkRef || ''), {}, 26000);
+      if (r && r.ok) {
+        const b = await r.blob();
+        if (b && b.size > 512) return b;
+      } else if (r) {
+        window.__imgWhy = 'http ' + r.status + ' ' + String((await r.text().catch(() => '')) || '').slice(0, 120);
+      }
+    } catch (e) { window.__imgWhy = 'threw ' + String(e).slice(0, 60); }
+  }
   try {
     const r = await timedFetch(url, {}, 12000);
     if (r && r.ok) {
@@ -7032,6 +7045,41 @@ function probeLogins() {
     })
     .catch(function () { return false; });
 }
+/* Which of the addresses the walk found are the post's own pictures.
+   Rule, in order:
+   1. a picture the page shows smaller than 120x120 is furniture: avatar, icon, emoji;
+   2. one whose surrounding label says it is a profile picture or a cover photo is
+      furniture too, whatever its size;
+   3. when the page groups pictures under one album set, only that set is the post;
+   4. otherwise the post's pictures are the big ones: anything under 30% of the largest
+      picture's area is a thumbnail of something else. */
+function postPhotosOnly(items) {
+  var kept = items.filter(function (it) {
+    var box = Math.min(it.cw || 0, it.ch || 0);
+    if (box > 0 && box < 120) return false;
+    var hint = String(it.hint || '').toLowerCase();
+    if (/profile picture|cover photo|صورة الملف|صورة الغلاف/.test(hint)) return false;
+    return true;
+  });
+  var sets = {};
+  kept.forEach(function (it) {
+    var m = /[?&]set=([^&]+)/.exec(String(it.href || ''));
+    if (m) sets[m[1]] = 1;
+  });
+  var ids = Object.keys(sets);
+  if (ids.length) {
+    var inSet = kept.filter(function (it) {
+      var m = /[?&]set=([^&]+)/.exec(String(it.href || ''));
+      return m && sets[m[1]];
+    });
+    if (inSet.length >= 2) return inSet;
+  }
+  var max = 0;
+  kept.forEach(function (it) { max = Math.max(max, (it.nw || 0) * (it.nh || 0)); });
+  if (max > 0) kept = kept.filter(function (it) { return (it.nw || 0) * (it.nh || 0) >= max * 0.3; });
+  return kept;
+}
+
 /* the card that shows the attempt: the app's colours, the bar, the count */
 var WALK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-6 6"/></svg>';
 function walkCardOpen() {
@@ -7088,13 +7136,19 @@ async function nativeScroll(url) {
       timer = setTimeout(function () { finish({ urls: [], why: 'no answer' }); }, 24000);
     });
     var arr = Array.isArray(got) ? got : (got.urls || []);
-    var out = [], seen = {};
-    arr.forEach(function (u) {
-      if (typeof u !== 'string' || !/^https?:/i.test(u)) return;
-      var k = u.split('?')[0].split('/').pop();
+    var items = [], seen = {};
+    arr.forEach(function (x) {
+      var it = (typeof x === 'string') ? { u: x } : x;
+      if (!it || typeof it.u !== 'string' || !/^https?:/i.test(it.u)) return;
+      var k = it.u.split('?')[0].split('/').pop();
       if (!k || seen[k]) return;
-      seen[k] = 1; out.push(u);
+      seen[k] = 1;
+      items.push(it);
     });
+    window.__walkRef = String(got.final || url);
+    window.__walkItems = items;
+    var kept = postPhotosOnly(items);
+    var out = kept.map(function (it) { return it.u; });
     return {
       urls: out,
       why: String(got.why || ''),
@@ -7129,11 +7183,20 @@ function writeFetchReport(url, found) {
       'walk loader events: ' + (w.events || ''),
       'walk history: ' + (w.history || ''),
       'walk webview state: ' + (w.state || ''),
+      'pictures found: ' + ((window.__walkItems || []).length) + '  kept as the post: ' + ((w.urls || []).length),
+      'image fetch said: ' + (window.__imgWhy || 'not tried'),
       'server: ' + (d.siteGet || '') + ' (' + (window.__siteWhy || '') + ')',
       '--- page text the browser loaded ---',
       String(window.__walkPageText || '').slice(0, 2000),
-      '--- addresses found ---'
-    ].concat(((found && found.urls) || []).slice(0, 40));
+      '--- what the page said about each picture ---'
+    ].concat((window.__walkItems || []).slice(0, 40).map(function (it) {
+      return (it.u || '').split('/').pop() + '  ' + (it.nw || 0) + 'x' + (it.nh || 0)
+        + '  box ' + (it.cw || 0) + 'x' + (it.ch || 0)
+        + '  href ' + String(it.href || '').slice(0, 40)
+        + '  label ' + String(it.hint || '').slice(0, 24);
+    }))
+    .concat(['--- addresses kept ---'])
+    .concat(((found && found.urls) || []).slice(0, 40));
     var blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     window.__reportName = 'malaffi-fetch-report.txt';
     downloadBlob(blob, window.__reportName);
@@ -7293,7 +7356,7 @@ async function findLinkImages(url) {
     if (got) return { refused: site || 'unknown' };   /* a wall: said plainly */
   }
   if (walked.length) {
-    window.__fbDiag = { page: 0, ids: 0, asked: 0, answered: 0, added: 0, mobile: 0, walked: walked.length, walk: walk };
+    window.__fbDiag = { page: (window.__walkItems || []).length, ids: 0, asked: 0, answered: 0, added: 0, mobile: 0, walked: walked.length, walk: walk };
     return { urls: filterContentUrls(walked), route: 'scroll' };
   }
   /* nothing from the session route: the line says why, in the words of the attempt */
@@ -7466,7 +7529,8 @@ async function runLink(mode) {
     writeFetchReport(url, found);
     var lines = [];
     lines.push('الصفحة: ' + (d ? d.page : 0) + ' · موبايل: ' + (d ? d.mobile : 0) + ' · ألبوم: ' + (d ? d.ids : 0));
-    lines.push('صفحات ردت: ' + (d ? d.answered : 0) + ' · تمرير: ' + (d && d.walked != null ? d.walked : 0) + ' · اتضاف: ' + found.urls.length);
+    lines.push('لقيت: ' + (d ? d.page : 0) + ' · الصور بتاعت البوست: ' + (d && d.walked != null ? d.walked : 0) + ' · اتضاف: ' + found.urls.length
+      + (window.__savedCount != null ? ' · اتحفظ: ' + window.__savedCount : ''));
     if (d && d.walk) {
       lines.push('آخر صفحة: ' + (d.walk.final || 'فاضية'));
       lines.push('كوكيز: ' + d.walk.cookies + ' · نص: ' + d.walk.text + ' · صور: ' + d.walk.imgs + ' · استنى: ' + d.walk.ms);
@@ -7488,7 +7552,8 @@ async function runLink(mode) {
     if (host && host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } else {
     var n = await savePageFiles();
-    toast(n
+    window.__savedCount = n;
+  toast(n
     ? (isEnNow() ? ('Downloaded ' + saidCount(n, 'image') + '.') : ('تم تنزيل ' + saidCount(n, 'image') + '.'))
     : (isEnNow() ? 'Could not download the images. Try again.' : 'تعذّر تنزيل الصور. حاول مرة أخرى.'), 4600);
   }

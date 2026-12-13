@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T21:12';
+window.MALAFFI_BUILD = '2026-12-13T21:26';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7080,7 +7080,12 @@ function postPhotosOnly(items) {
   }
   var max = 0;
   kept.forEach(function (it) { max = Math.max(max, (it.nw || 0) * (it.nh || 0)); });
-  if (max > 0) kept = kept.filter(function (it) { return (it.nw || 0) * (it.nh || 0) >= max * 0.3; });
+  if (max > 0) kept = kept.filter(function (it) {
+    /* a picture taken from the query or from its own photo page is the one we went
+       to fetch, and its size is not what the grid showed */
+    if (it.route && it.route !== 'tile') return true;
+    return (it.nw || 0) * (it.nh || 0) >= max * 0.3;
+  });
   return kept;
 }
 
@@ -7163,7 +7168,9 @@ async function nativeScroll(url) {
       ms: (got.ms | 0),
       events: String(got.events || ''),
       history: String(got.history || ''),
-      state: String(got.state || '')
+      state: String(got.state || ''),
+      /* the walk's own account of how it ended, which the report prints */
+      viewer: String(got.viewer || '')
     };
   } catch (e) { return { urls: [], why: 'threw' }; }
 }

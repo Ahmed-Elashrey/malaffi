@@ -596,7 +596,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <button class="btn btn-primary btn-block link-go" id="pdfOneBtn" type="button">PDF واحد</button>
         <button class="btn btn-line btn-block link-go2" id="fetchBtn" type="button">نزّل الصور</button>
         <p class="card-note">بيجيب الصور من اللينك. بعض المواقع هتسألك تدخل حسابك أول مرة.</p>
-        <p class="card-note link-app-note" id="linkAppNote" hidden>السحب من الروابط شغال جوه التطبيق. نزّل التطبيق وافتحه منه.</p>
+        <p class="card-note link-app-note" id="linkAppNote">السحب من الروابط شغال جوه التطبيق. نزّل التطبيق وافتحه منه.</p>
         <details class="link-more"><summary>لينكات صور جاهزة</summary>
           <textarea id="manualUrls" placeholder="لينك صورة في كل سطر" spellcheck="false"></textarea>
           <button class="btn btn-soft btn-sm" id="manualBtn" type="button">أضف اللينكات دي</button>
@@ -606,6 +606,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       /* the link is always read from its start: the field holds it left to right and
          cuts it once at the end, so the scheme and the domain are what he sees */
       (function () {
+        if (typeof paintAppNote === 'function') paintAppNote();
         function linkToStart() {
           var i = document.getElementById('postUrl');
           if (!i) return;
@@ -1375,7 +1376,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T18:55';
+window.MALAFFI_BUILD = '2026-12-13T18:56';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */

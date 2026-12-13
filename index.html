@@ -1381,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:40';
+window.MALAFFI_BUILD = '2026-12-13T19:44';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -6997,6 +6997,25 @@ function probeLogins() {
     })
     .catch(function () { return false; });
 }
+/* the app's own browser, scrolled to the end of the page by the app itself */
+function nativeScroll(url) {
+  try {
+    if (!(window.MalaffiNative && MalaffiNative.scrollImages)) return [];
+    var raw = String(MalaffiNative.scrollImages(String(url)) || '');
+    if (!raw || raw.length < 8) return [];
+    var arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    var out = [], seen = {};
+    arr.forEach(function (u) {
+      if (typeof u !== 'string' || !/^https?:/i.test(u)) return;
+      var k = u.split('?')[0].split('/').pop();
+      if (!k || seen[k]) return;
+      seen[k] = 1; out.push(u);
+    });
+    return out;
+  } catch (e) { return []; }
+}
+
 /* the one translator, for text this code writes after the page has been painted */
 function t9(s) {
   try { return (window.__i18n && __i18n.t) ? __i18n.t(s) : s; } catch (e) { return s; }
@@ -7101,8 +7120,17 @@ function fbImages(html) {
 /* one place that answers "which pictures does this link hold", both routes */
 async function findLinkImages(url) {
   var site = siteOf(url);
-  /* the app asks every site the same way, carrying that site's session if there is one */
-  if (SESS.inApp) {
+  /* the walk first: a page that loads its pictures as you scroll is read the way a
+     person reads it, inside the app's own browser, with the session that is there */
+  var walked = [];
+  if (site === 'facebook') walked = nativeScroll(url);
+  /* the app asks every site the same way, carrying that site's session if there is one.
+     Tried outright: the flag that says "inside the app" can be late, and when it was,
+     the whole session route was skipped and the plain page answered instead. */
+  /* the local address is the app's own server: that is the honest test of "inside the
+     app", not a flag that may not have been set yet */
+  var inAppNow = SESS.inApp || /^(127\.0\.0\.1|localhost|\[::1\])$/.test(String(location.hostname || ''));
+  if (inAppNow) {
     var got = await siteGet(url, site);
     if (got && !looksLoggedOut(got.body)) {
       /* Telegram's own page names its pictures differently from Facebook's */
@@ -7119,6 +7147,12 @@ async function findLinkImages(url) {
           more.forEach(function (u) { var k = u.split('?')[0].split('/').pop(); if (k && !keys0[k]) { keys0[k] = 1; many.push(u); diag.mobile += 1; } });
         }
         many = await followAlbum(got.body, many, url, diag);
+        if (walked.length) {
+          var kw = {};
+          many.forEach(function (u) { kw[u.split('?')[0].split('/').pop()] = 1; });
+          walked.forEach(function (u) { var k = u.split('?')[0].split('/').pop(); if (k && !kw[k]) { kw[k] = 1; many.push(u); } });
+        }
+        diag.walked = walked.length;
         window.__fbDiag = diag;
       }
       if (many.length) return { urls: filterContentUrls(many), title: titleOf(got.body), route: 'site' };
@@ -7126,6 +7160,10 @@ async function findLinkImages(url) {
       if (one) return { urls: filterContentUrls([one]), title: titleOf(got.body), route: 'site-cover' };
     }
     if (got) return { refused: site || 'unknown' };   /* a wall: said plainly */
+  }
+  if (walked.length) {
+    window.__fbDiag = { page: 0, ids: 0, asked: 0, answered: 0, added: 0, mobile: 0, walked: walked.length };
+    return { urls: filterContentUrls(walked), route: 'scroll' };
   }
   /* Telegram public posts answer anyone: the embed page carries every picture */
   if (site === 'telegram' && SESS.inApp) {
@@ -7290,7 +7328,8 @@ async function runLink(mode) {
   var d = window.__fbDiag;
   if (siteOf(url) === 'facebook') {
     showDiag('الصفحة: ' + (d ? d.page : '?') + ' · موبايل: ' + (d ? d.mobile : '?') + ' · ألبوم: ' + (d ? d.ids : '?')
-      + ' · صفحات ردت: ' + (d ? d.answered : '?') + ' · اتضاف: ' + found.urls.length);
+      + ' · صفحات ردت: ' + (d ? d.answered : '?') + ' · تمرير: ' + (d && d.walked != null ? d.walked : 0)
+      + ' · اتضاف: ' + found.urls.length);
   } else {
     showDiag('اتضاف: ' + found.urls.length + ' صورة');
   }

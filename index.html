@@ -1381,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:53';
+window.MALAFFI_BUILD = '2026-12-13T19:57';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7046,7 +7046,8 @@ function writeFetchReport(url, found) {
       '--- addresses found ---'
     ].concat(((found && found.urls) || []).slice(0, 40));
     var blob = new Blob([lines.join('\n')], { type: 'text/plain' });
-    downloadBlob(blob, 'malaffi-fetch-report.txt');
+    window.__reportName = 'malaffi-fetch-report.txt';
+    downloadBlob(blob, window.__reportName);
   } catch (e) { /* the report is a courtesy, never a failure */ }
 }
 
@@ -7349,10 +7350,12 @@ async function runLink(mode) {
   try { found = await findLinkImages(url); } catch (e) { found = null; }
   busy(false);
   if (!found || !found.urls || !found.urls.length) {
+    if (siteOf(url) === 'facebook') writeFetchReport(url, found);
     var d0 = window.__fbDiag || {};
     var why = (found && found.refused) || 'unknown';
     if (siteOf(url) === 'facebook') {
-      showDiag('مفيش صور — الصفحة: ' + (d0.page || 0) + ' · موبايل: ' + (d0.mobile || 0) + ' · ألبوم: ' + (d0.ids || 0) + ' · ردت: ' + (d0.answered || 0) + ' · ' + why);
+      showDiag('مفيش صور — الصفحة: ' + (d0.page || 0) + ' · موبايل: ' + (d0.mobile || 0) + ' · ألبوم: ' + (d0.ids || 0) + ' · ردت: ' + (d0.answered || 0) + ' · ' + why
+        + (window.__reportName ? ' · التقرير: ' + window.__reportName + ' في التنزيلات' : ''));
     } else {
       showDiag('مفيش صور — الموقع: ' + (why || 'unknown'));
     }
@@ -7382,6 +7385,7 @@ async function runLink(mode) {
       if (d.walk.why) bits.push(d.walk.why);
       if (d.siteGet) bits.push('سيرفر: ' + d.siteGet + (window.__siteWhy ? ' (' + window.__siteWhy + ')' : ''));
     }
+    if (window.__reportName) bits.push('التقرير: ' + window.__reportName + ' في التنزيلات');
     showDiag(bits.join(' · '));
   } else {
     showDiag('اتضاف: ' + found.urls.length + ' صورة');

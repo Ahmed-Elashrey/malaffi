@@ -1234,12 +1234,14 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <p class="card-sub" id="sitesNote">لو خرجت من موقع، المرة الجاية هيسألك تدخل تاني أول ما تنزّل صور من لينك.</p>
     </div>
     <div class="card" id="installCardSet" hidden>
-      <a class="set-row-btn" id="installRow" href="https://github.com/Ahmed-Elashrey/malaffi/releases/download/v1.2/malaffi.apk" target="_blank" rel="noopener">
-        <svg class="set-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.6h3"/></svg>
-        <span class="set-ttl">تطبيق أندرويد</span>
-        <span class="set-val">نزّل</span>
-        <svg class="set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </a>
+      <div class="install-row">
+        <svg class="install-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.6h3"/></svg>
+        <div class="install-tx">
+          <div class="install-t">ملفي كتطبيق على موبايلك؟</div>
+          <div class="install-s">نزّله من هنا، أسرع وبيشتغل من غير إنترنت.</div>
+        </div>
+        <a class="btn btn-primary install-btn" id="installRow" href="https://github.com/Ahmed-Elashrey/malaffi/releases/download/v1.2/malaffi.apk" target="_blank" rel="noopener">نزّل</a>
+      </div>
     </div>
     <div class="card" id="fsCard">
       <div class="card-h"><span class="dot"></span><h2>حجم الخط</h2></div>
@@ -1393,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T22:32';
+window.MALAFFI_BUILD = '2026-12-13T22:49';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */

@@ -1,9 +1,9 @@
-const CACHE = 'malaffi-hosted-v70';
+const CACHE = 'malaffi-hosted-v71';
 /* Only the page and its icons are fetched up front. Everything else (the PDF libraries,
    the OCR engine and its data, the HEIC decoder) is cached the first time a feature
    actually asks for it, so opening the app does not pull megabytes in the background.
    Offline still works for every feature once it has been used once. */
-const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CORE = ['./', './manifest-v2.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);

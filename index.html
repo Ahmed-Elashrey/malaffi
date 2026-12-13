@@ -1199,6 +1199,25 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <svg class="set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
     </div>
+    <div class="card" id="soundCard">
+      <div class="set-row-btn" style="cursor:default">
+        <svg class="set-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3l4.5-3.6v12.2L7 14.5H4z"/><path d="M15.5 9a4.4 4.4 0 0 1 0 6"/><path d="M18.2 6.6a8 8 0 0 1 0 10.8"/></svg>
+        <span class="set-ttl">أصوات الأزرار</span>
+        <button class="tsw" id="soundBtn" type="button" role="switch" aria-checked="false" aria-label="أصوات الأزرار" style="margin-inline-start:auto"><span class="tsw-k"></span></button>
+      </div>
+      <p class="card-sub">نقرة خفيفة على الزراير، وطقطقة صغيرة للسويتش، ونغمة هادية لما الملف يخلص. مقفول افتراضيًا.</p>
+      <div id="volWrap" hidden>
+        <div class="hr"></div>
+        <div class="trm-t">مستوى الصوت</div>
+        <div class="trm-s" style="margin-bottom:2px">كل الأصوات بتعلى وتوطى مع بعض. دوس على المستوى واسمعه.</div>
+        <div class="vol-row">
+          <button class="vol-btn" id="volDown" type="button" aria-label="وطّي الصوت">&#8722;</button>
+          <input id="volRange" type="range" min="0" max="100" step="1" value="100" aria-label="مستوى الصوت">
+          <button class="vol-btn" id="volUp" type="button" aria-label="عوّي الصوت">+</button>
+        </div>
+        <div class="vol-ends"><span>هادي</span><span>عالي</span></div>
+      </div>
+    </div>
     <div class="card" id="saveCard" hidden>
       <button class="set-row-btn" id="saveRow" type="button">
         <svg class="set-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -1236,27 +1255,6 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card-h"><span class="dot"></span><h2>جولة التعريف</h2></div>
       <p class="card-sub">جولة سريعة على الأزرار المهمة، لو نسيت حاجة.</p>
       <button class="btn btn-line btn-sm" id="tourReplay" type="button">شوف الجولة تاني</button>
-    </div>
-    <div class="card">
-      <div class="card-h"><span class="dot"></span><h2>أصوات الأزرار</h2></div>
-      <div class="trimbar">
-        <button class="tsw" id="soundBtn" type="button" role="switch" aria-checked="false" aria-label="أصوات الأزرار"><span class="tsw-k"></span></button>
-        <div class="trm">
-          <div class="trm-t">أصوات الأزرار</div>
-          <div class="trm-s">نقرة خفيفة على الزراير، وطقطقة صغيرة للسويتش، ونغمة هادية لما الملف يخلص. مقفول افتراضيًا.</div>
-        </div>
-      </div>
-      <div id="volWrap" hidden>
-        <div class="hr"></div>
-        <div class="trm-t">مستوى الصوت</div>
-        <div class="trm-s" style="margin-bottom:2px">كل الأصوات بتعلى وتوطى مع بعض. دوس على المستوى واسمعه.</div>
-        <div class="vol-row">
-          <button class="vol-btn" id="volDown" type="button" aria-label="وطّي الصوت">&#8722;</button>
-          <input id="volRange" type="range" min="0" max="100" step="1" value="100" aria-label="مستوى الصوت">
-          <button class="vol-btn" id="volUp" type="button" aria-label="عوّي الصوت">+</button>
-        </div>
-        <div class="vol-ends"><span>هادي</span><span>عالي</span></div>
-      </div>
     </div>
   </div>
 </div>
@@ -1395,7 +1393,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T21:46';
+window.MALAFFI_BUILD = '2026-12-13T22:32';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7144,7 +7142,7 @@ async function nativeScroll(url) {
       walkCardOpen();
       walkCardSet(0, 0);
       try { MalaffiNative.startScroll(String(url)); } catch (e) { finish({ urls: [], why: 'call failed' }); return; }
-      timer = setTimeout(function () { finish({ urls: [], why: 'no answer' }); }, 70000);
+      timer = setTimeout(function () { finish({ urls: [], why: 'no answer' }); }, 95000);
     });
     var arr = Array.isArray(got) ? got : (got.urls || []);
     var items = [], seen = {};

@@ -599,6 +599,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <button class="btn btn-primary btn-block link-go" id="pdfOneBtn" type="button">جمع الصور في ملف PDF</button>
         <button class="btn btn-line btn-block link-go2" id="fetchBtn" type="button">نزّل الصور</button>
         <p class="card-note">بيجيب الصور من اللينك. بعض المواقع هتسألك تدخل حسابك أول مرة.</p>
+        <p class="card-note" id="linkDiag" dir="auto" hidden></p>
         <p class="card-note link-app-note" id="linkAppNote">السحب من الروابط شغال جوه التطبيق. نزّل التطبيق وافتحه منه.</p>
         <details class="link-more"><summary>لينكات صور جاهزة</summary>
           <textarea id="manualUrls" placeholder="لينك صورة في كل سطر" spellcheck="false"></textarea>
@@ -1380,7 +1381,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:38';
+window.MALAFFI_BUILD = '2026-12-13T19:40';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7232,7 +7233,17 @@ async function savePageFiles() {
   return n;
 }
 /* one paste, one answer: both buttons end with the pictures in the project */
+/* every fetch leaves one line on the card saying exactly what it found, whether it
+   worked or not. It stays until the next fetch, so it cannot be missed or overwritten
+   by a later message. */
+function showDiag(text) {
+  var el = document.getElementById('linkDiag');
+  if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
 async function runLink(mode) {
+  showDiag('');
   var btn = $(mode === 'pdf' ? '#pdfOneBtn' : '#fetchBtn');
   var url = normalizeUrl($('#postUrl').value);
   if (!url) { toast('اكتب لينك صحيح'); return; }
@@ -7257,6 +7268,13 @@ async function runLink(mode) {
   try { found = await findLinkImages(url); } catch (e) { found = null; }
   busy(false);
   if (!found || !found.urls || !found.urls.length) {
+    var d0 = window.__fbDiag || {};
+    var why = (found && found.refused) || 'unknown';
+    if (siteOf(url) === 'facebook') {
+      showDiag('مفيش صور — الصفحة: ' + (d0.page || 0) + ' · موبايل: ' + (d0.mobile || 0) + ' · ألبوم: ' + (d0.ids || 0) + ' · ردت: ' + (d0.answered || 0) + ' · ' + why);
+    } else {
+      showDiag('مفيش صور — الموقع: ' + (why || 'unknown'));
+    }
     if (await netIsDown()) { netNote(btn, NET_WORDS.link); return; }
     toast(refusedWords((found && found.refused) || siteOf(url)), 6200);
     return;
@@ -7269,9 +7287,12 @@ async function runLink(mode) {
     var nm = safeFileName(found.title).slice(0, 60);
     if (nm && $('#pdfName')) $('#pdfName').value = nm;
   }
-  if (siteOf(url) === 'facebook' && window.__fbDiag) {
-    var d = window.__fbDiag;
-    toast('جاب ' + state.found.length + ' صورة — الصفحة: ' + d.page + ' · موبايل: ' + d.mobile + ' · ألبوم: ' + d.ids + ' · صفحات ردت: ' + d.answered, 7000);
+  var d = window.__fbDiag;
+  if (siteOf(url) === 'facebook') {
+    showDiag('الصفحة: ' + (d ? d.page : '?') + ' · موبايل: ' + (d ? d.mobile : '?') + ' · ألبوم: ' + (d ? d.ids : '?')
+      + ' · صفحات ردت: ' + (d ? d.answered : '?') + ' · اتضاف: ' + found.urls.length);
+  } else {
+    showDiag('اتضاف: ' + found.urls.length + ' صورة');
   }
   if (siteOf(url) === 'facebook' && SESS.inApp && !signedIn('facebook') && found.route !== 'telegram') {
     toast('فيسبوك بيدي جزء من الصور من غير حساب. ادخل حسابك تجيب الباقي.', 6200);

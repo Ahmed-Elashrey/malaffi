@@ -216,7 +216,8 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .result .r-b{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
 .result .r-b .btn{flex:1 1 120px}
 /* tabs */
-#walkCard{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--surface,#FBF9F5)}
+#walkCard{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface,#FBF9F5)}
+#walkCard .wc-dhikr{font-family:'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic',serif;font-size:1.06em;line-height:1.95;color:#7C8B82;margin:0 28px 26px;text-align:center;max-width:340px;letter-spacing:0}
 #walkCard[hidden]{display:none}
 #walkCard .wc{width:100%;max-width:340px;margin:0 24px;background:#fff;border:1px solid #E9E4D9;border-radius:22px;padding:26px 22px 22px;text-align:center;box-shadow:0 10px 30px rgba(18,53,43,.06)}
 #walkCard .wc-i{width:56px;height:56px;margin:0 auto 14px;border-radius:18px;background:#EAF2EE;display:flex;align-items:center;justify-content:center;color:#1F6F5C}
@@ -1394,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T20:15';
+window.MALAFFI_BUILD = '2026-12-13T20:16';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7040,6 +7041,7 @@ function walkCardOpen() {
   d.id = 'walkCard';
   d.setAttribute('dir', en ? 'ltr' : 'rtl');
   d.innerHTML =
+    '<p class="wc-dhikr">' + (en ? 'Take a quiet moment of remembrance.' : 'استغل وقتك في ذكر الله والصلاة على النبي') + '</p>' +
     '<div class="wc">' +
       '<div class="wc-i">' + WALK_SVG + '</div>' +
       '<h3>' + (en ? 'Loading images from the page.' : 'جاري تحميل صور الصفحة.') + '</h3>' +

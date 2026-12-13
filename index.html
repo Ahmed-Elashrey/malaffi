@@ -1395,7 +1395,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T20:45';
+window.MALAFFI_BUILD = '2026-12-13T21:12';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7137,7 +7137,7 @@ async function nativeScroll(url) {
       walkCardOpen();
       walkCardSet(0, 0);
       try { MalaffiNative.startScroll(String(url)); } catch (e) { finish({ urls: [], why: 'call failed' }); return; }
-      timer = setTimeout(function () { finish({ urls: [], why: 'no answer' }); }, 24000);
+      timer = setTimeout(function () { finish({ urls: [], why: 'no answer' }); }, 70000);
     });
     var arr = Array.isArray(got) ? got : (got.urls || []);
     var items = [], seen = {};
@@ -7187,6 +7187,7 @@ function writeFetchReport(url, found) {
       'walk loader events: ' + (w.events || ''),
       'walk history: ' + (w.history || ''),
       'walk webview state: ' + (w.state || ''),
+      'photo viewer: ' + (w.viewer || 'not reached'),
       'pictures found: ' + ((window.__walkItems || []).length) + '  kept as the post: ' + ((w.urls || []).length),
       'image fetch said: ' + (window.__imgWhy || 'not tried'),
       'server: ' + (d.siteGet || '') + ' (' + (window.__siteWhy || '') + ')',
@@ -7197,7 +7198,8 @@ function writeFetchReport(url, found) {
       return (it.u || '').split('/').pop() + '  ' + (it.nw || 0) + 'x' + (it.nh || 0)
         + '  box ' + (it.cw || 0) + 'x' + (it.ch || 0)
         + '  href ' + String(it.href || '').slice(0, 40)
-        + '  label ' + String(it.hint || '').slice(0, 24);
+        + '  label ' + String(it.hint || '').slice(0, 24)
+        + '  via ' + (it.route || 'tile');
     }))
     .concat(['--- what actually came down (width x height, bytes) ---'])
     .concat((window.__fetchLog || []).map(function (x) {

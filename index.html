@@ -7022,7 +7022,8 @@ function nativeScroll(url) {
       imgs: Array.isArray(got) ? -1 : (got.imgs | 0),
       status: Array.isArray(got) ? -1 : (got.status | 0),
       ms: Array.isArray(got) ? -1 : (got.ms | 0),
-      events: Array.isArray(got) ? '' : String(got.events || '')
+      events: Array.isArray(got) ? '' : String(got.events || ''),
+      history: Array.isArray(got) ? '' : String(got.history || '')
     };
   } catch (e) { return { urls: [], why: 'parse' }; }
 }
@@ -7044,6 +7045,7 @@ function writeFetchReport(url, found) {
       'walk why: ' + (w.why || ''),
       'walk waited ms: ' + w.ms,
       'walk loader events: ' + (w.events || ''),
+      'walk history: ' + (w.history || ''),
       'server: ' + (d.siteGet || '') + ' (' + (window.__siteWhy || '') + ')',
       '--- page text the browser loaded ---',
       String(window.__walkPageText || '').slice(0, 2000),

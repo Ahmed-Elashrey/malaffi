@@ -1380,7 +1380,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T19:29';
+window.MALAFFI_BUILD = '2026-12-13T19:34';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7105,7 +7105,16 @@ async function findLinkImages(url) {
       /* Facebook hands the first pictures of an album in the post page and the rest
          only from the album itself, so the album is walked when the page names it */
       if (site === 'facebook') {
-        many = await followAlbum(got.body, many, url);
+        var diag = { page: many.length, ids: 0, asked: 0, answered: 0, added: 0, mobile: 0 };
+        var mob = await siteGet(mobileAddress(url), 'facebook');
+        if (mob && mob.body) {
+          var more = fbImages(mob.body);
+          var keys0 = {};
+          many.forEach(function (u) { keys0[u.split('?')[0].split('/').pop()] = 1; });
+          more.forEach(function (u) { var k = u.split('?')[0].split('/').pop(); if (k && !keys0[k]) { keys0[k] = 1; many.push(u); diag.mobile += 1; } });
+        }
+        many = await followAlbum(got.body, many, url, diag);
+        window.__fbDiag = diag;
       }
       if (many.length) return { urls: filterContentUrls(many), title: titleOf(got.body), route: 'site' };
       var one = ogOf(got.body, 'og:image') || ogOf(got.body, 'og:image:secure_url');
@@ -7162,10 +7171,20 @@ function filterContentUrls(urls) {
   return out;
 }
 
+/* the same post on the mobile address, which is a different render of the same page */
+function mobileAddress(u) {
+  try {
+    var x = new URL(u);
+    if (/^m\./i.test(x.hostname)) return u;
+    x.hostname = 'm.facebook.com';
+    return x.href;
+  } catch (e) { return u; }
+}
+
 /* An album post shows a few pictures and links to the rest. The post page carries the
    album's own address, and each photo page carries one picture, so the album is walked
    until the page stops naming new photos. Bounded: no more than 30 extra requests. */
-async function followAlbum(html, have, pageUrl) {
+async function followAlbum(html, have, pageUrl, diag) {
   var s = String(html || '').replace(/\\\//g, '/');
   var ids = [], seen = {};
   function take(id) { if (!id || seen[id] || ids.length >= 30) return; seen[id] = 1; ids.push(id); }
@@ -7174,19 +7193,23 @@ async function followAlbum(html, have, pageUrl) {
   while ((m = re1.exec(s))) take(m[1]);
   var re2 = /"photo_id":"?(\d{6,})"?/g;
   while ((m = re2.exec(s))) take(m[1]);
+  if (diag) { diag.page = have.length; diag.ids = ids.length; diag.asked = 0; diag.answered = 0; diag.added = 0; }
   if (!ids.length) return have;
   var out = have.slice();
   var keys = {};
   out.forEach(function (u) { keys[u.split('?')[0].split('/').pop()] = 1; });
   for (var i = 0; i < ids.length; i++) {
     var got = await siteGet('https://www.facebook.com/photo/?fbid=' + ids[i], 'facebook');
+    if (diag) diag.asked += 1;
     if (!got || !got.body) continue;
+    if (diag) diag.answered += 1;
     var one = ogOf(got.body, 'og:image') || ogOf(got.body, 'og:image:secure_url');
     if (!one) continue;
     var key = one.split('?')[0].split('/').pop();
     if (!key || keys[key]) continue;
     keys[key] = 1;
     out.push(one);
+    if (diag) diag.added += 1;
   }
   return out;
 }
@@ -7241,6 +7264,10 @@ async function runLink(mode) {
   if (found.title) {
     var nm = safeFileName(found.title).slice(0, 60);
     if (nm && $('#pdfName')) $('#pdfName').value = nm;
+  }
+  if (siteOf(url) === 'facebook' && window.__fbDiag) {
+    var d = window.__fbDiag;
+    toast('جاب ' + state.found.length + ' صورة — الصفحة: ' + d.page + ' · موبايل: ' + d.mobile + ' · ألبوم: ' + d.ids + ' · صفحات ردت: ' + d.answered, 7000);
   }
   if (siteOf(url) === 'facebook' && SESS.inApp && !signedIn('facebook') && found.route !== 'telegram') {
     toast('فيسبوك بيدي جزء من الصور من غير حساب. ادخل حسابك تجيب الباقي.', 6200);

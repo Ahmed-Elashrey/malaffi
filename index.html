@@ -7022,7 +7022,9 @@ function probeLogins() {
 function nativeScroll(url) {
   try {
     if (!(window.MalaffiNative && MalaffiNative.scrollImages)) return { urls: [], why: 'no bridge' };
-    var raw = String(MalaffiNative.scrollImages(String(url)) || '');
+    var lang = 'ar';
+    try { lang = (window.__i18n && __i18n.lang) ? __i18n.lang() : 'ar'; } catch (e) { lang = 'ar'; }
+    var raw = String(MalaffiNative.scrollImages(String(url), lang) || '');
     if (!raw) return { urls: [], why: 'empty' };
     var got = JSON.parse(raw);
     if (got && got.pageText) window.__walkPageText = String(got.pageText);

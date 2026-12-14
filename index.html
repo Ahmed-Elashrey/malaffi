@@ -310,6 +310,9 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
   .tabbar .inner{max-width:1120px;margin:0 auto;gap:6px;border-radius:16px}
   .tab{flex-direction:row;gap:9px;font-size:13.5px;padding:10px 8px;border-radius:12px}
   .tab svg{width:18px;height:18px}
+  /* the bar across the top is where the phone had nothing, so a toast has to start
+     below it instead of landing on the sections */
+  .toast{inset-block-start:78px}
   .view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;grid-auto-flow:row dense}
   .view>.card{margin:0}
   .view>.install-card{grid-column:1/-1}
@@ -1409,7 +1412,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T08:17';
+window.MALAFFI_BUILD = '2026-12-14T08:19';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */

@@ -350,17 +350,13 @@ html[dir="rtl"] .result .r-h svg{order:2}
 .site{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:19px;height:19px;opacity:1;
   color:var(--ink-3);transition:opacity .18s ease,transform .18s ease}
 .site svg{width:19px;height:19px;display:block}
-/* x, tiktok and instagram are drawn in near-black or a dark gradient, which reads as
-   nothing on a dark card. In dark mode those three sit on a light disc, so the mark
-   keeps its own shape and stays legible; the coloured discs and the globe are fine
-   as they are and are left alone. */
-[data-theme="dark"] .site[data-site="x"],
-[data-theme="dark"] .site[data-site="tiktok"],
-[data-theme="dark"] .site[data-site="instagram"]{background:#EDF2F1;border-radius:50%;
-  box-shadow:0 0 0 1px rgba(255,255,255,.14)}
-[data-theme="dark"] .site[data-site="x"] svg,
-[data-theme="dark"] .site[data-site="tiktok"] svg,
-[data-theme="dark"] .site[data-site="instagram"] svg{width:15px;height:15px}
+/* x and tiktok are drawn in near-black, which reads as nothing on a dark card. In dark
+   mode their own marks are drawn in the light ink instead, at the same 19px as every
+   other icon, so the row keeps its shape and its alignment. No disc, no ring, no shrink.
+   Instagram's gradient is already legible on dark, so it is left alone, and light mode
+   keeps the original black marks. */
+[data-theme="dark"] .site[data-site="x"] svg path[fill="#0F1419"],
+[data-theme="dark"] .site[data-site="tiktok"] svg path[fill="#010101"]{fill:#E7EDEA}
 /* the row is decoration that says what the card handles. Every logo is identical and
    still: no ring, no border, no shadow, no size change, no movement, whether the field
    is empty or full. */
@@ -1421,7 +1417,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-13T23:26';
+window.MALAFFI_BUILD = '2026-12-14T06:17';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */

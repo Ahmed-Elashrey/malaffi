@@ -8731,7 +8731,7 @@ function fsApply() {
     document.documentElement.style.setProperty('--fs', String(v / 100));
   } catch (e) { /* an old engine keeps its own size rather than a broken one */ }
   const out = document.getElementById('fsVal');
-  if (out) { out.textContent = arDigits(v) + '\u066A'; out.setAttribute('dir', 'ltr'); out.style.unicodeBidi = 'isolate'; }
+  if (out) { out.textContent = v + '%'; out.setAttribute('dir', 'ltr'); out.style.unicodeBidi = 'isolate'; }
   const dn = document.getElementById('fsDown'), up = document.getElementById('fsUp');
   if (dn) dn.disabled = v <= FS.min;
   if (up) up.disabled = v >= FS.max;

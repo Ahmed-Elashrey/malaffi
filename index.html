@@ -1650,7 +1650,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T19:38';
+window.MALAFFI_BUILD = '2026-12-14T19:56';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9727,7 +9727,17 @@ const INSTALL_PROMPTS_ON = true;
         window.dkRepaint();
       }, ms);
     });
-    goHome();
+    /* the board is the computer view's home. The phone page keeps its own views: on a
+       phone this must not run, or every section is hidden behind a board that the
+       phone hides too, and the page comes up empty */
+    if (isDesk()) goHome();
+    try {
+      new MutationObserver(function () {
+        if (isDesk()) { goHome(); return; }
+        /* back on the phone: hand the page back to its own tabs */
+        if (typeof setTab === 'function') setTab(state.tab || 'images');
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+    } catch (e) { /* an engine without observers keeps the resize path */ }
   }
 
   /* ---------- navigation ---------- */
@@ -9767,6 +9777,7 @@ const INSTALL_PROMPTS_ON = true;
     }
     var h = el('view-home'); if (h) h.hidden = true;
     state.active = name;
+    state.tab = name;
     if (state.open.indexOf(name) < 0) state.open.push(name);
     paintRail(name); paintTabs();
     window.scrollTo(0, 0);

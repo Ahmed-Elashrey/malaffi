@@ -1624,6 +1624,16 @@ html[data-mode="desktop"] .install-card{display:none !important}
         <a class="btn btn-primary install-btn" id="installRow" href="https://github.com/Ahmed-Elashrey/malaffi/releases/latest/download/malaffi.apk" target="_blank" rel="noopener">نزّل</a>
       </div>
     </div>
+    <div class="card" id="shareCardSet" hidden>
+      <div class="install-row">
+        <svg class="install-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 3.6 21 11.2 12.6 18.8v-4.9c-4.6 0-7.4 1.8-9.2 5.7.6-6.9 3.3-12.6 9.2-13.3Z"/></svg>
+        <div class="install-tx">
+          <div class="install-t">لو التطبيق عجبك، ابعته لأصحابك</div>
+          <div class="install-s">شارك اللينك مع من يمكن أن يستفيد منه.</div>
+        </div>
+        <button class="btn btn-primary install-btn" id="shareAppBtn" type="button">مشاركة</button>
+      </div>
+    </div>
     <div class="card" id="fsCard">
       <div class="card-h"><span class="dot"></span><h2>حجم الخط</h2></div>
       <p class="card-sub">كبّر الكلام لو محتاج. الحجم بيتحفظ، وبيتطبق على التطبيق كله.</p>
@@ -1776,7 +1786,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T20:46';
+window.MALAFFI_BUILD = '2026-12-14T21:22';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9768,6 +9778,27 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
    and the row in settings both go. The markup and this code stay, so setting this back to
    true brings them back exactly as they were. */
 const INSTALL_PROMPTS_ON = true;
+/* the app asks nothing of him that it cannot do itself, so the install offer becomes an
+   offer to pass it on: the system share sheet with the short link, and a copy of the
+   link when the device has no share sheet. */
+(function shareApp() {
+  var btn = document.getElementById('shareAppBtn');
+  if (!btn) return;
+  var LINK = 'https://is.gd/malaffi';
+  var TEXT = 'ملفي: تحويل الصور والمستندات إلى PDF، والدمج والتقسيم، والبحث داخل الصور — على جهازك ومن غير إنترنت.';
+  btn.addEventListener('click', function () {
+    try {
+      if (navigator.share) {
+        navigator.share({ title: 'ملفي', text: TEXT, url: LINK }).catch(function () { /* he closed the sheet */ });
+        return;
+      }
+    } catch (e) { /* no share sheet here: fall through to the copy */ }
+    var done = function () { toast('تم نسخ اللينك — ابعته لأصحابك', 4200); };
+    try {
+      navigator.clipboard.writeText(TEXT + '\n' + LINK).then(done).catch(function () { toast('اللينك: ' + LINK, 5600); });
+    } catch (e) { toast('اللينك: ' + LINK, 5600); }
+  });
+})();
 (function installBanner() {
   var KEY = 'malaffi.install.dismissed';
   function run() {
@@ -9785,9 +9816,14 @@ const INSTALL_PROMPTS_ON = true;
     /* while computer mode is on he is reading the page on the machine the app would run
        on, so neither the banner nor the row in settings asks him to install it */
     var computer = document.documentElement.getAttribute('data-mode') === 'desktop';
-    var show = INSTALL_PROMPTS_ON && !inApp && !closed && !computer;
+    /* inside the shell there is nothing to install: the app is what he is holding. The
+       offer card is swapped for the share card there, and only there. */
+    var inShell = !!window.__APP || !!window.MalaffiNative || inApp;
+    var show = INSTALL_PROMPTS_ON && !inApp && !inShell && !closed && !computer;
     if (card) card.hidden = !show;
     if (row) row.hidden = !show;
+    var shareCard = document.getElementById('shareCardSet');
+    if (shareCard) shareCard.hidden = !inShell;
     window.__installPaint = run;
     var x = document.getElementById('installDismiss');
     if (x) x.addEventListener('click', function () {
@@ -9939,10 +9975,19 @@ const INSTALL_PROMPTS_ON = true;
        phone hides too, and the page comes up empty */
     if (isDesk()) goHome();
     try {
+      /* a re-set of the same value still fires the observer, so the value is compared:
+         opening a sheet that re-applies the current mode is not a mode change, and must
+         never move him to another tab */
+      var lastMode = document.documentElement.getAttribute('data-mode');
       new MutationObserver(function () {
+        var now = document.documentElement.getAttribute('data-mode');
+        if (now === lastMode) return;
+        lastMode = now;
         if (isDesk()) { goHome(); return; }
-        /* back on the phone: hand the page back to its own tabs */
-        if (typeof setTab === 'function') setTab(state.tab || 'images');
+        /* back on the phone: hand the page back to its own tabs, and to the board when
+           there was no tab of his own to go back to */
+        if (typeof setTab === 'function' && state.tab) setTab(state.tab);
+        else if (typeof boardShow === 'function') boardShow();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
     } catch (e) { /* an engine without observers keeps the resize path */ }
   }
@@ -10292,7 +10337,11 @@ const INSTALL_PROMPTS_ON = true;
     });
     /* the mode also changes from the switch, without a resize */
     try {
+      var lastMode2 = document.documentElement.getAttribute('data-mode');
       new MutationObserver(function () {
+        var now = document.documentElement.getAttribute('data-mode');
+        if (now === lastMode2) return;   /* the same value again is not a mode change */
+        lastMode2 = now;
         if (!isDesk()) { popClose(); popUnmount(); } else { popMount(); }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
     } catch (e) { /* an engine without observers keeps the resize path */ }

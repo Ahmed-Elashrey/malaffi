@@ -319,6 +319,14 @@ html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>.card-su
 html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>.card-note,
 html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>.drop-hint{grid-column:1/-1}
 html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>[id$="Result"]{grid-column:2;grid-row:1/span 40}
+/* two columns need two real columns. Under 900px a squeezed card pushes its own
+   buttons outside itself, over the card beside it, and the button underneath can
+   no longer be pressed. Below that width the cards stack in one column. */
+@media (max-width:899px){
+  html[data-mode="desktop"] .view{grid-template-columns:minmax(0,1fr)}
+  html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty)){grid-template-columns:minmax(0,1fr)}
+  html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>[id$="Result"]{grid-column:auto;grid-row:auto}
+}
 /* the switch only shows where a laptop is likely: the phone keeps its bar as it is,
    and on a laptop it is drawn as an action rather than one of the sections */
 /* the switch that moves the page between the phone page and the computer page. It only
@@ -8104,7 +8112,18 @@ function init() {
   $('#scanApply').addEventListener('click', () => { void applyScan(); });
   $('#scanOpenDoc').addEventListener('click', scanDocOpen);
   $('#scanDocClose').addEventListener('click', scanDocClose);
-  $('#scanDocClear').addEventListener('click', () => { if (SCANDOC.pages.length && confirm('تمسح كل الصفحات؟')) scanDocClear(); });
+  /* no native confirm: a browser can silence that dialog for the whole page (Chrome
+     offers "prevent additional dialogs") and the button then answers nothing at all.
+     The page's own undo row asks instead, and gives the pages back if he wants them. */
+  $('#scanDocClear').addEventListener('click', () => {
+    const pages = SCANDOC.pages.slice();
+    if (!pages.length) return;
+    SCANDOC.pages = [];
+    renderScanPages();
+    undoOffer(pages.length === 1 ? 'اتمسح صفحة واحدة' : 'اتمسح ' + pages.length + ' صفحة',
+      () => { SCANDOC.pages = pages; renderScanPages(); },
+      () => { pages.forEach(p => { try { URL.revokeObjectURL(p.url); } catch (e) { /* ignore */ } }); });
+  });
   $('#scanOut').addEventListener('change', scanSyncPassRow);
   scanSyncPassRow();
   $('#scanToReview').addEventListener('click', scanToReview);
@@ -8879,6 +8898,13 @@ window.__malaffiIntake = intakePull;
 #tourWrap{position:fixed;inset:0;z-index:9400;display:none}
 #tourWrap.on{display:block}
 #tourDim{position:absolute;inset:0;background:transparent}
+/* a hint is one sentence about the file that just landed: it never stands between
+   him and the next button, so its layer takes no taps and its card sits at the
+   bottom of the screen, away from the controls it is talking about */
+#tourWrap.is-hint{pointer-events:none}
+#tourWrap.is-hint #tourDim{pointer-events:none}
+#tourWrap.is-hint #tourRing{box-shadow:none;outline:none}
+#tourWrap.is-hint #tourCard{bottom:12px;top:auto !important;pointer-events:auto}
 #tourRing{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px rgba(9,14,26,.60);outline:2px solid rgba(255,255,255,.92);outline-offset:0;transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;pointer-events:none}
 #tourCard{position:absolute;left:12px;right:12px;background:var(--card,#fff);color:var(--ink,#111);border-radius:16px;padding:14px 15px 12px;box-shadow:0 18px 44px rgba(0,0,0,.34);transition:top .18s ease;max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box}
 #tourCard h3{margin:0 0 6px;font-size:15.5px;font-weight:800}
@@ -8967,6 +8993,8 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   ];
 
   var wrap, ring, card, dots, stepLbl, nextBtn, skipBtn, prevBtn, idx = 0, built = false, targetEl = null;
+  var hintTimer = 0;
+  function hintAway() { if (hintKey) finish(); }
   var cur = STEPS, hintKey = null;   /* cur is what is showing: the tour, or one hint */
 
   function build() {
@@ -9081,6 +9109,7 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     if (!force && localStorage.getItem(KEY) === 'done') return;
     cur = STEPS; hintKey = null;
     idx = 0;
+    wrap.classList.remove('is-hint');
     wrap.classList.add('on');
     lock(true);
     go(0);
@@ -9089,7 +9118,11 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   function finish() {
     if (hintKey) {
       try { localStorage.setItem(hintKey, 'done'); } catch (e) {}
+      if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
+      document.removeEventListener('pointerdown', hintAway, true);
+      document.removeEventListener('keydown', hintAway, true);
       wrap.classList.remove('on');
+      wrap.classList.remove('is-hint');
       lock(false);
       hintKey = null; cur = STEPS;
       return;
@@ -9116,11 +9149,17 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
       cur = [{ el: el, title: title, body: body }];
       hintKey = key || 'malaffi.hint.generic';
       idx = 0;
+      wrap.classList.add('is-hint');
       wrap.classList.add('on');
-      lock(true);
       paintStep();
       requestAnimationFrame(function () { requestAnimationFrame(place); });
       setTimeout(place, 450);
+      /* the tap that puts it away is the tap he meant for the page: it is caught on
+         the way down, the sentence goes, and the button underneath still gets it */
+      document.addEventListener('pointerdown', hintAway, true);
+      document.addEventListener('keydown', hintAway, true);
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(hintAway, 9000);
     }, 500);
   }
 
@@ -9255,6 +9294,11 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   var IC_COMPUTER = '<rect x="2.6" y="4" width="18.8" height="12.4" rx="2"/><path d="M8.4 20.2h7.2"/><path d="M12 16.4v3.8"/>';
   var IC_PHONE = '<rect x="6.4" y="2.6" width="11.2" height="18.8" rx="3"/><path d="M10.3 18.5h3.4"/>';
   function apply(mode) {
+    /* the phone never gets the computer page. The choice is kept per browser, so a
+       browser left in computer mode on a laptop opened on a phone as the computer
+       page: two columns in 390px, cards on top of each other, buttons that cannot be
+       pressed, and the switch that would take it back is hidden on a phone. */
+    if (mode === 'desktop' && window.innerWidth < 700) mode = 'phone';
     document.documentElement.setAttribute('data-mode', mode);
     var on = mode === 'desktop';
     var b = document.getElementById('modeBtn');
@@ -9272,7 +9316,10 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   }
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   var saved = stored();
+  function wanted() { var s = stored(); return s === 'desktop' || s === 'phone' ? s : 'phone'; }
   apply(saved === 'desktop' || saved === 'phone' ? saved : 'phone');
+  /* a window that grows or shrinks gets the page that fits it, and keeps the choice */
+  window.addEventListener('resize', function () { apply(wanted()); });
   var btn = document.getElementById('modeBtn');
   if (btn) btn.addEventListener('click', function () {
     var want = document.documentElement.getAttribute('data-mode') === 'desktop' ? 'phone' : 'desktop';

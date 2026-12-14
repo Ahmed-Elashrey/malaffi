@@ -615,6 +615,119 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     transition-duration:.001ms !important;scroll-behavior:auto !important}
 }
 </style>
+<style id="dk-css">
+/* ===== ملفي — computer view shell =====================================
+   The phone page is untouched: every rule here is scoped to
+   html[data-mode="desktop"], and on the phone the wrapper collapses to
+   display:contents so the layout is the one that was there before. */
+
+html[data-mode="desktop"] .app{max-width:none;margin:0;padding:0}
+
+/* the row that holds the rail and the page */
+.dk-row{display:contents}
+
+html[data-mode="desktop"] .dk-row{display:flex;align-items:flex-start;gap:0}
+
+/* ---------- top bar: compact, one line ---------- */
+html[data-mode="desktop"] .topbar{flex-direction:row;align-items:center;gap:12px;text-align:start;
+  padding:12px 22px 11px;border-bottom:1px solid var(--line);background:var(--surface)}
+html[data-mode="desktop"] .topbar .appicon{width:34px;height:34px;border-radius:10px;
+  box-shadow:0 4px 10px rgba(18,48,41,.18)}
+html[data-mode="desktop"] .topbar h1{font-size:16px}
+html[data-mode="desktop"] .topbar .tag{font-size:11.5px;max-width:none}
+html[data-mode="desktop"] .topbar .icon-btn{position:static;margin-inline-start:auto;width:34px;height:34px;
+  border-radius:10px}
+html[data-mode="desktop"] .foot{display:none}
+html[data-mode="desktop"] .tabbar{display:none}
+
+/* ---------- rail ---------- */
+.dk-rail{display:none}
+html[data-mode="desktop"] .dk-rail{display:flex;flex-direction:column;gap:2px;width:224px;flex:none;
+  position:sticky;top:0;height:100vh;padding:12px 10px;background:var(--surface);
+  border-inline-end:1px solid var(--line);overflow:auto;box-sizing:border-box}
+.dk-it{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;font-size:13px;
+  color:var(--ink-2);cursor:pointer;position:relative;user-select:none}
+.dk-it svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.55;fill:none}
+.dk-it:hover{background:var(--surface-2)}
+.dk-it.is-on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dk-it.is-on::after{content:"";position:absolute;inset-block:7px;inset-inline-start:-10px;width:3px;
+  border-radius:3px;background:var(--accent)}
+.dk-sep{height:1px;background:var(--line);margin:8px 6px}
+.dk-rail .dk-note{margin-top:auto;padding:10px 11px 2px;font-size:10.5px;color:var(--ink-3);line-height:1.7}
+.dk-rail .dk-note b{color:var(--accent);font-weight:600}
+
+/* ---------- tab strip ---------- */
+.dk-tabs{display:none}
+html[data-mode="desktop"] .dk-tabs{display:flex;align-items:flex-end;gap:4px;height:40px;flex:none;
+  background:var(--surface-3);border-bottom:1px solid var(--line);padding:0 10px;
+  position:sticky;top:0;z-index:20;box-sizing:border-box}
+.dk-tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:9px 9px 0 0;
+  font-size:12.5px;color:var(--ink-2);cursor:pointer;max-width:220px;user-select:none}
+.dk-tab svg{width:14px;height:14px;flex:none;stroke:currentColor;stroke-width:1.5;fill:none}
+.dk-tab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk-tab.is-on{background:var(--bg);color:var(--ink);font-weight:600;
+  box-shadow:0 -1px 0 var(--line),1px 0 0 var(--line),-1px 0 0 var(--line)}
+.dk-tab .x{color:var(--ink-3);font-size:12px;line-height:1;padding:2px;border-radius:4px}
+.dk-tab .x:hover{background:var(--surface-2);color:var(--ink)}
+
+/* ---------- the page itself ---------- */
+html[data-mode="desktop"] .dk-main{flex:1;min-width:0;display:flex;flex-direction:column}
+html[data-mode="desktop"] .dk-main>main{padding:18px 22px 40px;max-width:none;margin:0}
+
+/* ---------- home board ---------- */
+#view-home{display:none}
+html[data-mode="desktop"] #view-home{display:block}
+html[data-mode="desktop"] #view-home[hidden]{display:none}
+#view-home .dk-board{display:flex;flex-direction:column;gap:18px}
+#view-home .dk-h{display:flex;align-items:center;gap:9px;margin:0 0 10px}
+#view-home .dk-h h2{font-size:14px;font-weight:700;margin:0}
+#view-home .dk-h .n{font-size:11px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:20px;padding:1px 8px}
+#view-home .dk-h .sp{margin-inline-start:auto;display:flex;gap:7px}
+
+.dk-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.dk-tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 11px;
+  display:flex;flex-direction:column;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,28,.04);
+  transition:transform .12s ease,border-color .15s ease}
+.dk-tile:hover{border-color:var(--accent-line);transform:translateY(-1px)}
+.dk-tile .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.dk-tile .ic svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none}
+.dk-tile .t{font-size:12.5px;font-weight:600;line-height:1.35}
+.dk-tile .s{font-size:10.5px;color:var(--ink-3);line-height:1.5}
+.dk-ic-g{background:var(--accent-soft);color:var(--accent)}
+.dk-ic-y{background:#FBF0CF;color:#8a6a12}
+.dk-ic-w{background:var(--warn-soft);color:var(--warn)}
+
+.dk-proj{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.dk-proj .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dk-proj .thumbs{display:flex;gap:8px}
+.dk-proj .thumbs img{width:52px;height:66px;object-fit:cover;border-radius:6px;border:1px solid var(--line);
+  background:var(--surface-2)}
+.dk-proj .more{width:52px;height:66px;border-radius:6px;border:1px dashed var(--line-2);display:grid;
+  place-items:center;font-size:11px;color:var(--ink-3)}
+.dk-proj .txt{flex:1;min-width:180px}
+.dk-proj .txt b{font-size:13px}
+.dk-proj .txt p{margin:3px 0 0;font-size:11px;color:var(--ink-3)}
+.dk-empty{font-size:12px;color:var(--ink-3);line-height:1.7}
+
+.dk-recent{display:flex;flex-direction:column}
+.dk-out{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:12px}
+.dk-out:last-child{border-bottom:0}
+.dk-out .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+.dk-out .mt{color:var(--ink-3);font-size:10.5px}
+.dk-out .sp{margin-inline-start:auto;display:flex;gap:6px}
+.dk-mini{height:26px;padding:0 9px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);
+  font:inherit;font-size:11px;color:var(--ink-2);cursor:pointer}
+.dk-mini:hover{border-color:var(--accent-line);color:var(--accent)}
+
+/* ---------- computer view: no camera, no install banner ---------- */
+html[data-mode="desktop"] #scanCamBtn,
+html[data-mode="desktop"] #scanCamInput,
+html[data-mode="desktop"] .live-cam,
+html[data-mode="desktop"] #camWrap{display:none !important}
+html[data-mode="desktop"] .install-card{display:none !important}
+
+</style>
 </head>
 <body>
 <div class="app">
@@ -1436,7 +1549,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T15:40';
+window.MALAFFI_BUILD = '2026-12-14T15:58';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -8214,7 +8327,7 @@ function init() {
     mk('manifest', 'manifest-v2.webmanifest');
     mk('icon', 'icon-192.png');
     mk('apple-touch-icon', 'icon-192.png');
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    if ('serviceWorker' in navigator) 0 /* sw off in preview */
   }
   if (/[?&]selftest=1/.test(location.search)) window.__selftestDone = selfTest();
 }
@@ -9372,6 +9485,359 @@ const INSTALL_PROMPTS_ON = true;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();
+</script>
+<script id="dk-js">
+/* ===== ملفي — computer view shell (desktop only) ======================
+   Everything here runs on both modes but only draws in desktop mode:
+   the rail and the tab strip are display:none on the phone, and the
+   wrapper collapses to display:contents, so the phone page is the page
+   that was there before. */
+(function () {
+  'use strict';
+  if (window.__dkShell) return;
+  window.__dkShell = true;
+
+  var TOOLS = [
+    { k: 'images',  t: 'صور → PDF',      s: 'من المعرض أو رابط',      ic: 'g', a: '#makePdfBtn',  p: 'M4 7V5h2M20 7V5h-2M4 17v2h2M20 17v2h-2M3 12h18' },
+    { k: 'images',  t: 'مسح مستند',       s: 'صفحة من صورة عندك',      ic: 'y', a: '#scanOpenDoc', p: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4' },
+    { k: 'pdf',     t: 'دمج ملفات',       s: 'PDF وصور في ملف واحد',   ic: 'g', a: '#mergeInput',  p: 'M6 3h8l4 4v14H6zM14 3v4h4M3 9v11h10' },
+    { k: 'pdf',     t: 'تقسيم الصفحات',   s: 'نطاقات أو كل صفحة',      ic: 'g', a: '#splitInput',  p: 'M4 6h10v12H4zM17 8l4 4-4 4' },
+    { k: 'pdf',     t: 'PDF → صور',       s: 'صفحات أو صور مدمجة',     ic: 'w', a: '#pdfImgInput', p: 'M12 4v12M7 11l5 5 5-5M5 20h14' },
+    { k: 'pdf',     t: 'ضغط الملف',       s: 'تصغير الحجم',            ic: 'y', a: '#shrinkInput', p: 'M4 14l4-4 4 4 3-3 5 5M4 20h16M16 4v6M13 7h6' },
+    { k: 'edit',    t: 'تعديل الصفحات',   s: 'نص وصور وترتيب',         ic: 'g', a: '#editInput',   p: 'M4 17l9-9 3 3-9 9H4zM14 5l3-1 3 3-1 3' },
+    { k: 'edit',    t: 'املأ فورم',       s: 'كتابة على النموذج',      ic: 'g', a: '#formInput',   p: 'M5 4h14v16H5zM8 9h8M8 13h5' },
+    { k: 'convert', t: 'تحويل صيغ الصور', s: 'HEIC · PNG · JPG',       ic: 'y', a: '#convInput',   p: 'M4 8h10l-3-3M20 16H10l3 3' },
+    { k: 'convert', t: 'تصغير الصور',     s: 'ضغط صور للرفع',          ic: 'g', a: '#pickShrinkBtn', p: 'M4 14l4-4 4 4 3-3 5 5M4 20h16' },
+    { k: 'edit',    t: 'بحث داخل الصور',  s: 'نص عربي وإنجليزي',       ic: 'g', a: '#editText',    p: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4' }
+  ];
+
+  var ICON = {
+    home: 'M4 11l8-7 8 7v9H4z',
+    img: 'M3.5 5h17v14h-17zM3.5 16l5-4 3.4 3 2.7-2.4 5.4 4',
+    pdf: 'M6 3h8l4 4v14H6zM14 3v4h4',
+    edit: 'M4 20h4L19.5 8.5a2.1 2.1 0 00-3-3L5 17v3zM14.5 6.5l3 3',
+    conv: 'M4 9a8 8 0 0113.5-4.5L20 7M20 4v3.5h-3.5M20 15a8 8 0 01-13.5 4.5L4 17M4 20v-3.5h3.5',
+    set: 'M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM12 4v2M12 18v2M4 12h2M18 12h2M6.6 6.6l1.4 1.4M16 16l1.4 1.4M17.4 6.6L16 8M8 16l-1.4 1.4'
+  };
+  function svg(d) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  }
+
+  var state = { open: [], built: false, active: 'home' };
+
+  function isDesk() { return document.documentElement.getAttribute('data-mode') === 'desktop'; }
+  function el(id) { return document.getElementById(id); }
+
+  /* ---------- the shell ---------- */
+  function build() {
+    if (state.built) return;
+    var app = document.querySelector('.app'), main = document.querySelector('main');
+    if (!app || !main) return;
+
+    var row = document.createElement('div'); row.className = 'dk-row';
+
+    var rail = document.createElement('aside'); rail.className = 'dk-rail'; rail.id = 'dkRail';
+    rail.innerHTML =
+      '<div class="dk-it" data-go="home">' + svg(ICON.home) + 'الرئيسية</div>' +
+      '<div class="dk-it" data-go="images">' + svg(ICON.img) + 'صور → PDF</div>' +
+      '<div class="dk-it" data-go="pdf">' + svg(ICON.pdf) + 'ملفات PDF</div>' +
+      '<div class="dk-it" data-go="edit">' + svg(ICON.edit) + 'تعديل</div>' +
+      '<div class="dk-it" data-go="convert">' + svg(ICON.conv) + 'تحويل</div>' +
+      '<div class="dk-sep"></div>' +
+      '<div class="dk-it" data-go="settings">' + svg(ICON.set) + 'الإعدادات</div>' +
+      '<div class="dk-note">الملفات محفوظة على <b>جهازك</b><br>مفيش رفع لأي سيرفر</div>';
+
+    var mainWrap = document.createElement('div'); mainWrap.className = 'dk-main';
+    var tabs = document.createElement('div'); tabs.className = 'dk-tabs'; tabs.id = 'dkTabs';
+
+    main.parentNode.insertBefore(row, main);
+    row.appendChild(rail);
+    row.appendChild(mainWrap);
+    mainWrap.appendChild(tabs);
+    mainWrap.appendChild(main);
+
+    /* the home board lives with the other views */
+    var home = document.createElement('section');
+    home.className = 'view'; home.id = 'view-home';
+    home.innerHTML = '<div class="dk-board">' +
+      '<div><div class="dk-h"><h2>مشروعك</h2><span class="n" id="dkProjN"></span></div>' +
+        '<div class="dk-proj" id="dkProj"></div></div>' +
+      '<div><div class="dk-h"><h2>الأدوات</h2><span class="n">كل الأدوات تعمل من غير إنترنت</span></div>' +
+        '<div class="dk-tiles" id="dkTiles"></div></div>' +
+      '<div><div class="dk-h"><h2>آخر الملفات</h2><span class="sp"><button class="dk-mini" id="dkOutClear" type="button">مسح الكل</button></span></div>' +
+        '<div class="card" style="padding:10px 14px"><div class="dk-recent" id="dkOut"></div></div></div>' +
+      '</div>';
+    main.insertBefore(home, main.firstChild);
+
+    rail.addEventListener('click', function (e) {
+      var it = e.target.closest('.dk-it'); if (!it) return;
+      var go = it.getAttribute('data-go');
+      if (go === 'settings') { var s = el('tabSettings'); if (s) s.click(); return; }
+      if (go === 'home') goHome(); else goTool(go);
+    });
+
+    tabs.addEventListener('click', function (e) {
+      var t = e.target.closest('.dk-tab'); if (!t) return;
+      if (e.target.closest('.x')) {
+        var k = t.getAttribute('data-tab');
+        var wasActive = state.active === k;
+        state.open = state.open.filter(function (x) { return x !== k; });
+        if (wasActive) goHome(); else paintTabs();
+        return;
+      }
+      var name = t.getAttribute('data-tab');
+      if (name === 'home') goHome(); else goTool(name);
+    });
+
+    el('dkTiles').addEventListener('click', function (e) {
+      var tile = e.target.closest('.dk-tile'); if (!tile) return;
+      openTool(tile.getAttribute('data-k'), tile.getAttribute('data-a'));
+    });
+
+    el('dkOutClear').addEventListener('click', function () { clearOut().then(paintOut); });
+
+    state.built = true;
+    paintTiles();
+    goHome();
+  }
+
+  /* ---------- navigation ---------- */
+  function goHome() {
+    ['images', 'pdf', 'edit', 'convert'].forEach(function (n) {
+      var v = el('view-' + n); if (v) v.hidden = true;
+    });
+    var h = el('view-home'); if (h) h.hidden = false;
+    state.active = 'home';
+    document.querySelectorAll('.tab[data-tab]').forEach(function (b) { b.classList.remove('is-on'); });
+    window.scrollTo(0, 0);
+    paintRail('home'); paintTabs();
+    paintHome();
+  }
+
+  function goTool(name) {
+    /* the app's own tab click does not take a scripted click in this page, so call
+       its switcher straight when it is there and fall back to the button */
+    if (typeof setTab === 'function') setTab(name);
+    else {
+      var b = document.querySelector('.tab[data-tab="' + name + '"]');
+      if (b) b.click();
+    }
+    var h = el('view-home'); if (h) h.hidden = true;
+    state.active = name;
+    if (state.open.indexOf(name) < 0) state.open.push(name);
+    paintRail(name); paintTabs();
+    window.scrollTo(0, 0);
+  }
+
+  function openTool(name, anchor) {
+    goTool(name);
+    if (!anchor) return;
+    var a = document.querySelector(anchor);
+    if (!a) return;
+    var card = a.closest('.card') || a;
+    setTimeout(function () { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+  }
+
+  function paintRail(active) {
+    var rail = el('dkRail'); if (!rail) return;
+    rail.querySelectorAll('.dk-it').forEach(function (it) {
+      it.classList.toggle('is-on', it.getAttribute('data-go') === active);
+    });
+  }
+
+  function paintTabs() {
+    var box = el('dkTabs'); if (!box) return;
+    var curName = state.active || 'home';
+    var list = ['home'].concat(state.open);
+    box.innerHTML = list.map(function (k) {
+      var t = k === 'home' ? 'الرئيسية' : labelOf(k);
+      var d = k === 'home' ? ICON.home : (k === 'pdf' ? ICON.pdf : k === 'edit' ? ICON.edit : k === 'convert' ? ICON.conv : ICON.img);
+      return '<div class="dk-tab' + (curName === k ? ' is-on' : '') + '" data-tab="' + k + '">' +
+        svg(d) + '<span class="nm">' + t + '</span>' + (k === 'home' ? '' : '<span class="x">✕</span>') + '</div>';
+    }).join('');
+  }
+
+  function labelOf(k) {
+    return { images: 'صور → PDF', pdf: 'ملفات PDF', edit: 'تعديل', convert: 'تحويل' }[k] || k;
+  }
+
+  /* ---------- home board ---------- */
+  function paintTiles() {
+    var box = el('dkTiles'); if (!box) return;
+    box.innerHTML = TOOLS.map(function (t) {
+      return '<div class="dk-tile" data-k="' + t.k + '" data-a="' + t.a + '">' +
+        '<div class="ic dk-ic-' + t.ic + '">' + svg(t.p) + '</div>' +
+        '<div class="t">' + t.t + '</div><div class="s">' + t.s + '</div></div>';
+    }).join('');
+  }
+
+  function project() {
+    try { return (typeof state !== 'undefined' && state && state.project) ? state.project : null; }
+    catch (e) { return null; }
+  }
+
+  function paintHome() {
+    var host = el('dkProj'); if (!host) return;
+    var p = project() || [];
+    var n = el('dkProjN');
+    if (n) n.textContent = p.length ? p.length + ' صورة' : 'مفيش صور لسه';
+    if (!p.length) {
+      host.innerHTML = '<div class="dk-empty">مفيش صور في المشروع. ابدأ من «صور → PDF» فوق، أو من أداة تحت.</div>';
+      paintOut(); return;
+    }
+    var thumbs = p.slice(0, 5).map(function (it) {
+      return '<img alt="" src="' + (it.url || it.thumb || '') + '">';
+    }).join('');
+    var more = p.length > 5 ? '<div class="more">+' + (p.length - 5) + '</div>' : '';
+    host.innerHTML = '<div class="row"><div class="thumbs">' + thumbs + more + '</div>' +
+      '<div class="txt"><b>المشروع اللي شغال عليه</b><p>' + p.length + ' صورة — محفوظة على جهازك، وهتفتح زي ما هي</p></div>' +
+      '<button class="btn btn-primary btn-sm" id="dkResume" type="button">كمّل شغلك</button></div>';
+    var r = el('dkResume');
+    if (r) r.addEventListener('click', function () { openTool('images', '#makePdfBtn'); });
+    paintOut();
+  }
+
+  /* ---------- produced files ---------- */
+  var DB = 'malaffi-out', STORE = 'files', CAP = 10;
+  function db() {
+    return new Promise(function (res, rej) {
+      var r; try { r = indexedDB.open(DB, 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = function () { r.result.createObjectStore(STORE, { keyPath: 'id' }); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function put(rec) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(rec);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function all() {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var tx = d.transaction(STORE, 'readonly'), out = [];
+        tx.objectStore(STORE).openCursor().onsuccess = function (e) {
+          var c = e.target.result;
+          if (c) { out.push(c.value); c.continue(); } else res(out);
+        };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    }).catch(function () { return []; });
+  }
+  function del(id) {
+    return db().then(function (d) {
+      return new Promise(function (res) {
+        var tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
+  function clearOut() {
+    return db().then(function (d) {
+      return new Promise(function (res) {
+        var tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function record(blob, name) {
+    try {
+      var rec = { id: 'o' + Date.now() + Math.random().toString(36).slice(2, 6), name: name || 'ملف', size: blob.size || 0, type: blob.type || '', ts: Date.now(), blob: blob };
+      put(rec).then(function () { return all(); }).then(function (rows) {
+        rows.sort(function (a, b) { return b.ts - a.ts; });
+        rows.slice(CAP).forEach(function (r) { del(r.id); });
+        if (!el('view-home').hidden) paintOut();
+      }).catch(function () {});
+    } catch (e) { /* a log is a convenience, never a blocker */ }
+  }
+
+  function fmtSize(b) {
+    if (!b) return '';
+    if (b > 1048576) return (b / 1048576).toFixed(1).replace('.0', '') + ' ميجا';
+    return Math.max(1, Math.round(b / 1024)) + ' كيلو';
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts), h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12;
+    return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+  }
+
+  function paintOut() {
+    var box = el('dkOut'); if (!box) return;
+    all().then(function (rows) {
+      rows.sort(function (a, b) { return b.ts - a.ts; });
+      if (!rows.length) {
+        box.innerHTML = '<div class="dk-empty" style="padding:8px 0">مفيش ملفات اتعملت لسه. أول ملف تعمله هيظهر هنا وتقدر تنزّله تاني.</div>';
+        return;
+      }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="dk-out" data-id="' + r.id + '">' +
+          svg(ICON.pdf) + '<span class="nm">' + (r.name || 'ملف') + '</span>' +
+          '<span class="mt">' + fmtSize(r.size) + ' · ' + fmtTime(r.ts) + '</span>' +
+          '<span class="sp"><button class="dk-mini" data-act="dl" type="button">نزّل</button>' +
+          '<button class="dk-mini" data-act="rm" type="button">مسح</button></span></div>';
+      }).join('');
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var row = e.target.closest ? e.target.closest('.dk-out') : null;
+    if (!row) return;
+    var act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (!act) return;
+    var id = row.getAttribute('data-id');
+    all().then(function (rows) {
+      var rec = rows.filter(function (r) { return r.id === id; })[0];
+      if (!rec) return;
+      if (act === 'dl' && rec.blob) {
+        var url = URL.createObjectURL(rec.blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = rec.name || 'file'; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
+      }
+      if (act === 'rm') del(id).then(paintOut);
+    });
+  }, true);
+
+  /* every produced file passes through downloadBlob: one hook covers all tools */
+  function hookDownload() {
+    if (typeof window.downloadBlob !== 'function' || window.downloadBlob.__dk) return;
+    var orig = window.downloadBlob;
+    var wrapped = function (blob, name) {
+      try { record(blob, name); } catch (e) { /* ignore */ }
+      return orig.apply(this, arguments);
+    };
+    wrapped.__dk = true;
+    window.downloadBlob = wrapped;
+  }
+
+  /* ---------- boot ---------- */
+  function start() {
+    build();
+    hookDownload();
+    paintHome();
+    /* the app re-applies the mode on resize; the shell follows it */
+    window.addEventListener('resize', function () { if (isDesk()) paintHome(); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(start, 0); });
+  else setTimeout(start, 0);
+
+  /* the project list changes whenever photos are added or removed */
+  window.addEventListener('malaffi:project', function () { if (isDesk()) paintHome(); });
+})();
+
 </script>
 </body>
 </html>

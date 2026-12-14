@@ -1,12 +1,14 @@
 <div align="center">
 
+<a href="https://github.com/Ahmed-Elashrey/malaffi/releases/latest/download/malaffi.apk">
+  <img src="docs/download-button.png" alt="نزّل أحدث إصدار (1.2)" width="320">
+</a>
+
+[كل الإصدارات](https://github.com/Ahmed-Elashrey/malaffi/releases)
+
 # ملفّي
 
 **حوّل صورك وملفاتك إلى PDF، وادمج وقسّم ملفات PDF، وحوّل صيغ الصور، ودوّر جوه الصور بالعربي، كله على تليفونك ومن غير إنترنت.**
-
-[![تحميل التطبيق](https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84-%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Ahmed-Elashrey/malaffi/releases/latest)
-
-### [⬇️ تحميل آخر إصدار (APK)](https://github.com/Ahmed-Elashrey/malaffi/releases/latest)
 
 *Android app that turns your photos and documents into clean PDFs: image to PDF, merge, split, image format conversion and Arabic OCR search, all on-device and fully offline.*
 

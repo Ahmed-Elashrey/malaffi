@@ -7888,8 +7888,6 @@ function init() {
     const b = ev.target.closest('[data-out]');
     if (b) void siteLogout(b.getAttribute('data-out'));
   });
-  void probeLogins();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { void probeLogins(); } });
   if ($('#pasteBtn')) $('#pasteBtn').addEventListener('click', () => { void onPaste(); });
   if ($('#sendToSosu')) $('#sendToSosu').addEventListener('click', () => {
     const field = $('#postUrl');

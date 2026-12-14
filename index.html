@@ -615,6 +615,55 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
     transition-duration:.001ms !important;scroll-behavior:auto !important}
 }
 </style>
+<style id="phone-home-css">
+/* ===== the phone home: the app's own tools board, with the app's control shapes =====
+   Everything here is scoped to the phone page. The computer view has its own shell. */
+html:not([data-mode="desktop"]) #view-board{display:block}
+html:not([data-mode="desktop"]) #view-board[hidden]{display:none}
+.pb-head{display:flex;align-items:center;gap:9px;margin:2px 2px 10px}
+.pb-head h2{font-size:15px;font-weight:700;margin:0}
+.pb-head .n{font-size:11px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:20px;padding:1px 8px}
+.pb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pb-tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 11px;
+  display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:start;font-family:inherit;
+  box-shadow:0 1px 2px rgba(20,30,28,.04);transition:transform .12s ease,border-color .15s ease}
+.pb-tile:active{transform:scale(.985);border-color:var(--accent-line)}
+.pb-tile .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.pb-tile .ic svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none}
+.pb-tile .t{font-size:12.5px;font-weight:600;line-height:1.35;color:var(--ink)}
+.pb-tile .s{font-size:10.5px;color:var(--ink-3);line-height:1.5}
+.pb-g{background:var(--accent-soft);color:var(--accent)}
+.pb-y{background:#FBF0CF;color:#8a6a12}
+.pb-w{background:var(--warn-soft);color:var(--warn)}
+.pb-sec{display:flex;align-items:center;gap:9px;margin:18px 2px 10px}
+.pb-sec h2{font-size:15px;font-weight:700;margin:0}
+.pb-recent{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;
+  font-size:12px;color:var(--ink-3);box-shadow:0 1px 2px rgba(20,30,28,.04)}
+
+/* the phone's controls take the app's shapes: a rectangle with a hairline edge */
+html:not([data-mode="desktop"]) .btn{border-radius:12px;padding:12px 16px;min-height:46px;
+  font-size:14px;font-weight:600;border:1px solid transparent;box-shadow:0 1px 2px rgba(20,30,28,.05)}
+html:not([data-mode="desktop"]) .btn-primary{background:var(--accent);color:var(--accent-ink);
+  border-color:var(--accent);box-shadow:0 1px 2px rgba(46,111,97,.22)}
+html:not([data-mode="desktop"]) .btn-line{background:var(--surface);color:var(--ink);
+  border-color:var(--line);box-shadow:none}
+html:not([data-mode="desktop"]) .btn-soft{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+html:not([data-mode="desktop"]) .btn-sm{border-radius:9px;padding:8px 12px;min-height:36px;font-size:12.5px}
+html:not([data-mode="desktop"]) .btn svg{width:17px;height:17px;stroke-width:1.7}
+html:not([data-mode="desktop"]) .card{border-radius:14px;box-shadow:0 1px 2px rgba(20,30,28,.04)}
+html:not([data-mode="desktop"]) .card-h h2{font-size:14px}
+html:not([data-mode="desktop"]) input[type=text],
+html:not([data-mode="desktop"]) input[type=number],
+html:not([data-mode="desktop"]) input[type=password],
+html:not([data-mode="desktop"]) select,
+html:not([data-mode="desktop"]) textarea{border-radius:10px;min-height:42px;padding:10px 12px;font-size:13.5px}
+html:not([data-mode="desktop"]) .vol-btn{border-radius:10px;width:40px;height:40px;font-size:18px;
+  background:var(--surface);border:1px solid var(--line);box-shadow:none}
+html:not([data-mode="desktop"]) .tabbar .inner{border-radius:14px;border:1px solid var(--line);
+  box-shadow:0 6px 18px rgba(20,30,28,.08)}
+html:not([data-mode="desktop"]) .tab{border-radius:10px;font-size:11.5px;font-weight:600}
+</style>
 <style id="dk-css">
 /* ===== ملفي — computer view shell =====================================
    The phone page is untouched: every rule here is scoped to
@@ -845,6 +894,59 @@ html[data-mode="desktop"] .install-card{display:none !important}
   </header>
 
   <main>
+    <!-- ============ الرئيسية: لوحة الأدوات ============ -->
+    <section class="view" id="view-board" hidden>
+      <div class="pb-head"><h2>الأدوات</h2><span class="n">كل الأدوات تعمل من غير إنترنت</span></div>
+      <div class="pb-grid">
+        <button class="pb-tile" type="button" data-k="images">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h2M20 7V5h-2M4 17v2h2M20 17v2h-2M3 12h18"/></svg></span>
+          <span class="t">صور → PDF</span><span class="s">من المعرض أو رابط</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="images">
+          <span class="ic pb-y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span>
+          <span class="t">مسح مستند</span><span class="s">صفحة من صورة عندك</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="pdf">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4M3 9v11h10"/></svg></span>
+          <span class="t">دمج ملفات</span><span class="s">PDF وصور في ملف واحد</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="pdf">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10v12H4zM17 8l4 4-4 4"/></svg></span>
+          <span class="t">تقسيم الصفحات</span><span class="s">نطاقات أو كل صفحة</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="pdf">
+          <span class="ic pb-w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg></span>
+          <span class="t">PDF → صور</span><span class="s">صفحات أو صور مدمجة</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="pdf">
+          <span class="ic pb-y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l4-4 4 4 3-3 5 5M4 20h16M16 4v6M13 7h6"/></svg></span>
+          <span class="t">ضغط الملف</span><span class="s">تصغير الحجم</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="edit">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l9-9 3 3-9 9H4zM14 5l3-1 3 3-1 3"/></svg></span>
+          <span class="t">تعديل الصفحات</span><span class="s">نص وصور وترتيب</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="edit">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5zM8 9h8M8 13h5"/></svg></span>
+          <span class="t">املأ فورم</span><span class="s">كتابة على النموذج</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="convert">
+          <span class="ic pb-y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h10l-3-3M20 16H10l3 3"/></svg></span>
+          <span class="t">تحويل صيغ الصور</span><span class="s">HEIC · PNG · JPG</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="convert">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l4-4 4 4 3-3 5 5M4 20h16"/></svg></span>
+          <span class="t">تصغير الصور</span><span class="s">ضغط صور للرفع</span>
+        </button>
+        <button class="pb-tile" type="button" data-k="edit">
+          <span class="ic pb-g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4"/></svg></span>
+          <span class="t">بحث داخل الصور</span><span class="s">نص عربي وإنجليزي</span>
+        </button>
+      </div>
+      <div class="pb-sec"><h2>آخر الملفات</h2></div>
+      <div class="pb-recent" id="pbRecent">مفيش ملفات اتعملت لسه. أول ملف تعمله هيظهر هنا وتقدر تنزّله تاني.</div>
+    </section>
+
     <!-- ============ صور → PDF ============ -->
     <section class="view" id="view-images">
       <div class="card install-card" id="installCard" hidden>
@@ -1650,7 +1752,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T19:56';
+window.MALAFFI_BUILD = '2026-12-14T19:58';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -3296,6 +3398,20 @@ function newProject() {
 }
 
 /* ============ tabs ============ */
+/* the phone's home: the tools board, drawn the way the app's home is drawn */
+function boardShow() {
+  var b = document.getElementById('view-board');
+  if (!b) return;
+  if (document.documentElement.getAttribute('data-mode') === 'desktop') { b.hidden = true; return; }
+  ['images', 'pdf', 'edit', 'convert'].forEach(n => {
+    const v = document.getElementById('view-' + n);
+    if (v) v.hidden = true;
+  });
+  b.hidden = false;
+  $$('.tab[data-tab]').forEach(x => x.classList.toggle('is-on', x.getAttribute('data-tab') === 'images'));
+  window.scrollTo(0, 0);
+}
+window.boardShow = boardShow;
 function setTab(name) {
   const on = document.querySelector('.tab[data-tab].is-on');
   const changed = !on || on.getAttribute('data-tab') !== name;
@@ -8137,7 +8253,20 @@ function init() {
   const vd = $('#volDown'), vu = $('#volUp');
   if (vd) vd.addEventListener('pointerdown', e => { e.preventDefault(); volNudge(-VOL_STEP); });
   if (vu) vu.addEventListener('pointerdown', e => { e.preventDefault(); volNudge(VOL_STEP); });
-  $$('.tab[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
+  $$('.tab[data-tab]').forEach(b => b.addEventListener('click', () => {
+    /* on the phone the first tab is the home board, and the board's own tiles open
+       the tools; on the computer the shell drives all of this */
+    if (b.getAttribute('data-tab') === 'images' && document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
+    else setTab(b.getAttribute('data-tab'));
+  }));
+  /* a tile on the phone's board opens its tool and puts the board away */
+  $$('#view-board .pb-tile').forEach(t => t.addEventListener('click', () => {
+    const b = document.getElementById('view-board');
+    if (b) b.hidden = true;
+    setTab(t.getAttribute('data-k'));
+  }));
+  /* the phone opens on the board; the computer view opens on the shell's own home */
+  if (document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
 
   /* the link card is gone: its controls are bound only if they are on the page, so a
      missing one can never stop the bindings that come after it */

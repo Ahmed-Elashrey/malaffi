@@ -1807,7 +1807,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T22:47';
+window.MALAFFI_BUILD = '2026-12-14T22:49';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7784,13 +7784,20 @@ function paintAppNote() {
   } catch (e) { standalone = false; }
   el.hidden = !!(SESS.inApp || standalone);
 }
-/* «من رابط» is back, in the app only: the shell serves the photo list from its own
-   local server, and the website has no such door yet, so the card stays hidden there. */
+/* «من رابط» is back everywhere: inside the app the shell serves the post's photo list
+   from its own local server, and on the website the page reads the post's embed page
+   through a relay. */
 const LINK_SECTION_ON = true;
 function paintLinkCard() {
   var card = document.getElementById('linkCard');
-  if (card) card.hidden = !(LINK_SECTION_ON && SESS.inApp);
+  if (card) card.hidden = !LINK_SECTION_ON;
 }
+/* the card is drawn at boot as well as on a language switch: on the website nothing
+   else asks for it, so without this it would stay hidden for good */
+try {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintLinkCard);
+  else paintLinkCard();
+} catch (e) { /* the card stays hidden rather than breaking the page */ }
 function paintSites() {
   paintAppNote();
   paintLinkCard();
@@ -8048,34 +8055,97 @@ function showDiag(text) {
   el.textContent = text || '';
   el.hidden = !text;
 }
-/* the shell serves the photo list from its own local server, so the page never talks
-   to Facebook itself: it asks for the post, then downloads the images it was given.
-   Anything that does not arrive is dropped without a word. */
+/* the shell serves the photo list from its own local server; the website asks a relay
+   for the post's embed page instead, because the page itself cannot read Facebook */
+async function fbPostHtml(url) {
+  var embed = 'https://www.facebook.com/plugins/post.php?href=' + encodeURIComponent(url) + '&width=500';
+  try {
+    /* the header is required: without it the relay answers in markdown and the ld+json
+       blocks - which is where the pictures are - are gone */
+    var res = await timedFetch('https://r.jina.ai/' + embed, { headers: { 'x-respond-with': 'html' } }, 20000);
+    if (res && res.ok) {
+      var t = await res.text();
+      if (t && t.length > 200) return t;
+    }
+  } catch (e) { /* the relay may be down: the second one is slower but returns the page */ }
+  try {
+    var r2 = await timedFetch('https://api.allorigins.win/get?url=' + encodeURIComponent(embed), {}, 26000);
+    if (r2 && r2.ok) {
+      var j = await r2.json();
+      if (j && j.contents) return String(j.contents);
+    }
+  } catch (e) { /* nothing else to try */ }
+  return '';
+}
+/* multi-photo posts list the pictures in ld+json at 1440x960; a single-photo post has
+   none, and its picture is the one scontent image that is not the page's avatar */
+function fbPhotosFromHtml(html) {
+  var out = [];
+  var re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi, m;
+  while ((m = re.exec(html))) {
+    var raw = (m[1] || '').trim();
+    if (!raw) continue;
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) { continue; }
+    var nodes = Array.isArray(data) ? data : [data];
+    nodes.forEach(function (node) {
+      var imgs = node && node.image;
+      if (!imgs) return;
+      if (!Array.isArray(imgs)) imgs = [imgs];
+      imgs.forEach(function (im) {
+        var u = typeof im === 'string' ? im : (im && (im.contentUrl || im.url));
+        if (u && /^https?:/i.test(u)) out.push(String(u).replace(/\\\//g, '/'));
+      });
+    });
+  }
+  if (!out.length) {
+    var ire = /<img[^>]+src=["']([^"']+)["']/gi, mm;
+    while ((mm = ire.exec(html))) {
+      var src = (mm[1] || '').replace(/&amp;/g, '&');
+      if (!/scontent/i.test(src)) continue;
+      if (/t39\.30808-1/.test(src)) continue;   /* the page avatar, not the photo */
+      out.push(src);
+    }
+  }
+  var seen = {};
+  return out.filter(function (u) { if (seen[u]) return false; seen[u] = 1; return true; });
+}
+/* one road for both: find the picture addresses, then download them. Anything that does
+   not arrive is dropped without a word. */
 async function runFbPhotos() {
   var input = document.getElementById('postUrl');
   var url = normalizeUrl(input ? input.value : '');
   if (!url) { toast('اكتب رابط صحيح'); return; }
   busy(true, 'بفتح الرابط…', 'ممكن ياخد شوية ثواني');
-  var data = null;
-  try {
-    var r = await fetch('/__fbphotos?u=' + encodeURIComponent(url), { cache: 'no-store' });
-    if (r.ok) data = await r.json();
-  } catch (e) { data = null; }
-  /* no list, a video post, or a post with nothing in it: the screen says nothing */
-  if (!data || !data.ok || data.video || data.why === 'none' || !data.photos || !data.photos.length) {
-    busy(false);
-    return;
+  var photos = [];
+  if (SESS.inApp) {
+    var data = null;
+    try {
+      var r = await fetch('/__fbphotos?u=' + encodeURIComponent(url), { cache: 'no-store' });
+      if (r.ok) data = await r.json();
+    } catch (e) { data = null; }
+    /* no list, a video post, or a post with nothing in it: the screen says nothing */
+    if (!data || !data.ok || data.video || data.why === 'none' || !data.photos || !data.photos.length) {
+      busy(false);
+      return;
+    }
+    photos = data.photos;
+  } else {
+    var html = await fbPostHtml(url);
+    if (!html) { busy(false); return; }
+    photos = fbPhotosFromHtml(html).map(function (u) { return { u: u }; });
+    if (!photos.length) { busy(false); return; }
   }
   var files = [];
-  for (var i = 0; i < data.photos.length; i++) {
-    var ph = data.photos[i] || {};
+  for (var i = 0; i < photos.length; i++) {
+    var ph = photos[i] || {};
     if (!ph.u) continue;
     var blob = null;
     try { blob = await fetchImageBlob(ph.u); } catch (e) { blob = null; }
     if (!blob || !blob.size) continue;
     var ext = /png/i.test(blob.type || '') ? 'png' : 'jpg';
     try { files.push(new File([blob], 'photo-' + (i + 1) + '.' + ext, { type: blob.type || 'image/jpeg' })); }
-    catch (e) { /* an engine without File keeps the blob route */ files.push(blob); }
+    catch (e) { files.push(blob); }
   }
   busy(false);
   if (!files.length) return;

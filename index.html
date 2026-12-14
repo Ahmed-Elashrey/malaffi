@@ -1786,7 +1786,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T21:22';
+window.MALAFFI_BUILD = '2026-12-14T21:27';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2313,6 +2313,25 @@ function themeSet(pref) {
   /* its own sound, chosen by the appearance that is now showing */
   sndTheme(themePref);
 }
+/* while the settings are open he is standing on them, so the bar says so: the settings
+   entry takes the highlight and the tab he came from gives it up, and closing puts it
+   back exactly where it was. Nothing here ever picks a tab of its own. */
+let settingsFrom = null;
+function settingsMark(on) {
+  const setBtn = $('#tabSettings');
+  const tabs = $$('.tab[data-tab]');
+  if (on) {
+    const cur = tabs.find(t => t.classList.contains('is-on'));
+    settingsFrom = cur ? cur.getAttribute('data-tab') : 'home';
+    tabs.forEach(t => t.classList.remove('is-on'));
+    if (setBtn) setBtn.classList.add('is-on');
+    return;
+  }
+  if (setBtn) setBtn.classList.remove('is-on');
+  const back = settingsFrom || 'home';
+  settingsFrom = null;
+  tabs.forEach(t => t.classList.toggle('is-on', t.getAttribute('data-tab') === back));
+}
 function settingsOpen() {
   const el = $('#settings');
   if (!el) return;
@@ -2323,13 +2342,15 @@ function settingsOpen() {
   /* the audio device is opened here rather than on his first drag, so nothing is paid
      for at the moment he touches the slider */
   if (state.sound) { try { sndCtx(); } catch (e) { /* no audio here, and that is fine */ } }
-  if (!was) sndNav();
+  if (!was) { settingsMark(true); sndNav(); }
 }
 function settingsClose() {
   const el = $('#settings');
   if (!el) return;
+  const wasOpen = !el.hidden;
   el.hidden = true;
   document.documentElement.classList.remove('no-scroll');
+  if (wasOpen) settingsMark(false);
 }
 
 /* ============ ui bits ============ */
@@ -10313,6 +10334,9 @@ const INSTALL_PROMPTS_ON = true;
     pop.hidden = false;
     if (veil) veil.hidden = false;
     popIsOpen = true;
+    /* while the settings are open the rail shows him standing on them, the same way the
+       phone bar does; closing puts the highlight back on the tool he was on */
+    paintRail('settings');
     placePop();
     if (typeof window.sndNav === 'function') { try { window.sndNav(); } catch (e) { /* silent */ } }
   }
@@ -10321,6 +10345,7 @@ const INSTALL_PROMPTS_ON = true;
     var pop = el('dkPop'), veil = el('dkPopVeil');
     if (pop) pop.hidden = true;
     if (veil) veil.hidden = true;
+    if (popIsOpen) paintRail(state.active || 'home');
     popIsOpen = false;
   }
 

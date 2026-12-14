@@ -817,6 +817,10 @@ html[data-mode="desktop"] #langSheet .sx-body{padding:12px}
 .dk-keys kbd{font-family:inherit;font-size:11px;font-weight:700;background:var(--surface-2);
   border:1px solid var(--line);border-block-end-width:2px;border-radius:6px;padding:2px 7px;color:var(--ink)}
 
+/* ---------- inside the Windows app ---------- */
+/* there is no phone page to switch to, so the switch is not there at all */
+html[data-app] .mode-strip{display:none !important}
+
 /* ---------- computer view: no camera, no install banner ---------- */
 html[data-mode="desktop"] #scanCamBtn,
 html[data-mode="desktop"] #scanCamInput,
@@ -1646,7 +1650,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T19:00';
+window.MALAFFI_BUILD = '2026-12-14T19:14';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9508,7 +9512,10 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
        browser left in computer mode on a laptop opened on a phone as the computer
        page: two columns in 390px, cards on top of each other, buttons that cannot be
        pressed, and the switch that would take it back is hidden on a phone. */
-    if (mode === 'desktop' && window.innerWidth < 700) mode = 'phone';
+    /* inside the Windows app there is no phone: the shell is the whole point of it, so
+       the computer page is forced and a narrow window cannot take it away */
+    if (window.__APP) mode = 'desktop';
+    else if (mode === 'desktop' && window.innerWidth < 700) mode = 'phone';
     document.documentElement.setAttribute('data-mode', mode);
     var on = mode === 'desktop';
     var b = document.getElementById('modeBtn');
@@ -9527,9 +9534,12 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   var saved = stored();
   function wanted() { var s = stored(); return s === 'desktop' || s === 'phone' ? s : 'phone'; }
-  apply(saved === 'desktop' || saved === 'phone' ? saved : 'phone');
+  apply(window.__APP ? 'desktop' : (saved === 'desktop' || saved === 'phone' ? saved : 'phone'));
   /* a window that grows or shrinks gets the page that fits it, and keeps the choice */
   window.addEventListener('resize', function () { apply(wanted()); });
+  if (window.__APP) {
+    try { document.documentElement.setAttribute('data-app', '1'); } catch (e) { /* nothing to mark */ }
+  }
   var btn = document.getElementById('modeBtn');
   if (btn) btn.addEventListener('click', function () {
     var want = document.documentElement.getAttribute('data-mode') === 'desktop' ? 'phone' : 'desktop';
@@ -9628,7 +9638,9 @@ const INSTALL_PROMPTS_ON = true;
   var state = { open: [], built: false, active: 'home' };
 
   function isDesk() { return document.documentElement.getAttribute('data-mode') === 'desktop'; }
-  function inApp() { return !!(window.Neutralino && (window.NL_TOKEN || window.NL_APPID)); }
+  /* the app is the app from its first line: the injected flag is there before any
+     script runs, and the shell's own library is the second signal */
+  function inApp() { return !!(window.__APP || (window.Neutralino && window.Neutralino.filesystem) || window.NL_TOKEN || window.NL_APPID); }
   var MINE = { folder: 1, watch: 1, openwith: 1 };
   function el(id) { return document.getElementById(id); }
 
@@ -9705,6 +9717,16 @@ const INSTALL_PROMPTS_ON = true;
     /* the desktop layer opens and closes these views, so it gets the same two doors */
     window.dkGoHome = goHome;
     window.dkGoTool = goTool;
+    /* the shell finishes starting after this script: if the app is only recognisable
+       later, the board is painted again so its tools are not missing */
+    window.dkRepaint = function () { paintTiles(); if (isDesk()) paintHome(); };
+    [150, 500, 1200, 2500, 5000].forEach(function (ms) {
+      setTimeout(function () {
+        if (!inApp()) return;
+        if (document.querySelector('.dk-tile[data-k="folder"]')) return;
+        window.dkRepaint();
+      }, ms);
+    });
     goHome();
   }
 

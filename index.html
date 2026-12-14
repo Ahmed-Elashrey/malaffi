@@ -628,11 +628,11 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>من المعرض لـPDF</h2></div>
         <p class="card-sub">اختار الصور من ملفات الموبايل، وبعدين دوس «اعمل PDF» تحت.</p>
-        <!-- accept="*/*" opens the phone's own file picker. accept="image/*" alone
-             is what sends Android to the Google Photos picker, and a photo that is
-             still in the cloud there cannot be read. The bytes decide later what is
-             a picture, so a wide picker costs nothing. -->
-        <input id="quickGalleryInput" type="file" accept="*/*" data-accepts="image" multiple hidden>
+        <!-- accept="image/*" is what keeps the picker on pictures: with */* the
+             phone offers video and every other file type in the same list. The app
+             passes this accept straight to the system picker, so the filter here is
+             the filter the phone shows. -->
+        <input id="quickGalleryInput" type="file" accept="image/*" data-accepts="image" multiple hidden>
         <button class="btn btn-primary btn-block" id="quickGalleryBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           اختار صور من موبايلك
@@ -676,7 +676,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card" id="addMoreCard" hidden>
         <div class="card-h"><span class="dot"></span><h2>ضيف صور للمشروع</h2></div>
         <p class="card-sub">نسيت صورة؟ ضيفها من هنا بدل ما ترجع من الأول، وهتنضم للي في المشروع.</p>
-        <input id="fileInput" type="file" accept="*/*" data-accepts="image" multiple hidden>
+        <input id="fileInput" type="file" accept="image/*" data-accepts="image" multiple hidden>
         <button class="btn btn-soft btn-block" id="pickImagesBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           ضيف صور للمشروع
@@ -688,7 +688,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <div class="card-h"><span class="dot"></span><h2>مسح مستند — صفحة صفحة</h2></div>
         <p class="card-sub">هنا بتشتغل على المستند: صوّر الصفحات، ظبط الأركان والفلتر، رتّبهم، واختار تحفظه PDF أو صور.</p>
         <input id="scanCamInput" type="file" accept="image/*" capture="environment" hidden>
-        <input id="scanPickInput" type="file" accept="*/*" data-accepts="image" hidden>
+        <input id="scanPickInput" type="file" accept="image/*" data-accepts="image" hidden>
         <div class="row">
           <button class="btn btn-soft btn-sm" id="scanCamBtn" type="button">صوّر صفحة</button>
           <button class="btn btn-line btn-sm" id="scanPickBtn" type="button">افتح من المعرض</button>
@@ -985,7 +985,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>تحويل صيغ الصور</h2></div>
         <p class="card-sub">JPG و PNG و WebP. التحويل بيتم على جهازك، ومفيش رفع لأي مكان.</p>
-        <input id="convInput" type="file" accept="*/*" data-accepts="image" multiple hidden>
+        <input id="convInput" type="file" accept="image/*" data-accepts="image" multiple hidden>
         <button class="btn btn-soft btn-block" id="pickConvBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 13.5-4.5L20 7"/><path d="M20 4v3.5h-3.5"/><path d="M20 15a8 8 0 0 1-13.5 4.5L4 17"/><path d="M4 20v-3.5h3.5"/></svg>
           اختار صور
@@ -1024,7 +1024,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>تصغير حجم الصور</h2></div>
         <p class="card-sub">للمواقع اللي بتحط حد أقصى لحجم الملف. التطبيق يقلل الجودة والأبعاد لحد ما الصورة تبقى تحت الحجم اللي تحدده.</p>
-        <input id="shrinkInput" type="file" accept="*/*" data-accepts="image" multiple hidden>
+        <input id="shrinkInput" type="file" accept="image/*" data-accepts="image" multiple hidden>
         <button class="btn btn-soft btn-block" id="pickShrinkBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H5.5A1 1 0 0 0 4.5 5.5V9M15 4.5h3.5a1 1 0 0 1 1 1V9M9 19.5H5.5a1 1 0 0 1-1-1V15M15 19.5h3.5a1 1 0 0 0 1-1V15"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>
           اختار صور
@@ -1420,7 +1420,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T08:43';
+window.MALAFFI_BUILD = '2026-12-14T09:31';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */

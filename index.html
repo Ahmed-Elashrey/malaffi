@@ -1413,7 +1413,11 @@ html[data-mode="desktop"] .install-card{display:none !important}
 
   <nav class="tabbar" aria-label="أقسام التطبيق">
     <div class="inner">
-      <button class="tab is-on" type="button" data-tab="images">
+      <button class="tab is-on" type="button" data-tab="home" aria-label="الرئيسية">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M9.5 20v-5.5h5V20"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <button class="tab" type="button" data-tab="images">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
         <span>صور → PDF</span>
       </button>
@@ -3424,7 +3428,7 @@ function boardShow() {
     if (v) v.hidden = true;
   });
   b.hidden = false;
-  $$('.tab[data-tab]').forEach(x => x.classList.toggle('is-on', x.getAttribute('data-tab') === 'images'));
+  $$('.tab[data-tab]').forEach(x => x.classList.toggle('is-on', x.getAttribute('data-tab') === 'home'));
   window.scrollTo(0, 0);
 }
 window.boardShow = boardShow;
@@ -8274,7 +8278,8 @@ function init() {
   $$('.tab[data-tab]').forEach(b => b.addEventListener('click', () => {
     /* on the phone the first tab is the home board, and the board's own tiles open
        the tools; on the computer the shell drives all of this */
-    if (b.getAttribute('data-tab') === 'images' && document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
+    var k = b.getAttribute('data-tab');
+    if ((k === 'home' || k === 'images') && document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
     else setTab(b.getAttribute('data-tab'));
   }));
   /* a tile on the phone's board opens its tool and puts the board away */

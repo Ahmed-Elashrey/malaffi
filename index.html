@@ -322,8 +322,10 @@ html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>[id$="Re
 /* the switch only shows where a laptop is likely: the phone keeps its bar as it is,
    and on a laptop it is drawn as an action rather than one of the sections */
 .mode-tab{display:none}
-html[data-mode="desktop"] .mode-tab{border:1px solid var(--line);background:var(--surface-2);margin-inline-start:6px}
+html[data-mode="desktop"] .mode-tab{border:1px solid var(--line);background:var(--surface-2);margin-inline-start:6px;
+  padding:10px 12px;min-width:44px;justify-content:center}
 html[data-mode="desktop"] .mode-tab[aria-pressed="true"]{color:var(--ink-2)}
+html[data-mode="desktop"] .mode-ic{width:20px;height:20px}
 @media (min-width:700px){
   .mode-tab{display:flex}
 }
@@ -1076,9 +1078,8 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 13.5-4.5L20 7"/><path d="M20 4v3.5h-3.5"/><path d="M20 15a8 8 0 0 1-13.5 4.5L4 17"/><path d="M4 20v-3.5h3.5"/></svg>
         <span>تحويل</span>
       </button>
-      <button class="tab mode-tab" id="modeBtn" type="button" aria-pressed="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4" width="18.8" height="12.4" rx="2"/><path d="M8.4 20.2h7.2"/><path d="M12 16.4v3.8"/></svg>
-        <span class="mode-tx">وضع الكمبيوتر</span>
+      <button class="tab mode-tab" id="modeBtn" type="button" aria-pressed="false" aria-label="وضع الكمبيوتر" title="وضع الكمبيوتر">
+        <svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4" width="18.8" height="12.4" rx="2"/><path d="M8.4 20.2h7.2"/><path d="M12 16.4v3.8"/></svg>
       </button>
       <button class="tab" id="tabSettings" type="button" aria-label="إعدادات">
         <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M10.10 4.69 L10.71 1.73 L13.29 1.73 L13.90 4.69 L15.82 5.49 L18.35 3.83 L20.17 5.65 L18.51 8.18 L19.31 10.10 L22.27 10.71 L22.27 13.29 L19.31 13.90 L18.51 15.82 L20.17 18.35 L18.35 20.17 L15.82 18.51 L13.90 19.31 L13.29 22.27 L10.71 22.27 L10.10 19.31 L8.18 18.51 L5.65 20.17 L3.83 18.35 L5.49 15.82 L4.69 13.90 L1.73 13.29 L1.73 10.71 L4.69 10.10 L5.49 8.18 L3.83 5.65 L5.65 3.83 L8.18 5.49 Z M8.85 12.00 a3.15 3.15 0 1 0 6.30 0 a3.15 3.15 0 1 0 -6.30 0 Z"/></svg>
@@ -1419,7 +1420,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T08:34';
+window.MALAFFI_BUILD = '2026-12-14T08:43';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9241,6 +9242,10 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
    kept in this browser once he has made it. */
 (function computerMode() {
   var KEY = 'malaffi.mode';
+  /* the icon is the label: a computer while the page is the phone page, a phone while it
+     is the computer page. The words live on the button's aria-label and title. */
+  var IC_COMPUTER = '<rect x="2.6" y="4" width="18.8" height="12.4" rx="2"/><path d="M8.4 20.2h7.2"/><path d="M12 16.4v3.8"/>';
+  var IC_PHONE = '<rect x="6.4" y="2.6" width="11.2" height="18.8" rx="3"/><path d="M10.3 18.5h3.4"/>';
   function t(x) { try { return (window.__i18n && __i18n.t) ? __i18n.t(x) : x; } catch (e) { return x; } }
   function apply(mode) {
     document.documentElement.setAttribute('data-mode', mode);
@@ -9248,8 +9253,12 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     if (!b) return;
     var on = mode === 'desktop';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    var tx = b.querySelector('.mode-tx');
-    if (tx) tx.textContent = t(on ? 'وضع الموبايل' : 'وضع الكمبيوتر');
+    var ic = b.querySelector('.mode-ic');
+    if (ic) ic.innerHTML = on ? IC_PHONE : IC_COMPUTER;
+    var lab = t(on ? 'وضع الموبايل' : 'وضع الكمبيوتر');
+    b.setAttribute('aria-label', lab);
+    b.setAttribute('title', lab);
+    try { if (window.__installPaint) window.__installPaint(); } catch (e) { /* nothing to repaint */ }
   }
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   var saved = stored();
@@ -9261,11 +9270,20 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     try { localStorage.setItem(KEY, next); } catch (e) { /* private mode: holds for this visit */ }
     try { window.scrollTo(0, 0); } catch (e) { /* older engines */ }
   });
-  try { window.addEventListener('langchange', function () { apply(document.documentElement.getAttribute('data-mode') || 'phone'); }); } catch (e) { /* nothing */ }
+  /* the app repaints its words through langSync, so the button's hidden label follows
+     the language with them */
+  try {
+    var _langSync = window.langSync;
+    window.langSync = function () {
+      if (typeof _langSync === 'function') _langSync();
+      apply(document.documentElement.getAttribute('data-mode') || 'phone');
+    };
+  } catch (e) { /* nothing to follow */ }
 })();
-/* The site's own way to hand the app to someone: the banner at the top of the page and
-   the same row in settings. It is hidden inside the app itself, where there is nothing
-   to install, and once he closes it, it stays closed on that phone. */
+/* The app-download button is off the site by his word: the banner at the top of the page
+   and the row in settings both go. The markup and this code stay, so setting this back to
+   true brings them back exactly as they were. */
+const INSTALL_PROMPTS_ON = true;
 (function installBanner() {
   var KEY = 'malaffi.install.dismissed';
   function run() {
@@ -9280,9 +9298,13 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     } catch (e) { inApp = false; }
     var closed = false;
     try { closed = localStorage.getItem(KEY) === '1'; } catch (e) { closed = false; }
-    var show = !inApp && !closed;
+    /* while computer mode is on he is reading the page on the machine the app would run
+       on, so neither the banner nor the row in settings asks him to install it */
+    var computer = document.documentElement.getAttribute('data-mode') === 'desktop';
+    var show = INSTALL_PROMPTS_ON && !inApp && !closed && !computer;
     if (card) card.hidden = !show;
     if (row) row.hidden = !show;
+    window.__installPaint = run;
     var x = document.getElementById('installDismiss');
     if (x) x.addEventListener('click', function () {
       if (card) card.hidden = true;

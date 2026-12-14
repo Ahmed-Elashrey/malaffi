@@ -1613,7 +1613,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T18:50';
+window.MALAFFI_BUILD = '2026-12-14T18:51';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -8391,7 +8391,7 @@ function init() {
     mk('manifest', 'manifest-v2.webmanifest');
     mk('icon', 'icon-192.png');
     mk('apple-touch-icon', 'icon-192.png');
-    if ('serviceWorker' in navigator) 0 /* sw off in preview */
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
   if (/[?&]selftest=1/.test(location.search)) window.__selftestDone = selfTest();
 }

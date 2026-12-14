@@ -1,4 +1,4 @@
-const CACHE = 'malaffi-hosted-v92';
+const CACHE = 'malaffi-hosted-v93';
 /* Only the page and its icons are fetched up front. Everything else (the PDF libraries,
    the OCR engine and its data, the HEIC decoder) is cached the first time a feature
    actually asks for it, so opening the app does not pull megabytes in the background.

@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F4F3EE">
 <meta name="color-scheme" content="light dark">
+<script>/* the language is decided before the first paint too: in English the page hides
+   until the words are translated, so an Arabic line can never be seen for a frame. */
+(function(){try{
+  var l=localStorage.getItem('malaffi.lang')||'ar';
+  if(l==='en'){
+    document.documentElement.setAttribute('data-lang','en');
+    document.documentElement.setAttribute('dir','ltr');
+    document.documentElement.classList.add('i18n-wait');
+  }
+}catch(e){}})();
+</script>
+<style>html.i18n-wait body{visibility:hidden}</style>
 <script>/* the theme is decided before the first paint: the choice the app saved, then the
    phone's own setting, and only then light. Without this the page paints light first,
    so a dark-mode refresh flashed cream for a few frames. */
@@ -1786,7 +1798,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T21:35';
+window.MALAFFI_BUILD = '2026-12-14T21:38';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9161,6 +9173,8 @@ function dropRoute(x, y, files) {
     walkText(document.body);
     walkAttrs(document.body);
     document.documentElement.setAttribute('lang', lang() === 'en' ? 'en' : 'ar');
+    /* the words are translated: the page may show itself now */
+    document.documentElement.classList.remove('i18n-wait');
     var bs = document.querySelectorAll('[data-lang]');
     for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('is-on', bs[i].getAttribute('data-lang') === lang());
   }
@@ -9184,17 +9198,19 @@ function dropRoute(x, y, files) {
      not in the page when paint() ran would stay Arabic. New content repaints, once, on a
      short delay; only added nodes are watched, so repainting cannot loop. */
   (function () {
-    var queued = 0;
     try {
       new MutationObserver(function (ms) {
         if (lang() !== 'en') return;
-        var added = false;
-        for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes && ms[i].addedNodes.length) { added = true; break; }
-        if (!added || queued) return;
-        queued = setTimeout(function () {
-          queued = 0;
-          try { walkText(document.body); walkAttrs(document.body); } catch (e) { /* keep going */ }
-        }, 50);
+        /* translated here, inside the observer, which runs before the frame is painted:
+           a screen is never shown in Arabic for even one frame */
+        for (var i = 0; i < ms.length; i++) {
+          var added = ms[i].addedNodes || [];
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (!n || n.nodeType !== 1) continue;
+            try { walkText(n); walkAttrs(n); } catch (e) { /* keep going */ }
+          }
+        }
       }).observe(document.body, { childList: true, subtree: true });
     } catch (e) { /* an engine without observers keeps the first paint */ }
   })();

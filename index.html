@@ -721,59 +721,59 @@ html[data-mode="desktop"] #view-home[hidden]{display:none}
 .dk-mini:hover{border-color:var(--accent-line);color:var(--accent)}
 
 /* ---------- settings: a popover under the rail item ---------- */
-.dk-pop-veil{position:fixed;inset:0;z-index:9390;background:rgba(20,30,28,.10)}
+/* the panel closes on a click outside, and that click stops there. Nothing is drawn
+   behind it: no blur, no tint, the page stays exactly as it was */
+.dk-pop-veil{position:fixed;inset:0;z-index:9390;background:transparent}
 .dk-pop-veil[hidden]{display:none}
-/* a soft blur, and a lighter tint when the blur is there to do the work */
-@supports ((-webkit-backdrop-filter:blur(3px)) or (backdrop-filter:blur(3px))){
-  .dk-pop-veil{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:rgba(20,30,28,.05)}
-}
 .dk-pop{position:fixed;z-index:9400;width:min(420px,calc(100vw - 250px));max-height:min(72vh,640px);
   display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
   border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(9,14,26,.26);overflow:visible}
 .dk-pop[hidden]{display:none}
-.dk-pop-ar{position:absolute;right:-7px;top:22px;width:13px;height:13px;background:var(--surface);
-  border-right:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
-.dk-pop-h{font-size:12px;font-weight:800;color:var(--ink-3);padding:13px 16px 8px}
+/* the arrow sits on the top edge and points up at the rail item: the panel reads
+   as a dropdown coming out of it, not a card floating beside it */
+.dk-pop-ar{position:absolute;top:-6.5px;left:22px;width:13px;height:13px;background:var(--surface);
+  border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.dk-pop-h{font-size:11.5px;font-weight:800;color:var(--ink-3);padding:11px 12px 7px}
 .dk-pop-body{flex:1 1 auto;min-height:0;overflow:auto;padding:0 0 8px;border-radius:0 0 15px 15px}
 
 /* the page's own cards, tightened into rows */
 .dk-pop-body .card{margin:0;border:0;border-block-start:1px solid var(--line);border-radius:0;
-  background:transparent;box-shadow:none;padding:11px 16px}
+  background:transparent;box-shadow:none;padding:10px 12px}
 .dk-pop-body .card:first-child{border-block-start:0}
 .dk-pop-body .card-h{margin:0;min-height:30px}
 .dk-pop-body .card-h .dot{display:none}
-.dk-pop-body .card-h h2{font-size:13.5px;font-weight:600}
+.dk-pop-body .card-h h2{font-size:12.5px;font-weight:600}
 .dk-pop-body .card-sub,.dk-pop-body .fs-demo{display:none}
 .dk-pop-body .set-row-btn{padding:0;min-height:30px}
-.dk-pop-body .set-row-btn .set-ttl{font-size:13.5px;font-weight:600}
+.dk-pop-body .set-row-btn .set-ttl{font-size:12.5px;font-weight:600}
 .dk-pop-body .set-row-btn .set-val{font-size:12.5px;font-weight:600}
-.dk-pop-body .set-row-btn .set-ic{width:17px;height:17px;stroke:var(--ink-3)}
+.dk-pop-body .set-row-btn .set-ic{width:15px;height:15px;stroke:var(--ink-3)}
 .dk-pop-body .set-row-btn .set-chev{width:14px;height:14px}
-.dk-pop-body .dn-sw{transform:scale(.84);transform-origin:100% 50%}
-.dk-pop-body .tsw{transform:scale(.84);transform-origin:100% 50%}
+.dk-pop-body .dn-sw{transform:scale(.72);transform-origin:100% 50%}
+.dk-pop-body .tsw{transform:scale(.74);transform-origin:100% 50%}
 .dk-pop-body #volWrap .hr,.dk-pop-body #volWrap .trm-s,.dk-pop-body .vol-ends{display:none}
 .dk-pop-body #volWrap .trm-t{font-size:11.5px;font-weight:700;color:var(--ink-3);margin-top:10px}
 .dk-pop-body .vol-row{margin-top:6px;gap:8px}
-.dk-pop-body .vol-row .vol-btn{width:32px;height:32px;font-size:17px}
+.dk-pop-body .vol-row .vol-btn{width:28px;height:28px;font-size:15px}
 .dk-pop-body #volRange::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px;border-width:3px}
 .dk-pop-body #volRange::-moz-range-thumb{width:22px;height:22px;border-width:3px}
 .dk-pop-body #fsCard .fs-row{margin-top:8px;gap:10px}
-.dk-pop-body #fsCard .fs-row .vol-btn{width:32px;height:32px;font-size:17px}
+.dk-pop-body #fsCard .fs-row .vol-btn{width:28px;height:28px;font-size:15px}
 .dk-pop-body #fsCard .fs-val{font-size:13px;font-weight:700}
-.dk-pop-body #tourCardSettings{display:flex;align-items:center;gap:10px}
-.dk-pop-body #tourCardSettings .card-h{flex:1 1 auto}
-.dk-pop-body #tourCardSettings .btn{margin-inline-start:auto;min-height:30px;height:30px;padding:0 12px;
-  font-size:12.5px;border-radius:9px}
+/* in a narrow column the label sits on its own line and the button takes the width */
+.dk-pop-body #tourCardSettings .card-h{min-height:0;margin-bottom:8px}
+.dk-pop-body #tourCardSettings .btn{display:block;width:100%;min-height:30px;height:30px;padding:0 8px;
+  font-size:12px;border-radius:8px;white-space:nowrap}
 
 /* the three headers that had a dot carry a small icon instead */
 .dk-pop-body #themeCard .card-h h2::before,
 .dk-pop-body #fsCard .card-h h2::before,
 .dk-pop-body #tourCardSettings .card-h h2::before{
-  content:"";display:inline-block;width:17px;height:17px;margin-inline-end:10px;vertical-align:-3px;
+  content:"";display:inline-block;width:15px;height:15px;margin-inline-end:8px;vertical-align:-3px;
   background:currentColor;opacity:.5;
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   -webkit-mask-position:center;mask-position:center;
-  -webkit-mask-size:17px 17px;mask-size:17px 17px}
+  -webkit-mask-size:15px 15px;mask-size:15px 15px}
 .dk-pop-body #themeCard .card-h h2::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")}
 .dk-pop-body #fsCard .card-h h2::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19l5.4-14h3.2L19 19M8 14h8' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19l5.4-14h3.2L19 19M8 14h8' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .dk-pop-body #tourCardSettings .card-h h2::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z'/%3E%3C/svg%3E")}
@@ -783,6 +783,39 @@ html[data-mode="desktop"] #langSheet{inset:auto;left:50%;top:50%;transform:trans
   width:min(400px,calc(100vw - 40px));height:auto;max-height:80vh;border:1px solid var(--line);
   border-radius:16px;box-shadow:0 24px 60px rgba(9,14,26,.26);padding-top:0;z-index:9500}
 html[data-mode="desktop"] #langSheet .sx-body{padding:12px}
+
+/* ---------- the desktop tools: folder, watch, open with ---------- */
+.dk-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+.dk-path{font-size:11.5px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;padding:6px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk-opts{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.dk-opt{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--ink-3)}
+.dk-opt select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.dk-prog{display:flex;align-items:center;gap:10px;margin-top:12px}
+.dk-prog[hidden]{display:none}
+.dk-bar{flex:1;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+.dk-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s ease}
+.dk-prog span{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.dk-list{display:flex;flex-direction:column;max-height:320px;overflow:auto;margin-top:4px}
+.dk-row-i{display:flex;align-items:center;gap:10px;padding:7px 2px;border-block-end:1px dashed var(--line);font-size:12px}
+.dk-row-i:last-child{border-block-end:0}
+.dk-st{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;flex:none;
+  background:var(--surface-2);color:var(--ink-3)}
+.dk-st.ok{background:var(--accent-soft);color:var(--accent)}
+.dk-st.bad{background:var(--warn-soft);color:var(--warn)}
+.dk-nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52%}
+.dk-sz{margin-inline-start:auto;color:var(--ink-3);font-size:11px;white-space:nowrap}
+.dk-acts{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.dk-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;direction:ltr;text-align:left;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+  color:var(--ink-2);overflow:auto;white-space:nowrap;margin-bottom:10px}
+.dk-note{font-size:11.5px;color:var(--ink-3);margin:10px 0 0}
+.dk-keys{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.dk-keys>div{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.dk-keys>div>span{margin-inline-start:auto;color:var(--ink-3);font-size:11.5px}
+.dk-keys kbd{font-family:inherit;font-size:11px;font-weight:700;background:var(--surface-2);
+  border:1px solid var(--line);border-block-end-width:2px;border-radius:6px;padding:2px 7px;color:var(--ink)}
 
 /* ---------- computer view: no camera, no install banner ---------- */
 html[data-mode="desktop"] #scanCamBtn,
@@ -1613,7 +1646,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T18:51';
+window.MALAFFI_BUILD = '2026-12-14T19:00';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9572,7 +9605,12 @@ const INSTALL_PROMPTS_ON = true;
     { k: 'edit',    t: 'املأ فورم',       s: 'كتابة على النموذج',      ic: 'g', a: '#formInput',   p: 'M5 4h14v16H5zM8 9h8M8 13h5' },
     { k: 'convert', t: 'تحويل صيغ الصور', s: 'HEIC · PNG · JPG',       ic: 'y', a: '#convInput',   p: 'M4 8h10l-3-3M20 16H10l3 3' },
     { k: 'convert', t: 'تصغير الصور',     s: 'ضغط صور للرفع',          ic: 'g', a: '#pickShrinkBtn', p: 'M4 14l4-4 4 4 3-3 5 5M4 20h16' },
-    { k: 'edit',    t: 'بحث داخل الصور',  s: 'نص عربي وإنجليزي',       ic: 'g', a: '#editText',    p: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4' }
+    { k: 'edit',    t: 'بحث داخل الصور',  s: 'نص عربي وإنجليزي',       ic: 'g', a: '#editText',    p: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4' },
+    /* these three need the Windows app: the folder picker, the file watcher and the
+       registry are the shell's, not the browser's, so they only show up inside it */
+    { k: 'folder',  t: 'تحويل فولدر',     s: 'كل الصور مرة واحدة',     ic: 'g', a: '', desktop: 1, p: 'M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13.5h6M12 10.5v6' },
+    { k: 'watch',   t: 'مراقبة فولدر',    s: 'الملفات تدخل لوحدها',    ic: 'y', a: '', desktop: 1, p: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2' },
+    { k: 'openwith',t: 'افتح بـ ملفي',     s: 'في قائمة الزر اليمين',   ic: 'w', a: '', desktop: 1, p: 'M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17zM14.5 6.5l3 3' }
   ];
 
   var ICON = {
@@ -9590,6 +9628,8 @@ const INSTALL_PROMPTS_ON = true;
   var state = { open: [], built: false, active: 'home' };
 
   function isDesk() { return document.documentElement.getAttribute('data-mode') === 'desktop'; }
+  function inApp() { return !!(window.Neutralino && (window.NL_TOKEN || window.NL_APPID)); }
+  var MINE = { folder: 1, watch: 1, openwith: 1 };
   function el(id) { return document.getElementById(id); }
 
   /* ---------- the shell ---------- */
@@ -9662,6 +9702,9 @@ const INSTALL_PROMPTS_ON = true;
 
     state.built = true;
     paintTiles();
+    /* the desktop layer opens and closes these views, so it gets the same two doors */
+    window.dkGoHome = goHome;
+    window.dkGoTool = goTool;
     goHome();
   }
 
@@ -9676,9 +9719,23 @@ const INSTALL_PROMPTS_ON = true;
     window.scrollTo(0, 0);
     paintRail('home'); paintTabs();
     paintHome();
+    document.dispatchEvent(new CustomEvent('dk:home'));
   }
 
   function goTool(name) {
+    if (MINE[name]) {
+      ['images', 'pdf', 'edit', 'convert'].forEach(function (n) {
+        var v = el('view-' + n); if (v) v.hidden = true;
+      });
+      var h0 = el('view-home'); if (h0) h0.hidden = true;
+      state.active = name;
+      if (state.open.indexOf(name) < 0) state.open.push(name);
+      paintRail(name); paintTabs();
+      window.scrollTo(0, 0);
+      /* the tool's own view is built and shown by the desktop layer */
+      document.dispatchEvent(new CustomEvent('dk:tool', { detail: { name: name } }));
+      return;
+    }
     /* the app's own tab click does not take a scripted click in this page, so call
        its switcher straight when it is there and fall back to the button */
     if (typeof setTab === 'function') setTab(name);
@@ -9715,20 +9772,22 @@ const INSTALL_PROMPTS_ON = true;
     var list = ['home'].concat(state.open);
     box.innerHTML = list.map(function (k) {
       var t = k === 'home' ? 'الرئيسية' : labelOf(k);
-      var d = k === 'home' ? ICON.home : (k === 'pdf' ? ICON.pdf : k === 'edit' ? ICON.edit : k === 'convert' ? ICON.conv : ICON.img);
+      var d = k === 'home' ? ICON.home : (k === 'pdf' ? ICON.pdf : k === 'edit' ? ICON.edit : k === 'convert' ? ICON.conv :
+        k === 'folder' ? ICON.img : k === 'watch' ? ICON.conv : k === 'openwith' ? ICON.edit : ICON.img);
       return '<div class="dk-tab' + (curName === k ? ' is-on' : '') + '" data-tab="' + k + '">' +
         svg(d) + '<span class="nm">' + t + '</span>' + (k === 'home' ? '' : '<span class="x">✕</span>') + '</div>';
     }).join('');
   }
 
   function labelOf(k) {
-    return { images: 'صور → PDF', pdf: 'ملفات PDF', edit: 'تعديل', convert: 'تحويل' }[k] || k;
+    return { images: 'صور → PDF', pdf: 'ملفات PDF', edit: 'تعديل', convert: 'تحويل',
+      folder: 'تحويل فولدر', watch: 'مراقبة فولدر', openwith: 'افتح بـ ملفي' }[k] || k;
   }
 
   /* ---------- home board ---------- */
   function paintTiles() {
     var box = el('dkTiles'); if (!box) return;
-    box.innerHTML = TOOLS.map(function (t) {
+    box.innerHTML = TOOLS.filter(function (t) { return !t.desktop || inApp(); }).map(function (t) {
       return '<div class="dk-tile" data-k="' + t.k + '" data-a="' + t.a + '">' +
         '<div class="ic dk-ic-' + t.ic + '">' + svg(t.p) + '</div>' +
         '<div class="t">' + t.t + '</div><div class="s">' + t.s + '</div></div>';
@@ -9935,23 +9994,28 @@ const INSTALL_PROMPTS_ON = true;
     var it = document.querySelector('.dk-rail .dk-it[data-go="settings"]');
     if (!it) return;
     var r = it.getBoundingClientRect();
+    var rail = it.parentNode ? it.parentNode.getBoundingClientRect() : r;
     var vw = window.innerWidth, vh = window.innerHeight;
-    var w = pop.offsetWidth, h = pop.offsetHeight;
-    /* the rail sits on the right in this layout, so the panel hangs to its left */
-    var right = Math.round(vw - r.left + 10);
-    if (right + w > vw - 8) right = Math.max(8, vw - w - 8);
+    /* it lives in the rail's own column, under that item: same width as the rail,
+       right edge on the rail's right edge, top edge under the item */
+    pop.style.maxHeight = '';
+    pop.style.width = Math.round(rail.width) + 'px';
+    var w = pop.offsetWidth;
+    var right = Math.round(vw - rail.right);
+    if (right < 0) right = 0;
     pop.style.right = right + 'px';
     pop.style.left = 'auto';
-    var top = Math.round(r.top);
-    var maxTop = vh - h - 10;
-    if (top > maxTop) top = maxTop;
-    if (top < 10) top = 10;
+    var top = Math.round(r.bottom) + 6;
     pop.style.top = top + 'px';
+    /* it never runs off the bottom: it gets shorter and scrolls inside */
+    var room = vh - top - 12;
+    if (room < 200) { top = Math.max(12, vh - 212); pop.style.top = top + 'px'; room = vh - top - 12; }
+    if (pop.offsetHeight > room) pop.style.maxHeight = Math.max(170, room) + 'px';
     var ar = el('dkPopAr');
     if (ar) {
-      var a = Math.round(r.top + r.height / 2 - top - 7);
-      a = Math.max(12, Math.min(a, h - 26));
-      ar.style.top = a + 'px';
+      var a = Math.round(r.left + r.width / 2 - (vw - right - w) - 6.5);
+      a = Math.max(12, Math.min(a, w - 26));
+      ar.style.left = a + 'px';
     }
   }
 

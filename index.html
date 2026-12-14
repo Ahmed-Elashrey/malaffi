@@ -780,6 +780,8 @@ html[data-mode="desktop"] #view-home[hidden]{display:none}
 .dk-tile .s{font-size:10.5px;color:var(--ink-3);line-height:1.5}
 .dk-ic-g{background:var(--accent-soft);color:var(--accent)}
 .dk-ic-y{background:#FBF0CF;color:#8a6a12}
+.dk-ic-r{background:#FCE9E5;color:#C24A3C}
+[data-theme="dark"] .dk-ic-r{background:#3A2320;color:#F5B0A4}
 .dk-ic-w{background:var(--warn-soft);color:var(--warn)}
 
 .dk-proj{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -938,7 +940,7 @@ html[data-mode="desktop"] .install-card{display:none !important}
           <span class="t">صور → PDF</span><span class="s">صور من المعرض إلى PDF</span>
         </button>
         <button class="pb-tile" type="button" data-k="images" data-a="#scanCamBtn">
-          <span class="ic pb-y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span>
+          <span class="ic pb-r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span>
           <span class="t">مسح مستند</span><span class="s">من الكاميرا أو من المعرض</span>
         </button>
         <button class="pb-tile" type="button" data-k="pdf" data-a="#mergeBtn">
@@ -1800,7 +1802,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T22:06';
+window.MALAFFI_BUILD = '2026-12-14T22:09';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9939,7 +9941,7 @@ const INSTALL_PROMPTS_ON = true;
 
   var TOOLS = [
     { k: 'images',  t: 'صور → PDF',      s: 'صور من المعرض إلى PDF',      ic: 'g', a: '#makePdfBtn',  p: 'M4 7V5h2M20 7V5h-2M4 17v2h2M20 17v2h-2M3 12h18' },
-    { k: 'images',  t: 'مسح مستند',       s: 'من الكاميرا أو من المعرض',      ic: 'y', a: '#scanOpenDoc', p: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4' },
+    { k: 'images',  t: 'مسح مستند',       s: 'من الكاميرا أو من المعرض',      ic: 'r', a: '#scanOpenDoc', p: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4' },
     { k: 'pdf',     t: 'دمج ملفات',       s: 'ملفات PDF وصور في ملف واحد',   ic: 'g', a: '#mergeInput',  p: 'M6 3h8l4 4v14H6zM14 3v4h4M3 9v11h10' },
     { k: 'pdf',     t: 'تقسيم الصفحات',   s: 'ملف PDF إلى صفحات منفصلة',      ic: 'g', a: '#splitInput',  p: 'M4 6h10v12H4zM17 8l4 4-4 4' },
     { k: 'pdf',     t: 'PDF → صور',       s: 'صفحات PDF كصور جاهزة',     ic: 'w', a: '#pdfImgInput', p: 'M12 4v12M7 11l5 5 5-5M5 20h14' },

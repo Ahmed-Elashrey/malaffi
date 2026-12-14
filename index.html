@@ -209,7 +209,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .trm-t{font-size:13.5px;font-weight:800}
 .trm-s{font-size:12px;color:var(--ink-2);line-height:1.5}
 /* ---- manual crop ---- */
-.cropx{z-index:75}
+.cropx{z-index:92}
 .crop-stage{flex:1;display:grid;place-items:center;padding:18px;overflow:hidden;touch-action:none;overscroll-behavior:contain}
 .crop-wrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .crop-wrap img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;border-radius:4px}
@@ -287,7 +287,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .empty{font-size:12.5px;color:var(--ink-3);text-align:center;padding:14px 0}
 .warn{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:11px 13px;font-size:12.5px;
   line-height:1.6;margin-top:10px}
-.dropveil{position:fixed;inset:0;z-index:90;pointer-events:none;display:grid;place-items:center;
+.dropveil{position:fixed;inset:0;z-index:97;pointer-events:none;display:grid;place-items:center;
   background:rgba(10,16,15,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .dropveil[hidden]{display:none}
 .dropveil .dropbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 32px;
@@ -298,7 +298,7 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
   background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:13.5px;font-weight:600;
   text-align:center;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .22s,transform .22s}
 .toast.show{opacity:1;transform:none}
-.sheet{position:fixed;inset:0;z-index:70;background:rgba(10,16,15,.45);display:grid;place-items:center;padding:24px;
+.sheet{position:fixed;inset:0;z-index:90;background:rgba(10,16,15,.45);display:grid;place-items:center;padding:24px;
   opacity:0;pointer-events:none;transition:opacity .2s}
 .sheet.show{opacity:1;pointer-events:auto}
 .sheet .box{background:var(--surface);border-radius:20px;padding:22px;text-align:center;max-width:300px;width:100%;
@@ -450,7 +450,7 @@ html[dir="rtl"] .result .r-h svg{order:2}
 
 /* ---- full-screen viewer ---- */
 html.no-scroll,html.no-scroll body{overflow:hidden}
-.viewer{position:fixed;inset:0;z-index:80;background:#0A100F;display:flex;flex-direction:column;
+.viewer{position:fixed;inset:0;z-index:94;background:#0A100F;display:flex;flex-direction:column;
   padding:calc(env(safe-area-inset-top,0px) + 10px) 0 calc(env(safe-area-inset-bottom,0px) + 10px);touch-action:none;overscroll-behavior:contain}
 .vw-top{display:flex;align-items:center;gap:10px;padding:0 12px 8px}
 .vw-lbl{color:#E7EDEA;font-size:12.5px;font-weight:700;opacity:.85}
@@ -463,7 +463,10 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 .vw-next{left:auto;right:8px}
 .vw-hint{position:absolute;left:12px;right:12px;bottom:16px;text-align:center;font-size:11.5px;color:rgba(231,237,234,.72);pointer-events:none;transition:opacity .45s}
 /* ---- overlay screens: scan editor, document, review ---- */
-.scanx{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
+/* the phone tab bar is z-index 80, so every overlay that owns a footer has to sit
+   above it: sheets 90, their own children 92, the page viewer 94, toasts 95-96.
+   The settings sheet stays at 60 on purpose, so the tab bar stays reachable under it. */
+.scanx{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
   padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
 .sx-top{display:flex;align-items:center;gap:10px;padding:0 14px 10px;border-bottom:1px solid var(--line)}
 .sx-top .vbtn{border-color:var(--line);background:var(--surface);color:var(--ink)}
@@ -1075,11 +1078,6 @@ html[data-mode="desktop"] .install-card{display:none !important}
       <div class="card">
         <div class="card-h"><span class="dot"></span><h2>الترتيب والتعديل</h2></div>
         <p class="card-sub" id="projSub">مفيش صور لسه. أضف من جهازك.</p>
-        <div id="restoreNote" hidden>
-          <span>فيه صور من آخر مرة. تحب ترجّعها؟</span>
-          <button class="btn btn-primary btn-sm" id="restoreBtn" type="button" hidden>رجّع الصور</button>
-          <button class="btn btn-line btn-sm" id="newProjectBtn" type="button">ابدأ من غيرها</button>
-        </div>
         <div class="trimbar" id="trimBar" hidden>
           <button class="tsw is-on" id="trimAllBtn" type="button" role="switch" aria-checked="true" aria-label="قص الحواف السودا"><span class="tsw-k"></span></button>
           <div class="trm">
@@ -1802,7 +1800,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T22:09';
+window.MALAFFI_BUILD = '2026-12-14T22:22';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2718,6 +2716,18 @@ async function readBytesOnce(file) {
     const b = new Uint8Array(await withTimeout(file.arrayBuffer(), 8000));
     if (b.length) return b;
   } catch (e) { /* NotReadableError: the provider may still be fetching it */ }
+  /* a WebView whose arrayBuffer() is refused will sometimes still read through the
+     old reader, so the file is only declared unreadable after both routes fail */
+  try {
+    const b2 = await withTimeout(new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(fr.error || new Error('read'));
+      fr.readAsArrayBuffer(file);
+    }), 8000);
+    const u8 = b2 ? new Uint8Array(b2) : null;
+    if (u8 && u8.length) return u8;
+  } catch (e) { /* neither route worked */ }
   return null;
 }
 async function readBytesStream(file) {
@@ -2796,9 +2806,9 @@ function pickFiles(input, handler) {
     if (last && last.sig === sig && now - last.t < 900) return;
     PICK_LOCK[key] = { sig: sig, t: now };
     primePicked(all);                    /* take the bytes now, before anything else runs */
-    const files = all.filter(f => f && f.size > 0);
-    const empty = all.length - files.length;
-    if (empty && typeof toast === 'function') toast(empty + ' ملف فاضي (0 بايت) واتخطى', 4200);
+    /* nothing is dropped here any more: a file the phone handed over with no bytes is
+       named by the tool that took it, with its place in the pick and a way to retry it */
+    const files = all.filter(Boolean);
     if (!files.length) return;
     handler(files, ev);
   });
@@ -3362,6 +3372,9 @@ function pdbRead() {
 }
 /* called from renderProject, so every add, remove, reorder and trim is covered */
 function saveProject() {
+  /* every tool starts empty: the photos live in this session only, so there is nothing
+     to write down and nothing to offer back when the app is opened again */
+  return;
   if (RESTORING || PDB_HOLD) return;
   clearTimeout(SAVE_TIMER);
   SAVE_TIMER = setTimeout(() => {
@@ -3384,24 +3397,6 @@ function saveProject() {
       storeSet('malaffi.filter', state.projFilter || 'orig');
     } catch (e) { /* settings are a convenience, never a blocker */ }
   }, 400);
-}
-/* Work from last time is offered, never assumed: the list holds what he added or
-   fetched now, and an old picture only comes back when he asks for it. */
-async function restoreProject() {
-  const rows = await (async () => { try { return await pdbRead(); } catch (e) { return []; } })();
-  if (!rows || !rows.length) { PDB_HOLD = false; return; }
-  const note = document.getElementById('restoreNote');
-  const btn = document.getElementById('restoreBtn');
-  if (!note || !btn) return;
-  note.hidden = false;
-  btn.hidden = false;
-  btn.onclick = async () => {
-    btn.disabled = true;
-    try { PDB_HOLD = false; await restoreProjectNow(); }
-    finally { btn.disabled = false; btn.hidden = true; note.hidden = true; }
-  };
-  const skip = document.getElementById('newProjectBtn');
-  if (skip) skip.onclick = () => { PDB_HOLD = false; pdbClear().catch(() => {}); note.hidden = true; };
 }
 async function restoreProjectNow() {
   PDB_HOLD = false;
@@ -3765,10 +3760,10 @@ async function addImageFiles(files) {
   }
   busy(false);
   renderProject();
+  /* what came through is what the count says: a file the phone could not hand over,
+     and a video that slipped into the pick, are dropped without a word */
   if (added) toast((isEnNow() ? ('Added ' + saidCount(added, 'image') + '.') : ('تمت إضافة ' + saidCount(added, 'image') + '.'))
-    + (converted ? ' · ' + (isEnNow() ? converted + ' converted from HEIC' : saidCount(converted, 'image') + ' كانت HEIC واتحوّلت') : '')
-    + (failed ? ' · ' + (isEnNow() ? failed + ' could not be read' : saidCount(failed, 'image') + ' مش اتقرأت') : ''), 4200);
-  if (reasons.length) toast(reasons[0] + (failed && list.length > 1 ? ' (' + failed + ' من ' + list.length + ')' : ''), 5200);
+    + (converted ? ' · ' + (isEnNow() ? converted + ' converted from HEIC' : saidCount(converted, 'image') + ' كانت HEIC واتحوّلت') : ''), 4200);
   state.lastImgErr = reasons.length ? reasons[0] : '';
   state.lastImgAdded = added;
 }
@@ -4017,6 +4012,7 @@ async function addMergeFiles(files) {
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
     busy(true, 'بنقرا الملفات…', (i + 1) + ' من ' + list.length);
+    if (!f.size) continue;   /* nothing to read: dropped without a word */
     let pages = '؟';
     try {
       const d = await PDFLib.PDFDocument.load(new Uint8Array(await f.arrayBuffer()), { updateMetadata: false });
@@ -4221,7 +4217,6 @@ async function addConvFiles(files) {
   busy(false);
   renderConvList();
   if (converted) toast(converted + ' كانت HEIC واتحوّلت', 4200);
-  if (reasons.length) toast(reasons[0], 5200);
 }
 async function doConvert() {
   const fmt = $('#convFmt').value;
@@ -4379,7 +4374,6 @@ async function addShrinkFiles(files) {
   busy(false);
   renderShrinkList();
   if (converted) toast(converted + ' كانت HEIC واتحوّلت', 4200);
-  if (reasons.length) toast(reasons[0], 5200);
 }
 async function doShrink() {
   const items = state.shrink.slice();
@@ -8468,7 +8462,7 @@ function init() {
   hintWire();
   const newBtn = $('#newProjectBtn');
   if (newBtn) newBtn.addEventListener('click', newProject);
-  void restoreProject();
+  try { PDB_HOLD = false; pdbClear().catch(function () {}); } catch (e) { /* nothing to clear */ }
   cropBind();
   $('#reverseBtn').addEventListener('click', () => {
     const restore = snapProject();
@@ -9418,7 +9412,7 @@ window.__malaffiIntake = intakePull;
 .set-row-btn .set-ttl{font-size:15.5px;font-weight:700}
 .set-row-btn .set-val{margin-inline-start:auto;font-size:13.5px;font-weight:700;color:var(--accent)}
 .set-row-btn .set-chev{width:15px;height:15px;flex:none;stroke:var(--ink-3);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#langSheet{z-index:76}
+#langSheet{z-index:92}
 .lang-opt{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px 2px;
   font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;text-align:start}
 .lang-opt+.lang-opt{border-top:1px solid var(--line)}

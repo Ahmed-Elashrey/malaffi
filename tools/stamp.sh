@@ -19,7 +19,7 @@ try:
     v = json.load(io.open('version.json', encoding='utf-8'))
 except Exception:
     v = {}
-v['version'] = v.get('version') or '1.2'
+v['version'] = v.get('version') or '1.3'
 v['build'] = iso
 v['built_at'] = iso
 io.open('version.json', 'w', encoding='utf-8').write(json.dumps(v, ensure_ascii=False, indent=1) + '\n')

@@ -9179,5 +9179,37 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   });
 })();
 </script>
+<script>
+/* The site's own way to hand the app to someone: the banner at the top of the page and
+   the same row in settings. It is hidden inside the app itself, where there is nothing
+   to install, and once he closes it, it stays closed on that phone. */
+(function installBanner() {
+  var KEY = 'malaffi.install.dismissed';
+  function run() {
+    var card = document.getElementById('installCard');
+    var row = document.getElementById('installCardSet');
+    if (!card && !row) return;
+    var inApp = false;
+    try {
+      inApp = !!window.SESS && !!SESS.inApp;
+      inApp = inApp || window.navigator.standalone === true;
+      inApp = inApp || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    } catch (e) { inApp = false; }
+    var closed = false;
+    try { closed = localStorage.getItem(KEY) === '1'; } catch (e) { closed = false; }
+    var show = !inApp && !closed;
+    if (card) card.hidden = !show;
+    if (row) row.hidden = !show;
+    var x = document.getElementById('installDismiss');
+    if (x) x.addEventListener('click', function () {
+      if (card) card.hidden = true;
+      if (row) row.hidden = true;
+      try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode: gone for now */ }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
+</script>
 </body>
 </html>

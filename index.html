@@ -1385,7 +1385,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T07:47';
+window.MALAFFI_BUILD = '2026-12-14T07:51';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -7293,12 +7293,16 @@ function paintAppNote() {
   } catch (e) { standalone = false; }
   el.hidden = !!(SESS.inApp || standalone);
 }
+/* «من رابط» is off the page until the Facebook download works, and the accounts card
+   is only about fetching from a link, so it goes with it. Flip this back to true and
+   the card comes back with the section. */
+const LINK_SECTION_ON = false;
 function paintSites() {
   paintAppNote();
   var card = $('#sitesCard'), list = $('#sitesList');
   if (!card || !list) return;
   var keys = Object.keys(SESS.sites || {});
-  card.hidden = !(SESS.inApp && keys.length);
+  card.hidden = !(LINK_SECTION_ON && SESS.inApp && keys.length);
   list.innerHTML = '';
   keys.forEach(function (k) {
     var b = document.createElement('button');

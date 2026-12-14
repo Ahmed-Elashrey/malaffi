@@ -1,4 +1,4 @@
-const CACHE = 'malaffi-hosted-v96';
+const CACHE = 'malaffi-hosted-v97';
 /* Only the page and its icons are fetched up front. Everything else (the PDF libraries,
    the OCR engine and its data, the HEIC decoder) is cached the first time a feature
    actually asks for it, so opening the app does not pull megabytes in the background.
@@ -7,9 +7,10 @@ const CORE = ['./', './manifest-v2.webmanifest', './icon-192.png', './icon-512.p
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    /* the page was just loaded, so take it from the browser's own cache when it is
-       still fresh instead of pulling it down a second time */
-    await c.add(new Request('./', { cache: 'default' })).catch(() => {});
+    /* the copy kept for offline use is pulled from the network, not from the browser's
+       cache: a cache entry up to ten minutes old must never become the offline page */
+    await c.add(new Request('./', { cache: 'reload' })).catch(() => {});
+    await c.add(new Request('./index.html', { cache: 'reload' })).catch(() => {});
     await c.addAll(CORE.filter(u => u !== './')).catch(() => {});
     /* no skipWaiting: a new build must never take the page over mid-session, so it
        waits and activates on the next natural open */

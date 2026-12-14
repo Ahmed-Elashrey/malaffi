@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/Ahmed-Elashrey/malaffi/releases/latest/download/malaffi.apk">
-  <img src="docs/download-button.png" alt="نزّل أحدث إصدار (1.2)" width="320">
+  <img src="docs/download-button.png" alt="نزّل أحدث إصدار (1.3)" width="320">
 </a>
 
 [كل الإصدارات](https://github.com/Ahmed-Elashrey/malaffi/releases)

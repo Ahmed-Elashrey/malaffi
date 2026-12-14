@@ -720,6 +720,70 @@ html[data-mode="desktop"] #view-home[hidden]{display:none}
   font:inherit;font-size:11px;color:var(--ink-2);cursor:pointer}
 .dk-mini:hover{border-color:var(--accent-line);color:var(--accent)}
 
+/* ---------- settings: a popover under the rail item ---------- */
+.dk-pop-veil{position:fixed;inset:0;z-index:9390;background:rgba(20,30,28,.10)}
+.dk-pop-veil[hidden]{display:none}
+/* a soft blur, and a lighter tint when the blur is there to do the work */
+@supports ((-webkit-backdrop-filter:blur(3px)) or (backdrop-filter:blur(3px))){
+  .dk-pop-veil{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:rgba(20,30,28,.05)}
+}
+.dk-pop{position:fixed;z-index:9400;width:min(420px,calc(100vw - 250px));max-height:min(72vh,640px);
+  display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(9,14,26,.26);overflow:visible}
+.dk-pop[hidden]{display:none}
+.dk-pop-ar{position:absolute;right:-7px;top:22px;width:13px;height:13px;background:var(--surface);
+  border-right:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.dk-pop-h{font-size:12px;font-weight:800;color:var(--ink-3);padding:13px 16px 8px}
+.dk-pop-body{flex:1 1 auto;min-height:0;overflow:auto;padding:0 0 8px;border-radius:0 0 15px 15px}
+
+/* the page's own cards, tightened into rows */
+.dk-pop-body .card{margin:0;border:0;border-block-start:1px solid var(--line);border-radius:0;
+  background:transparent;box-shadow:none;padding:11px 16px}
+.dk-pop-body .card:first-child{border-block-start:0}
+.dk-pop-body .card-h{margin:0;min-height:30px}
+.dk-pop-body .card-h .dot{display:none}
+.dk-pop-body .card-h h2{font-size:13.5px;font-weight:600}
+.dk-pop-body .card-sub,.dk-pop-body .fs-demo{display:none}
+.dk-pop-body .set-row-btn{padding:0;min-height:30px}
+.dk-pop-body .set-row-btn .set-ttl{font-size:13.5px;font-weight:600}
+.dk-pop-body .set-row-btn .set-val{font-size:12.5px;font-weight:600}
+.dk-pop-body .set-row-btn .set-ic{width:17px;height:17px;stroke:var(--ink-3)}
+.dk-pop-body .set-row-btn .set-chev{width:14px;height:14px}
+.dk-pop-body .dn-sw{transform:scale(.84);transform-origin:100% 50%}
+.dk-pop-body .tsw{transform:scale(.84);transform-origin:100% 50%}
+.dk-pop-body #volWrap .hr,.dk-pop-body #volWrap .trm-s,.dk-pop-body .vol-ends{display:none}
+.dk-pop-body #volWrap .trm-t{font-size:11.5px;font-weight:700;color:var(--ink-3);margin-top:10px}
+.dk-pop-body .vol-row{margin-top:6px;gap:8px}
+.dk-pop-body .vol-row .vol-btn{width:32px;height:32px;font-size:17px}
+.dk-pop-body #volRange::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px;border-width:3px}
+.dk-pop-body #volRange::-moz-range-thumb{width:22px;height:22px;border-width:3px}
+.dk-pop-body #fsCard .fs-row{margin-top:8px;gap:10px}
+.dk-pop-body #fsCard .fs-row .vol-btn{width:32px;height:32px;font-size:17px}
+.dk-pop-body #fsCard .fs-val{font-size:13px;font-weight:700}
+.dk-pop-body #tourCardSettings{display:flex;align-items:center;gap:10px}
+.dk-pop-body #tourCardSettings .card-h{flex:1 1 auto}
+.dk-pop-body #tourCardSettings .btn{margin-inline-start:auto;min-height:30px;height:30px;padding:0 12px;
+  font-size:12.5px;border-radius:9px}
+
+/* the three headers that had a dot carry a small icon instead */
+.dk-pop-body #themeCard .card-h h2::before,
+.dk-pop-body #fsCard .card-h h2::before,
+.dk-pop-body #tourCardSettings .card-h h2::before{
+  content:"";display:inline-block;width:17px;height:17px;margin-inline-end:10px;vertical-align:-3px;
+  background:currentColor;opacity:.5;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:17px 17px;mask-size:17px 17px}
+.dk-pop-body #themeCard .card-h h2::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")}
+.dk-pop-body #fsCard .card-h h2::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19l5.4-14h3.2L19 19M8 14h8' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19l5.4-14h3.2L19 19M8 14h8' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.dk-pop-body #tourCardSettings .card-h h2::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z'/%3E%3C/svg%3E")}
+
+/* the language sheet is a small dialog on the computer page, not a full screen */
+html[data-mode="desktop"] #langSheet{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(400px,calc(100vw - 40px));height:auto;max-height:80vh;border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 24px 60px rgba(9,14,26,.26);padding-top:0;z-index:9500}
+html[data-mode="desktop"] #langSheet .sx-body{padding:12px}
+
 /* ---------- computer view: no camera, no install banner ---------- */
 html[data-mode="desktop"] #scanCamBtn,
 html[data-mode="desktop"] #scanCamInput,
@@ -1549,7 +1613,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T15:58';
+window.MALAFFI_BUILD = '2026-12-14T18:50';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9572,7 +9636,7 @@ const INSTALL_PROMPTS_ON = true;
     rail.addEventListener('click', function (e) {
       var it = e.target.closest('.dk-it'); if (!it) return;
       var go = it.getAttribute('data-go');
-      if (go === 'settings') { var s = el('tabSettings'); if (s) s.click(); return; }
+      if (go === 'settings') { popToggle(); return; }
       if (go === 'home') goHome(); else goTool(go);
     });
 
@@ -9822,9 +9886,147 @@ const INSTALL_PROMPTS_ON = true;
     window.downloadBlob = wrapped;
   }
 
+  /* ---------- settings: a popover under the rail item ----------
+     The sections are the page's own cards. They are moved into the popover while the
+     computer view is showing and put back when the phone view returns, so the phone
+     settings screen keeps working as it did and there is one copy of every control:
+     one switch, one slider, one set of handlers. */
+  var POP_CARDS = ['themeCard', 'langCard', 'soundCard', 'fsCard', 'tourCardSettings'];
+  var popHomes = null, popIsOpen = false;
+
+  function buildPop() {
+    if (el('dkPop')) return;
+    var veil = document.createElement('div');
+    veil.className = 'dk-pop-veil'; veil.id = 'dkPopVeil'; veil.hidden = true;
+    var pop = document.createElement('div');
+    pop.className = 'dk-pop'; pop.id = 'dkPop'; pop.hidden = true;
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'إعدادات');
+    pop.innerHTML = '<div class="dk-pop-ar" id="dkPopAr"></div>' +
+      '<div class="dk-pop-h">إعدادات</div>' +
+      '<div class="dk-pop-body" id="dkPopBody"></div>';
+    document.body.appendChild(veil);
+    document.body.appendChild(pop);
+    veil.addEventListener('click', function () { popClose(); });
+  }
+
+  function popMount() {
+    if (popHomes) return;
+    var body = el('dkPopBody'); if (!body) return;
+    popHomes = [];
+    POP_CARDS.forEach(function (id) {
+      var c = el(id); if (!c) return;
+      popHomes.push({ el: c, parent: c.parentNode, next: c.nextSibling });
+      body.appendChild(c);
+    });
+  }
+  /* put them back where they came from, last first, so every anchor is home already */
+  function popUnmount() {
+    if (!popHomes) return;
+    for (var i = popHomes.length - 1; i >= 0; i--) {
+      var h = popHomes[i];
+      try { h.parent.insertBefore(h.el, h.next); } catch (e) { h.parent.appendChild(h.el); }
+    }
+    popHomes = null;
+  }
+
+  function placePop() {
+    var pop = el('dkPop'); if (!pop || pop.hidden) return;
+    var it = document.querySelector('.dk-rail .dk-it[data-go="settings"]');
+    if (!it) return;
+    var r = it.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    /* the rail sits on the right in this layout, so the panel hangs to its left */
+    var right = Math.round(vw - r.left + 10);
+    if (right + w > vw - 8) right = Math.max(8, vw - w - 8);
+    pop.style.right = right + 'px';
+    pop.style.left = 'auto';
+    var top = Math.round(r.top);
+    var maxTop = vh - h - 10;
+    if (top > maxTop) top = maxTop;
+    if (top < 10) top = 10;
+    pop.style.top = top + 'px';
+    var ar = el('dkPopAr');
+    if (ar) {
+      var a = Math.round(r.top + r.height / 2 - top - 7);
+      a = Math.max(12, Math.min(a, h - 26));
+      ar.style.top = a + 'px';
+    }
+  }
+
+  function popOpen() {
+    if (!isDesk()) return;
+    buildPop(); popMount();
+    var pop = el('dkPop'), veil = el('dkPopVeil');
+    if (!pop) return;
+    if (typeof window.settingsSync === 'function') { try { window.settingsSync(); } catch (e) { /* nothing to sync */ } }
+    pop.hidden = false;
+    if (veil) veil.hidden = false;
+    popIsOpen = true;
+    placePop();
+    if (typeof window.sndNav === 'function') { try { window.sndNav(); } catch (e) { /* silent */ } }
+  }
+
+  function popClose() {
+    var pop = el('dkPop'), veil = el('dkPopVeil');
+    if (pop) pop.hidden = true;
+    if (veil) veil.hidden = true;
+    popIsOpen = false;
+  }
+
+  function popToggle() { if (popIsOpen) popClose(); else popOpen(); }
+
+  function popWire() {
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.key === 'Esc') && popIsOpen) popClose();
+    });
+    window.addEventListener('resize', function () {
+      if (!isDesk()) { popClose(); popUnmount(); return; }
+      popMount();
+      if (popIsOpen) placePop();
+    });
+    /* the mode also changes from the switch, without a resize */
+    try {
+      new MutationObserver(function () {
+        if (!isDesk()) { popClose(); popUnmount(); } else { popMount(); }
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+    } catch (e) { /* an engine without observers keeps the resize path */ }
+    /* a click anywhere else closes it */
+    document.addEventListener('click', function (e) {
+      if (!popIsOpen || !e.target.closest) return;
+      if (e.target.closest('#dkPop') || e.target.closest('.dk-it[data-go="settings"]')) return;
+      popClose();
+    }, true);
+    /* the language row opens its own sheet and the tour takes the screen:
+       the popover steps aside for both */
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      if (e.target.closest('#langRow') || e.target.closest('#tourReplay')) popClose();
+    }, true);
+  }
+
+  /* anything in the page that opens settings lands on the popover in this view */
+  function hookSettings() {
+    if (typeof window.settingsOpen === 'function' && !window.settingsOpen.__dk) {
+      var o = window.settingsOpen;
+      var w = function () { if (isDesk()) { popOpen(); return; } return o.apply(this, arguments); };
+      w.__dk = true; window.settingsOpen = w;
+    }
+    if (typeof window.settingsClose === 'function' && !window.settingsClose.__dk) {
+      var c = window.settingsClose;
+      var w2 = function () { if (isDesk()) { popClose(); return; } return c.apply(this, arguments); };
+      w2.__dk = true; window.settingsClose = w2;
+    }
+  }
+
   /* ---------- boot ---------- */
   function start() {
     build();
+    buildPop();
+    popWire();
+    hookSettings();
+    if (isDesk()) popMount();
     hookDownload();
     paintHome();
     /* the app re-applies the mode on resize; the shell follows it */

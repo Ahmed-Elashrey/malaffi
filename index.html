@@ -1807,7 +1807,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T22:49';
+window.MALAFFI_BUILD = '2026-12-14T23:06';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2381,6 +2381,8 @@ function settingsClose() {
   const wasOpen = !el.hidden;
   el.hidden = true;
   document.documentElement.classList.remove('no-scroll');
+  /* no click of its own: settings is always left by tapping a tab or the rail entry,
+     and that tap already clicks once. Two tones here would be two sounds for one tap. */
   if (wasOpen) settingsMark(false);
 }
 
@@ -3484,10 +3486,11 @@ function newProject() {
 
 /* ============ tabs ============ */
 /* the phone's home: the tools board, drawn the way the app's home is drawn */
-function boardShow() {
+function boardShow(opts) {
   var b = document.getElementById('view-board');
   if (!b) return;
   if (document.documentElement.getAttribute('data-mode') === 'desktop') { b.hidden = true; return; }
+  var wasHidden = !!b.hidden;
   ['images', 'pdf', 'edit', 'convert'].forEach(n => {
     const v = document.getElementById('view-' + n);
     if (v) v.hidden = true;
@@ -3495,6 +3498,9 @@ function boardShow() {
   b.hidden = false;
   $$('.tab[data-tab]').forEach(x => x.classList.toggle('is-on', x.getAttribute('data-tab') === 'home'));
   window.scrollTo(0, 0);
+  /* the home entry clicks like the other five: the same short nav tone, and only when
+     the board was not already the screen he was looking at */
+  if (wasHidden && !(opts && opts.silent)) sndNav();
 }
 window.boardShow = boardShow;
 function setTab(name) {
@@ -8480,7 +8486,7 @@ function init() {
     }, 90);
   }));
   /* the phone opens on the board; the computer view opens on the shell's own home */
-  if (document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
+  if (document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow({ silent: true });
 
   /* the link card is gone: its controls are bound only if they are on the page, so a
      missing one can never stop the bindings that come after it */
@@ -9734,7 +9740,7 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
        board, so the board comes back first: a card explaining a tile that is not on the
        screen explains nothing. */
     if (document.documentElement.getAttribute('data-mode') !== 'desktop' && typeof window.boardShow === 'function') {
-      try { window.boardShow(); } catch (e) { /* the board is a plain toggle */ }
+      try { window.boardShow({ silent: true }); } catch (e) { /* the board is a plain toggle */ }
       try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
     }
     /* a second or third replay must not inherit the last one's leftovers */
@@ -9764,7 +9770,7 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     try { localStorage.setItem(KEY, 'done'); } catch (e) {}
     wrap.classList.remove('on');
     lock(false);
-    if (document.documentElement.getAttribute('data-mode') !== 'desktop' && typeof window.boardShow === 'function') window.boardShow();
+    if (document.documentElement.getAttribute('data-mode') !== 'desktop' && typeof window.boardShow === 'function') window.boardShow({ silent: true });
     else if (typeof window.setTab === 'function') window.setTab('images');
     try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
     if (typeof window.toast === 'function') window.toast(T('خلصت الجولة — تقدر تشوفها تاني من الإعدادات'), 4200);

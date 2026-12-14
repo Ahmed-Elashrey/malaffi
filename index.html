@@ -1776,7 +1776,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T20:43';
+window.MALAFFI_BUILD = '2026-12-14T20:46';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9362,25 +9362,25 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   function TP(s, vars) { try { return (window.__i18n && __i18n.tpl) ? __i18n.tpl(s, vars) : s; } catch (e) { return s; } }
 
   var STEPS = [
-    { sel: '.pb-grid .pb-tile:nth-child(1)',
+    { sel: '.pb-grid .pb-tile:nth-child(1)', dsel: '#dkTiles .dk-tile[data-a="#makePdfBtn"]',
       title: 'صور → PDF',
       body: 'تحوّل صورك لملف PDF واحد. لو عندك ورق مصوّر وعايزه يبقى ملف PDF، ابدأ من هنا.' },
-    { sel: '.pb-grid .pb-tile:nth-child(3)',
+    { sel: '.pb-grid .pb-tile:nth-child(3)', dsel: '#dkTiles .dk-tile[data-a="#mergeInput"]',
       title: 'دمج ملفات',
       body: 'بتجمع ملفات PDF أو صور في ملف واحد بالترتيب اللي تحبه. لما تبقى الأوراق متفرقة وعايزهم ملف واحد.' },
-    { sel: '.pb-grid .pb-tile:nth-child(4)',
+    { sel: '.pb-grid .pb-tile:nth-child(4)', dsel: '#dkTiles .dk-tile[data-a="#splitInput"]',
       title: 'تقسيم الصفحات',
       body: 'بتطلّع صفحة أو نطاق صفحات في ملف لوحده. لما تحتاج تبعت صفحة واحدة بس من مستند طويل.' },
-    { sel: '.pb-grid .pb-tile:nth-child(7)',
+    { sel: '.pb-grid .pb-tile:nth-child(7)', dsel: '#dkTiles .dk-tile[data-a="#editInput"]',
       title: 'تعديل الصفحات',
       body: 'تكتب على الصفحة، تغطّي كلمة بمربع أبيض، أو تحط توقيع أو تاريخ أو ختم. للملف اللي ناقصه توقيع أو فيه حاجة عايز تشيلها.' },
-    { sel: '.pb-grid .pb-tile:nth-child(8)',
+    { sel: '.pb-grid .pb-tile:nth-child(8)', dsel: '#dkTiles .dk-tile[data-a="#formInput"]',
       title: 'املأ فورم',
       body: 'لو الملف فيه خانات جاهزة (اسم، تاريخ، اختيارات) بتكتب فيها وتحفظ. للأوراق الرسمية اللي بتيجي بخانات فاضية.' },
-    { sel: '.pb-grid .pb-tile:nth-child(11)',
+    { sel: '.pb-grid .pb-tile:nth-child(11)', dsel: '#dkTiles .dk-tile[data-a="#editText"]',
       title: 'بحث داخل الصور',
       body: 'بيقرا الكلام اللي في الصورة ويحوّله نص تقدر تبحث فيه وتنسخه، عربي وإنجليزي. لصورة ورقة وعايز كلامها.' },
-    { sel: '#pbRecent',
+    { sel: '#pbRecent', dsel: '#dkOut',
       title: 'آخر الملفات',
       body: 'كل ملف تعمله بيظهر هنا تحت، وتقدر تنزّله تاني من هنا في أي وقت.' }
   ];
@@ -9438,7 +9438,7 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
 
   function place() {
     var st = cur[idx];
-    targetEl = st.el && st.el.isConnected ? st.el : document.querySelector(st.sel);
+    targetEl = st.el && st.el.isConnected ? st.el : document.querySelector(selFor(st));
     var vh0 = window.innerHeight, bar0 = 74;
     var cardH0 = card.offsetHeight || 150;
     if (!targetEl) {
@@ -9497,16 +9497,25 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     var st = cur[idx];
     if (st.tab && typeof window.setTab === 'function') window.setTab(st.tab);
     paintStep();
-    var el = document.querySelector(st.sel);
+    var el = document.querySelector(selFor(st));
     if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (e) { el.scrollIntoView(); } }
     requestAnimationFrame(function () { requestAnimationFrame(place); });
     /* the card slides in, so measure once more after it has settled */
     setTimeout(place, 450);
   }
 
+  function isDesk() { return document.documentElement.getAttribute('data-mode') === 'desktop'; }
+  /* the same tour runs on both layouts: the phone board and the computer board carry
+     the same tools, so each step names the control in both */
+  function selFor(st) { return (isDesk() && st.dsel) ? st.dsel : st.sel; }
+
   function start(force) {
     build();
     if (!force && localStorage.getItem(KEY) === 'done') return;
+    /* the computer view: back to its own home board first, the same way */
+    if (isDesk() && typeof window.dkGoHome === 'function') {
+      try { window.dkGoHome(); } catch (e) { /* the shell is a plain toggle */ }
+    }
     /* a replay starts wherever he is, often inside a tool. The tour points at the tools
        board, so the board comes back first: a card explaining a tile that is not on the
        screen explains nothing. */

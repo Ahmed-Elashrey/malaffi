@@ -20,6 +20,17 @@
      instead of staying cream until the settings screen is opened */
   try{if(window.MalaffiNative&&window.MalaffiNative.theme)window.MalaffiNative.theme(color);}catch(e){}
 }catch(e){}})();</script>
+<script>/* the mode is decided before the first paint too: the app is always the computer
+   view, a browser gets the choice it saved. Without this the page painted the phone
+   layout first and the computer view replaced it a moment later, so a refresh showed
+   the old look for a few frames. */
+(function(){try{
+  var app=!!window.__APP, v=null;
+  try{v=localStorage.getItem('malaffi.mode');}catch(e){}
+  var desk = app || v==='desktop';
+  document.documentElement.setAttribute('data-mode', desk?'desktop':'phone');
+  if(app) document.documentElement.setAttribute('data-app','1');
+}catch(e){}})();</script>
 <meta name="description" content="تجميع صور في PDF، دمج وتقسيم PDF، وتحويل صيغ الصور — كل حاجة على جهازك.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ملفي">
@@ -619,6 +630,11 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 /* ===== the phone home: the app's own tools board, with the app's control shapes =====
    Everything here is scoped to the phone page. The computer view has its own shell. */
 html:not([data-mode="desktop"]) #view-board{display:block}
+/* while the board is up the tool views stay out of the way, so the first paint
+   is the board and nothing else — and if a later script fails, the page still
+   shows something usable instead of going blank */
+html:not([data-mode="desktop"]) #view-board:not([hidden]) ~ .view{display:none}
+html[data-mode="desktop"] #view-board{display:none}
 html:not([data-mode="desktop"]) #view-board[hidden]{display:none}
 .pb-head{display:flex;align-items:center;gap:9px;margin:2px 2px 10px}
 .pb-head h2{font-size:15px;font-weight:700;margin:0}
@@ -895,7 +911,7 @@ html[data-mode="desktop"] .install-card{display:none !important}
 
   <main>
     <!-- ============ الرئيسية: لوحة الأدوات ============ -->
-    <section class="view" id="view-board" hidden>
+    <section class="view" id="view-board">
       <div class="pb-head"><h2>الأدوات</h2><span class="n">كل الأدوات تعمل من غير إنترنت</span></div>
       <div class="pb-grid">
         <button class="pb-tile" type="button" data-k="images">
@@ -1752,7 +1768,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T19:58';
+window.MALAFFI_BUILD = '2026-12-14T20:04';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -3413,6 +3429,8 @@ function boardShow() {
 }
 window.boardShow = boardShow;
 function setTab(name) {
+  const board = document.getElementById('view-board');
+  if (board) board.hidden = true;
   const on = document.querySelector('.tab[data-tab].is-on');
   const changed = !on || on.getAttribute('data-tab') !== name;
   ['images', 'pdf', 'edit', 'convert'].forEach(n => {

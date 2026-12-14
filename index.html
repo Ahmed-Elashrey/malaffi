@@ -1772,7 +1772,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T20:05';
+window.MALAFFI_BUILD = '2026-12-14T20:10';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -8279,7 +8279,9 @@ function init() {
     /* on the phone the first tab is the home board, and the board's own tiles open
        the tools; on the computer the shell drives all of this */
     var k = b.getAttribute('data-tab');
-    if ((k === 'home' || k === 'images') && document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
+    /* only the home entry returns to the board: the four tool entries keep opening
+       their own tool, the way they always did */
+    if (k === 'home' && document.documentElement.getAttribute('data-mode') !== 'desktop') boardShow();
     else setTab(b.getAttribute('data-tab'));
   }));
   /* a tile on the phone's board opens its tool and puts the board away */

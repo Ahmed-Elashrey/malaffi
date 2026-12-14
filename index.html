@@ -324,11 +324,11 @@ html[data-mode="desktop"] .view>.card:has(> [id$="Result"]:not(:empty))>[id$="Re
 /* the switch that moves the page between the phone page and the computer page. It only
    exists where a laptop is likely: the phone keeps its own bar untouched. */
 .mode-strip{display:none}
-.mode-switch{display:inline-flex;gap:2px;background:var(--surface-2);border:1px solid var(--line);
-  border-radius:999px;padding:3px}
-.mode-seg{border:none;background:transparent;color:var(--ink-2);font:inherit;font-size:12px;
-  font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.mode-seg[aria-pressed="true"]{background:var(--accent);color:#fff}
+.mode-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:32px;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:10px;color:var(--ink-2);
+  cursor:pointer;padding:0}
+.mode-btn:active{transform:scale(.96)}
+.mode-ic{width:19px;height:19px}
 .mode-now{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
 @media (min-width:700px){
   .mode-strip{display:flex;align-items:center;gap:10px;margin:0 0 10px}
@@ -611,10 +611,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
 <body>
 <div class="app">
   <div class="mode-strip" id="modeStrip">
-    <div class="mode-switch" role="group" aria-label="وضع الصفحة">
-      <button class="mode-seg" type="button" data-set-mode="phone" aria-pressed="true">وضع الموبايل</button>
-      <button class="mode-seg" type="button" data-set-mode="desktop" aria-pressed="false">وضع الكمبيوتر</button>
-    </div>
+    <button class="mode-btn" id="modeBtn" type="button" aria-pressed="false" aria-label="وضع الكمبيوتر" title="وضع الكمبيوتر">
+      <svg class="mode-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4" width="18.8" height="12.4" rx="2"/><path d="M8.4 20.2h7.2"/><path d="M12 16.4v3.8"/></svg>
+    </button>
     <span class="mode-now" id="modeNow">انت في وضع الموبايل</span>
   </div>
   <header class="topbar">
@@ -1429,7 +1428,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T10:47';
+window.MALAFFI_BUILD = '2026-12-14T10:53';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9251,13 +9250,21 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
 (function computerMode() {
   var KEY = 'malaffi.mode';
   function t(x) { try { return (window.__i18n && __i18n.t) ? __i18n.t(x) : x; } catch (e) { return x; } }
+  /* the button draws the mode the page is in right now: a computer in computer mode, a
+     phone in phone mode. The words beside it say the same thing. */
+  var IC_COMPUTER = '<rect x="2.6" y="4" width="18.8" height="12.4" rx="2"/><path d="M8.4 20.2h7.2"/><path d="M12 16.4v3.8"/>';
+  var IC_PHONE = '<rect x="6.4" y="2.6" width="11.2" height="18.8" rx="3"/><path d="M10.3 18.5h3.4"/>';
   function apply(mode) {
     document.documentElement.setAttribute('data-mode', mode);
     var on = mode === 'desktop';
-    var segs = document.querySelectorAll('.mode-seg');
-    for (var i = 0; i < segs.length; i++) {
-      var mine = segs[i].getAttribute('data-set-mode') === (on ? 'desktop' : 'phone');
-      segs[i].setAttribute('aria-pressed', mine ? 'true' : 'false');
+    var b = document.getElementById('modeBtn');
+    if (b) {
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var ic = b.querySelector('.mode-ic');
+      if (ic) ic.innerHTML = on ? IC_COMPUTER : IC_PHONE;
+      var lab = t(on ? 'وضع الموبايل' : 'وضع الكمبيوتر');
+      b.setAttribute('aria-label', lab);
+      b.setAttribute('title', lab);
     }
     var now = document.getElementById('modeNow');
     if (now) now.textContent = t(on ? 'انت في وضع الكمبيوتر' : 'انت في وضع الموبايل');
@@ -9266,16 +9273,13 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   var saved = stored();
   apply(saved === 'desktop' || saved === 'phone' ? saved : 'phone');
-  var segs = document.querySelectorAll('.mode-seg');
-  for (var i = 0; i < segs.length; i++) {
-    segs[i].addEventListener('click', function () {
-      var want = this.getAttribute('data-set-mode');
-      if (want === document.documentElement.getAttribute('data-mode')) return;
-      apply(want);
-      try { localStorage.setItem(KEY, want); } catch (e) { /* private mode: holds for this visit */ }
-      try { window.scrollTo(0, 0); } catch (e) { /* older engines */ }
-    });
-  }
+  var btn = document.getElementById('modeBtn');
+  if (btn) btn.addEventListener('click', function () {
+    var want = document.documentElement.getAttribute('data-mode') === 'desktop' ? 'phone' : 'desktop';
+    apply(want);
+    try { localStorage.setItem(KEY, want); } catch (e) { /* private mode: holds for this visit */ }
+    try { window.scrollTo(0, 0); } catch (e) { /* older engines */ }
+  });
   /* the app repaints its words through langSync, so the button's hidden label follows
      the language with them */
   try {

@@ -297,6 +297,30 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
   .app{padding-top:8px}
   .card{padding:20px;border-radius:20px}
 }
+/* ---- a laptop, not a phone page stretched down the middle -------------------
+   Everything below 700px stays exactly as the phone has it. From 700 up the page
+   uses the width it is given: the sections become a bar across the top instead of a
+   dock at the bottom, the cards sit two by two, and a card that is holding a finished
+   file puts the file beside its controls instead of under them. Same colours, same
+   type, same words, same behaviour. */
+@media (min-width:700px){
+  .app{max-width:1120px;padding:64px 24px 48px}
+  .tabbar{position:fixed;inset-block-start:0;inset-block-end:auto;padding:12px 0 10px;
+    background:linear-gradient(to bottom,var(--bg) 74%,rgba(0,0,0,0))}
+  .tabbar .inner{max-width:1120px;margin:0 auto;gap:6px;border-radius:16px}
+  .tab{flex-direction:row;gap:9px;font-size:13.5px;padding:10px 8px;border-radius:12px}
+  .tab svg{width:18px;height:18px}
+  .view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;grid-auto-flow:row dense}
+  .view>.card{margin:0}
+  .view>.install-card{grid-column:1/-1}
+  .view>.card:has(> [id$="Result"]:not(:empty)){grid-column:1/-1;display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:26px;align-items:start}
+  .view>.card:has(> [id$="Result"]:not(:empty))>.card-h,
+  .view>.card:has(> [id$="Result"]:not(:empty))>.card-sub,
+  .view>.card:has(> [id$="Result"]:not(:empty))>.card-note,
+  .view>.card:has(> [id$="Result"]:not(:empty))>.drop-hint{grid-column:1/-1}
+  .view>.card:has(> [id$="Result"]:not(:empty))>[id$="Result"]{grid-column:2;grid-row:1/span 40}
+}
 
 /* pdf edit stage */
 .edit-stage{position:relative;margin-top:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
@@ -943,8 +967,8 @@ html.no-scroll,html.no-scroll body{overflow:hidden}
             <input id="editName" type="text" dir="ltr" placeholder="edited.pdf">
           </div>
           <button class="btn btn-primary btn-block" id="editExport" type="button" style="margin-top:10px">احفظ PDF</button>
-          <div id="editResult"></div>
         </div>
+        <div id="editResult"></div>
       </div>
     </section>
 

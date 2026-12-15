@@ -3507,6 +3507,8 @@ function newProject() {
   const host = document.getElementById('imgResult');
   if (host) host.innerHTML = '';
   clearResults();
+  try { resetJobNames(); } catch (e) { /* the names stay as they are */ }
+  try { makeBtnFresh(); } catch (e) { /* the button keeps its own words */ }
   renderProject();
   toast('مشروع جديد — ابدأ ضيف صورك');
 }
@@ -6205,6 +6207,9 @@ function scanDocClear() {
   SCANDOC.pages.forEach(p => URL.revokeObjectURL(p.url));
   SCANDOC.pages = [];
   renderScanPages();
+  /* the finished scan goes with the pages it was made from */
+  const host = document.getElementById('scanResult');
+  if (host) host.innerHTML = '';
 }
 async function scanPageCanvas(p, maxSide) {
   const { img, release } = await imgFromBlob(p.blob);
@@ -8630,7 +8635,11 @@ function init() {
     const restore = snapProject();
     gone.forEach(it => { trimDropPreview(it); trimDropView(it); });
     state.project = [];
-    $('#imgResult').innerHTML = '';
+    /* clearing the pictures clears everything that was made from them: no result card,
+       no preview, no share, no download, and the make button back to its first state */
+    clearResults();
+    try { makeBtnFresh(); } catch (e) { /* the button keeps its own words */ }
+    try { resetJobNames(); } catch (e) { /* the names stay as they are */ }
     renderProject();
     if (gone.length) sndGone();
     undoOffer(gone.length ? 'اتمسح ' + gone.length + ' صورة' : 'المشروع اتمسح', restore,

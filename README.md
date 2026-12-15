@@ -49,3 +49,18 @@
 **PDF & image toolkit for Android · Arabic OCR · fully offline**
 
 </div>
+
+## Tests
+
+The page has a real test suite: it starts its own local server and its own headless
+Chrome, drives the page the way a person does (real files into the real inputs, real
+buttons, real downloads) and checks what came out.
+
+```
+node tests/run.mjs          # everything, pass/fail per test
+node tests/run.mjs --only=merge   # one area
+node tests/run.mjs --skip=8 --take=4   # a slice, when a full run is too slow
+```
+
+`tools/deploy.sh` runs the suite and only pushes when it passes: that is the gate.
+

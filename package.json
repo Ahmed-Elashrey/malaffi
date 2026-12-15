@@ -1,0 +1,8 @@
+{
+  "name": "malaffi",
+  "private": true,
+  "description": "ملفي — the offline PDF app. The page is the app; this file only carries the test command.",
+  "scripts": {
+    "test": "node tests/run.mjs"
+  }
+}

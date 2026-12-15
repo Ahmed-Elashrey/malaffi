@@ -64,6 +64,20 @@ export async function connect(cdpPort) {
   await send('Runtime.enable');
   await send('DOM.enable');
 
+  /* storage seeded before the page's own first line runs: nothing on the page can act
+     before the test has said what state it is in, so a test never races a first-run
+     overlay or a saved choice */
+  const scripts = [];
+  const addInitScript = async source => {
+    const r = await send('Page.addScriptToEvaluateOnNewDocument', { source });
+    if (r && r.identifier) scripts.push(r.identifier);
+  };
+  const clearInitScripts = async () => {
+    for (const id of scripts.splice(0)) {
+      try { await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: id }); } catch (e) { /* gone */ }
+    }
+  };
+
   const evaluate = async expr => {
     const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
     if (r.exceptionDetails) {
@@ -94,7 +108,7 @@ export async function connect(cdpPort) {
     }
     return false;
   };
-  return { send, evaluate, setFiles, viewport, shot, waitFor, exceptions, close: () => ws.close() };
+  return { send, evaluate, setFiles, viewport, shot, waitFor, exceptions, addInitScript, clearInitScripts, close: () => ws.close() };
 }
 
 /* the newest file that landed in the download folder, or null */

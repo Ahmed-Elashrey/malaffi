@@ -31,16 +31,25 @@ let page = null;      /* the CDP session */
 let server = null;
 let chrome = null;
 
-const boot = async ({ theme = 'light', lang = 'ar', fs: fontSize = '100', mode = 'phone' } = {}) => {
+/* every test starts from a known page: the storage is seeded before the page's first
+   line runs, so the tour never opens under a test and nothing depends on timing */
+const boot = async ({ theme = 'light', lang = 'ar', fs: fontSize = '100', mode = 'phone', tour = 'seen' } = {}) => {
   await page.viewport(mode === 'desktop' ? 1280 : 390, mode === 'desktop' ? 860 : 844, mode !== 'desktop');
+  await page.clearInitScripts();
+  await page.addInitScript(`try{
+    localStorage.setItem('malaffi.mode','${mode}');
+    localStorage.setItem('malaffi.lang','${lang}');
+    localStorage.setItem('malaffi.theme.v1','${theme}');
+    localStorage.setItem('malaffi.fs','${fontSize}');
+    localStorage.setItem('malaffi.sound','0');
+    localStorage.setItem('malaffi.install.dismissed','1');
+    ${tour === 'seen' ? "localStorage.setItem('malaffi.tour.seen','done');localStorage.setItem('malaffi.tour.v1','done');" : "localStorage.removeItem('malaffi.tour.seen');localStorage.removeItem('malaffi.tour.v1');"}
+  }catch(e){}`);
   await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html?t=${Date.now()}` });
-  await sleep(1200);
-  await page.evaluate(`localStorage.setItem('malaffi.mode','${mode}');localStorage.setItem('malaffi.lang','${lang}');
-    localStorage.setItem('malaffi.tour.v1','done');localStorage.setItem('malaffi.install.dismissed','1');
-    localStorage.setItem('malaffi.theme.v1','${theme}');localStorage.setItem('malaffi.fs','${fontSize}');
-    localStorage.setItem('malaffi.sound','0');1`);
-  await page.send('Page.reload', {});
-  await sleep(1400);
+  await sleep(1600);
+  /* the seed is for this first document only: a test that reloads to check persistence
+     must see what the page itself saved, not the seed again */
+  await page.clearInitScripts();
 };
 
 const runTool = async ({ tab, input, files, ready, run, result, ms = 30000 }) => {
@@ -349,6 +358,55 @@ test('a video post and an empty post add nothing and say nothing', async () => {
   const s = JSON.parse(v);
   check(s.added === 0, 'a video post added pictures');
   check(!/مش|خطأ|فشل|مقروء/.test(s.said), 'it said something: ' + s.said);
+});
+
+
+/* ---------------------------------------------------------------- the tour */
+test('the tour runs once by itself, and after that only when asked', async () => {
+  await boot({ tour: 'unseen' });
+  const started = await page.waitFor(`(function(){var w=document.getElementById('tourWrap');
+    return !!(w && w.classList.contains('on'));})()`, 6000, 100);
+  check(started, 'the tour did not start on a first launch');
+  const flag = await page.evaluate(`localStorage.getItem('malaffi.tour.seen')`);
+  check(flag === 'done', 'the flag was not written when the tour started: ' + flag);
+  const counter = await page.evaluate(`document.getElementById('tourStep').textContent`);
+  check(/1\s*من\s*\d+/.test(counter), 'no step counter: ' + counter);
+  await page.evaluate(`document.getElementById('tourSkip').click()`);
+  await sleep(300);
+  await page.send('Page.reload', {});
+  await sleep(1800);
+  const again = await page.evaluate(`(function(){var w=document.getElementById('tourWrap');
+    return !!(w && w.classList.contains('on'));})()`);
+  check(!again, 'the tour came back by itself after a relaunch');
+  const replay = await page.evaluate(`(function(){window.__malaffiTour.start();
+    var w=document.getElementById('tourWrap');return !!(w && w.classList.contains('on'));})()`);
+  check(replay, 'the settings replay did not start it');
+});
+
+test('every tour step highlights a real button on the board', async () => {
+  await boot();
+  await page.evaluate(`window.__malaffiTour.start()`);
+  await sleep(700);
+  const seen = [];
+  for (let i = 0; i < 30; i++) {
+    const step = await page.evaluate(`(function(){
+      var w=document.getElementById('tourWrap'); if(!w || !w.classList.contains('on')) return 'ended';
+      var ring=document.getElementById('tourRing').getBoundingClientRect();
+      var target=[].slice.call(document.querySelectorAll('#view-board .pb-tile, #pbRecent')).find(function(el){
+        var r=el.getBoundingClientRect();
+        return Math.abs(r.left-6-ring.left)<8 && Math.abs(r.top-6-ring.top)<8;});
+      return JSON.stringify({title:document.getElementById('tourTitle').textContent, on:!!target,
+        inView: ring.top>=-2 && ring.bottom<=innerHeight+2 && ring.height>4});})()`);
+    if (step === 'ended') break;
+    seen.push(JSON.parse(step));
+    await page.evaluate(`document.getElementById('tourNext').click()`);
+    await sleep(550);
+  }
+  check(seen.length >= 11, 'the tour covered only ' + seen.length + ' steps');
+  const offTarget = seen.filter(s => !s.on).map(s => s.title);
+  check(offTarget.length === 0, 'steps not on a real button: ' + offTarget.join(', '));
+  const offScreen = seen.filter(s => !s.inView).map(s => s.title);
+  check(offScreen.length === 0, 'steps off screen: ' + offScreen.join(', '));
 });
 
 /* ---------------------------------------------------------------- no way forward */

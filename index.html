@@ -1807,7 +1807,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-14T23:06';
+window.MALAFFI_BUILD = '2026-12-15T14:58';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2530,9 +2530,37 @@ function makeBtnFresh() {
   b.removeAttribute('aria-disabled');
   b.textContent = back || ((window.__i18n && __i18n.t) ? __i18n.t('اعمل PDF') : 'اعمل PDF');
 }
+/* two files made in one visit never share a name: the second gets a -2, the third a -3,
+   so a second job can never quietly land on top of the first */
+const MADE_NAMES = {};
+function uniqueName(name) {
+  var raw = String(name || '');
+  if (!raw) return raw;
+  var ext = extOf(raw) || '';
+  var stem = ext ? raw.slice(0, raw.length - ext.length - 1) : raw;
+  var out = raw, i = 1;
+  while (MADE_NAMES[out.toLowerCase()]) {
+    i += 1;
+    out = stem + '-' + i + (ext ? '.' + ext : '');
+  }
+  MADE_NAMES[out.toLowerCase()] = 1;
+  return out;
+}
+/* a job's name belongs to that job. After a file is made the field goes back to what a
+   fresh job shows, so the next file can never quietly wear the last one's name. */
+function resetJobNames() {
+  var pn = document.getElementById('pdfName');
+  if (pn) pn.value = defaultName();
+  var mn = document.getElementById('mergeName');
+  if (mn) mn.value = (state.merge && state.merge.length) ? (baseName(state.merge[0].name || 'merged') + '-merged.pdf') : '';
+  var en = document.getElementById('editName');
+  if (en) en.value = '';
+}
 function resultCard(host, { title, sub, blob, name, kind, clear }) {
   if (!blob || !blob.size) return;   /* never a card for a file that is not there */
   const T = s => (window.__i18n && __i18n.t) ? __i18n.t(s) : s;
+  try { name = uniqueName(name); } catch (e) { /* the name he typed is still the name */ }
+  try { resetJobNames(); } catch (e) { /* the name stays as it was rather than break the card */ }
   /* the sound belongs to the badge landing: it fires when the badge settles into its
      row, which is about 320ms in, not on the tap that asked for the file */
   setTimeout(sndDone, 320);
@@ -3399,7 +3427,6 @@ function saveProject() {
       if (typeof toast === 'function') toast('مساحة الجهاز مش كفاية — مش هقدر أحفظ شغلك لما تقفل التطبيق', 5200);
     });
     try {
-      storeSet('malaffi.pdfName', $('#pdfName').value || '');
       storeSet('malaffi.pageSize', $('#pageSize').value || 'A4');
       storeSet('malaffi.margin', $('#marginSel').value || 'normal');
       storeSet('malaffi.quality', $('#qualitySel').value || 'high');
@@ -3592,6 +3619,8 @@ function clearEditScreen() {
 let PRESERVE_RESULTS = false;
 function renderProject() {
   if (!state.project.length && !PRESERVE_RESULTS) clearResults();   /* no photos means no finished PDF */
+  /* the pictures are gone, so the name goes back to the default the settings hold */
+  if (!state.project.length) { const pn = $('#pdfName'); if (pn) pn.value = defaultName(); }
   saveProject();
   /* the restore banner is a one-time courtesy: it goes the moment he touches the work */
   if (!RESTORING) { const n = document.getElementById('restoreNote'); if (n) n.hidden = true; }
@@ -3697,6 +3726,8 @@ function renderMergeList() {
   const list = $('#mergeList');
   const n = state.merge.length;
   $('#mergeBtn').disabled = n < 1;
+  /* no files means no job: the name field starts over with the next batch */
+  if (!n) { const mn = $('#mergeName'); if (mn) mn.value = ''; }
   list.innerHTML = '';
   state.merge.forEach((it, i) => {
     const el = document.createElement('div');
@@ -4037,6 +4068,7 @@ async function addMergeFiles(files) {
   renderMergeList();
   const nameInput = $('#mergeName');
   if (!nameInput.value && state.merge.length) nameInput.value = baseName(state.merge[0].name) + '-merged.pdf';
+  if (nameInput && !state.merge.length) nameInput.value = '';
 }
 async function doMerge() {
   await ensureLib('pdflib');

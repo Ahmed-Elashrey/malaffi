@@ -9612,39 +9612,62 @@ a.set-row-btn{text-decoration:none}
   color:var(--accent);cursor:pointer;text-align:start}
 /* the row's forward direction is the reading direction: leftwards in Arabic */
 [dir="rtl"] .set-chev{transform:scaleX(-1)}
-html.tour-lock,html.tour-lock body{overflow:hidden !important}
+/* the tour never holds the page still: it has to scroll to reach the last buttons, and
+   the dim layer over the page is what stops taps, not a locked scrollbar */
+html.tour-lock{overscroll-behavior:contain}
 </style>
 <script>
 /* the teaching layer. It walks the real controls, one sentence per stop, and it
    shows once: finishing or skipping is remembered. Settings can bring it back. */
 (function () {
-  var KEY = 'malaffi.tour.v1';
+  var KEY = 'malaffi.tour.v1';        /* what older builds wrote */
+  var SEEN = 'malaffi.tour.seen';     /* the durable one: no version in its name, so an
+                                         update can never make it look unseen again */
+  function seen() {
+    try { return localStorage.getItem(SEEN) === 'done' || localStorage.getItem(KEY) === 'done'; }
+    catch (e) { return true; }        /* a browser that cannot remember gets no tour loop */
+  }
+  function markSeen() {
+    /* written the moment the tour starts or is skipped, never at the end: a close in the
+       middle of it must not bring it back on the next launch */
+    try { localStorage.setItem(SEEN, 'done'); } catch (e) { /* private mode */ }
+    try { localStorage.setItem(KEY, 'done'); } catch (e) { /* private mode */ }
+  }
+  try { if (localStorage.getItem(KEY) === 'done') localStorage.setItem(SEEN, 'done'); } catch (e) { /* nothing to migrate */ }
   function T(s) { try { return (window.__i18n && __i18n.t) ? __i18n.t(s) : s; } catch (e) { return s; } }
   function TP(s, vars) { try { return (window.__i18n && __i18n.tpl) ? __i18n.tpl(s, vars) : s; } catch (e) { return s; } }
 
-  var STEPS = [
-    { sel: '.pb-grid .pb-tile:nth-child(1)', dsel: '#dkTiles .dk-tile[data-a="#makePdfBtn"]',
-      title: 'صور → PDF',
-      body: 'تحوّل صورك لملف PDF واحد. لو عندك ورق مصوّر وعايزه يبقى ملف PDF، ابدأ من هنا.' },
-    { sel: '.pb-grid .pb-tile:nth-child(3)', dsel: '#dkTiles .dk-tile[data-a="#mergeInput"]',
-      title: 'دمج ملفات',
-      body: 'بتجمع ملفات PDF أو صور في ملف واحد بالترتيب اللي تحبه. لما تبقى الأوراق متفرقة وعايزهم ملف واحد.' },
-    { sel: '.pb-grid .pb-tile:nth-child(4)', dsel: '#dkTiles .dk-tile[data-a="#splitInput"]',
-      title: 'تقسيم الصفحات',
-      body: 'بتطلّع صفحة أو نطاق صفحات في ملف لوحده. لما تحتاج تبعت صفحة واحدة بس من مستند طويل.' },
-    { sel: '.pb-grid .pb-tile:nth-child(7)', dsel: '#dkTiles .dk-tile[data-a="#editInput"]',
-      title: 'تعديل الصفحات',
-      body: 'تكتب على الصفحة، تغطّي كلمة بمربع أبيض، أو تحط توقيع أو تاريخ أو ختم. للملف اللي ناقصه توقيع أو فيه حاجة عايز تشيلها.' },
-    { sel: '.pb-grid .pb-tile:nth-child(8)', dsel: '#dkTiles .dk-tile[data-a="#formInput"]',
-      title: 'املأ نموذج',
-      body: 'لو الملف فيه خانات جاهزة (اسم، تاريخ، اختيارات) بتكتب فيها وتحفظ. للأوراق الرسمية اللي بتيجي بخانات فاضية.' },
-    { sel: '.pb-grid .pb-tile:nth-child(11)', dsel: '#dkTiles .dk-tile[data-a="#editText"]',
-      title: 'بحث داخل الصور',
-      body: 'بيقرا الكلام اللي في الصورة ويحوّله نص تقدر تبحث فيه وتنسخه، عربي وإنجليزي. لصورة ورقة وعايز كلامها.' },
-    { sel: '#pbRecent', dsel: '#dkOut',
-      title: 'آخر الملفات',
-      body: 'كل ملف تعمله بيظهر هنا تحت، وتقدر تنزّله تاني من هنا في أي وقت.' }
-  ];
+  /* the tour follows the board in front of him: every tool button on it, in the order
+     it is drawn, then the recent files. The phone board and the computer board carry
+     different buttons, so this list is read from the page, never kept as a fixed table. */
+  function stepsFor() {
+    var out = [];
+    var desk = document.documentElement.getAttribute('data-mode') === 'desktop';
+    var last = { title: 'آخر الملفات', body: 'كل ملف تعمله بيظهر هنا تحت، وتقدر تنزّله تاني من هنا في أي وقت.' };
+    if (desk) {
+      Array.prototype.slice.call(document.querySelectorAll('#dkTiles .dk-tile')).forEach(function (t) {
+        var tt = t.querySelector('.t') || t.querySelector('h3');
+        var ss = t.querySelector('.s') || t.querySelector('p');
+        var title = (tt ? tt.textContent : t.textContent || '').trim();
+        if (!title) return;
+        out.push({ el: t, title: title, body: (ss ? ss.textContent : '').trim() });
+      });
+      var outEl = document.querySelector('#dkOut');
+      if (outEl) out.push({ el: outEl, title: last.title, body: last.body });
+    } else {
+      Array.prototype.slice.call(document.querySelectorAll('#view-board .pb-grid .pb-tile')).forEach(function (t) {
+        var tt = t.querySelector('.t');
+        var ss = t.querySelector('.s');
+        var title = (tt ? tt.textContent : '').trim();
+        if (!title) return;
+        out.push({ el: t, title: title, body: (ss ? ss.textContent : '').trim() });
+      });
+      var rec = document.querySelector('#pbRecent');
+      if (rec) out.push({ el: rec, title: last.title, body: last.body });
+    }
+    return out;
+  }
+  var STEPS = [];   /* filled from the board when the tour starts */
 
   var wrap, ring, card, dots, stepLbl, nextBtn, skipBtn, prevBtn, idx = 0, built = false, targetEl = null;
   var hintTimer = 0;
@@ -9710,11 +9733,15 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     }
     var r = targetEl.getBoundingClientRect();
     var pad = 6;
-    ring.style.left = Math.round(r.left - pad) + 'px';
-    ring.style.top = Math.round(r.top - pad) + 'px';
-    ring.style.width = Math.round(r.width + pad * 2) + 'px';
-    ring.style.height = Math.round(r.height + pad * 2) + 'px';
     var vh = window.innerHeight, bar = 74;
+    /* the ring is cut to the screen: a tall block (the recent files, a long card) would
+       otherwise draw its border past the edge and point at nothing he can see */
+    var rl = Math.max(0, r.left - pad), rt = Math.max(0, r.top - pad);
+    var rr2 = Math.min(window.innerWidth, r.right + pad), rb = Math.min(vh, r.bottom + pad);
+    ring.style.left = Math.round(rl) + 'px';
+    ring.style.top = Math.round(rt) + 'px';
+    ring.style.width = Math.max(0, Math.round(rr2 - rl)) + 'px';
+    ring.style.height = Math.max(0, Math.round(rb - rt)) + 'px';
     var cardH = card.offsetHeight || 150;
     var below = r.bottom + 16, above = r.top - cardH - 16;
     var fitsBelow = below + cardH <= vh - bar - 8;
@@ -9758,8 +9785,16 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     var st = cur[idx];
     if (st.tab && typeof window.setTab === 'function') window.setTab(st.tab);
     paintStep();
-    var el = document.querySelector(selFor(st));
-    if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (e) { el.scrollIntoView(); } }
+    /* the step carries its own element now: it is read from the board in front of him */
+    var el = (st.el && st.el.isConnected) ? st.el : (selFor(st) ? document.querySelector(selFor(st)) : null);
+    if (el && el.scrollIntoView) {
+      /* the page is held still while the tour is up, so the scroll to the next target is
+         let through for exactly as long as it takes */
+      var held = document.documentElement.classList.contains('tour-lock');
+      if (held) document.documentElement.classList.remove('tour-lock');
+      try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) { /* older engines */ } }
+      if (held) document.documentElement.classList.add('tour-lock');
+    }
     requestAnimationFrame(function () { requestAnimationFrame(place); });
     /* the card slides in, so measure once more after it has settled */
     setTimeout(place, 450);
@@ -9772,7 +9807,8 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
 
   function start(force) {
     build();
-    if (!force && localStorage.getItem(KEY) === 'done') return;
+    if (!force && seen()) return;
+    markSeen();
     /* the computer view: back to its own home board first, the same way */
     if (isDesk() && typeof window.dkGoHome === 'function') {
       try { window.dkGoHome(); } catch (e) { /* the shell is a plain toggle */ }
@@ -9788,6 +9824,8 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
     if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
     document.removeEventListener('pointerdown', hintAway, true);
     document.removeEventListener('keydown', hintAway, true);
+    STEPS = stepsFor();
+    if (!STEPS.length) return;
     cur = STEPS; hintKey = null;
     idx = 0;
     wrap.classList.remove('is-hint');
@@ -9808,7 +9846,7 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
       hintKey = null; cur = STEPS;
       return;
     }
-    try { localStorage.setItem(KEY, 'done'); } catch (e) {}
+    markSeen();
     wrap.classList.remove('on');
     lock(false);
     if (document.documentElement.getAttribute('data-mode') !== 'desktop' && typeof window.boardShow === 'function') window.boardShow({ silent: true });
@@ -9868,9 +9906,7 @@ html.tour-lock,html.tour-lock body{overflow:hidden !important}
       start(true);
     });
     setTimeout(function () {
-      var done = null;
-      try { done = localStorage.getItem(KEY); } catch (e) {}
-      if (done !== 'done') start(false);
+      if (!seen()) start(false);   /* first launch only, on the board in front of him */
     }, 700);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

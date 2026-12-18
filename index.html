@@ -1807,7 +1807,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-15T19:28';
+window.MALAFFI_BUILD = '2026-12-18T21:22';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2610,6 +2610,9 @@ function resultCard(host, { title, sub, blob, name, kind, clear }) {
   if (btn('clear')) {
     const strip = host.querySelector('.r-confirm');
     const show = on => {
+      /* a clear can take the whole card away, so the confirm strip is only touched while
+         it is still on the page */
+      if (!btn('clear') || !strip || !strip.isConnected || !btn('clear').isConnected) return;
       btn('clear').hidden = on;
       strip.hidden = !on;
       if (on) { try { strip.querySelector('[data-act="clearYes"]').focus(); } catch (e) { /* ignore */ } }
@@ -3596,8 +3599,13 @@ function clearCollectedMerge() {
   const gone = state.merge.length;
   state.merge = [];
   renderMergeList();
+  /* the card belongs to the file that was made from those files: it goes with them, so
+     nothing is left on screen that points at a file the tool no longer has */
+  const host = document.getElementById('mergeResult');
+  if (host) host.innerHTML = '';
+  try { resetJobNames(); } catch (e) { /* the names stay as they are */ }
   if (gone) sndGone();
-  toast('الملفات اتمسحت — الملف المدموج لسه موجود');
+  toast('الملفات اتمسحت');
 }
 /* same courtesy on the edit screen: the file he was editing and every edit on it go
    back to nothing, and the file he already saved stays where it is */
@@ -3614,8 +3622,12 @@ function clearEditScreen() {
   if (stage) stage.innerHTML = '';
   const input = $('#editInput');
   if (input) { try { input.value = ''; } catch (e) { /* older engines keep the name */ } }
+  /* the exported card goes with the file it came from */
+  const host = document.getElementById('editResult');
+  if (host) host.innerHTML = '';
+  try { resetJobNames(); } catch (e) { /* the names stay as they are */ }
   if (had) sndGone();
-  toast('الملف اتمسح — الملف اللي حفظته لسه موجود');
+  toast('الملف اتمسح');
 }
 /* set while the photos are cleared but the finished file is being kept on screen */
 let PRESERVE_RESULTS = false;
@@ -7830,7 +7842,9 @@ function paintAppNote() {
 /* «من رابط» is back everywhere: inside the app the shell serves the post's photo list
    from its own local server, and on the website the page reads the post's embed page
    through a relay. */
-const LINK_SECTION_ON = true;
+/* «من رابط» is cancelled: the card stays out of the page for good. The code behind it
+   stays where it is, so nothing else breaks, but nothing on screen offers it. */
+const LINK_SECTION_ON = false;
 function paintLinkCard() {
   var card = document.getElementById('linkCard');
   if (card) card.hidden = !LINK_SECTION_ON;
@@ -9627,12 +9641,30 @@ html.tour-lock{overscroll-behavior:contain}
     try { return localStorage.getItem(SEEN) === 'done' || localStorage.getItem(KEY) === 'done'; }
     catch (e) { return true; }        /* a browser that cannot remember gets no tour loop */
   }
+  function shellStore() {
+    /* the app's own storage, which lives in the app's folder and outlives any change of
+       origin: the page's localStorage is not enough on its own there */
+    try {
+      var N = window.Neutralino;
+      return (N && N.storage && N.storage.setData) ? N.storage : null;
+    } catch (e) { return null; }
+  }
   function markSeen() {
     /* written the moment the tour starts or is skipped, never at the end: a close in the
        middle of it must not bring it back on the next launch */
     try { localStorage.setItem(SEEN, 'done'); } catch (e) { /* private mode */ }
     try { localStorage.setItem(KEY, 'done'); } catch (e) { /* private mode */ }
+    var st = shellStore();
+    if (st) { try { st.setData(SEEN, 'done'); } catch (e) { /* the flag is still local */ } }
   }
+  /* at boot the shell's copy is read once, before the tour decides anything */
+  window.__tourSeenReady = (function () {
+    var st = shellStore();
+    if (!st || !st.getData) return Promise.resolve();
+    return Promise.resolve(st.getData(SEEN)).then(function (v) {
+      if (v === 'done') { try { localStorage.setItem(SEEN, 'done'); } catch (e) { /* private mode */ } }
+    }).catch(function () { /* no copy yet */ });
+  })();
   try { if (localStorage.getItem(KEY) === 'done') localStorage.setItem(SEEN, 'done'); } catch (e) { /* nothing to migrate */ }
   function T(s) { try { return (window.__i18n && __i18n.t) ? __i18n.t(s) : s; } catch (e) { return s; } }
   function TP(s, vars) { try { return (window.__i18n && __i18n.tpl) ? __i18n.tpl(s, vars) : s; } catch (e) { return s; } }
@@ -9906,7 +9938,10 @@ html.tour-lock{overscroll-behavior:contain}
       start(true);
     });
     setTimeout(function () {
-      if (!seen()) start(false);   /* first launch only, on the board in front of him */
+      /* the shell's copy is read first: a relaunch must not greet him again */
+      Promise.resolve(window.__tourSeenReady).then(function () {
+        if (!seen()) start(false);   /* first launch only, on the board in front of him */
+      });
     }, 700);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -10463,12 +10498,21 @@ const INSTALL_PROMPTS_ON = true;
 
   function record(blob, name) {
     try {
+      /* the same file, made and then downloaded, is one line in the list */
+      var nm0 = name || 'ملف', sz0 = (blob && blob.size) || 0;
+      var putNow = function () {
       var rec = { id: 'o' + Date.now() + Math.random().toString(36).slice(2, 6), name: name || 'ملف', size: blob.size || 0, type: blob.type || '', ts: Date.now(), blob: blob };
       put(rec).then(function () { return all(); }).then(function (rows) {
         rows.sort(function (a, b) { return b.ts - a.ts; });
         rows.slice(CAP).forEach(function (r) { del(r.id); });
-        if (!el('view-home').hidden) paintOut();
+        paintOut();   /* the list is updated whether or not home is the screen in front */
       }).catch(function () {});
+      };
+      all().then(function (rows) {
+        var dup = rows.filter(function (r) { return r.name === nm0 && Math.abs((r.size || 0) - sz0) < 2 && Math.abs(Date.now() - (r.ts || 0)) < 15000; });
+        if (dup.length) return;
+        putNow();
+      }).catch(putNow);
     } catch (e) { /* a log is a convenience, never a blocker */ }
   }
 
@@ -10520,6 +10564,19 @@ const INSTALL_PROMPTS_ON = true;
       if (act === 'rm') del(id).then(paintOut);
     });
   }, true);
+
+  /* a file is remembered the moment it is made, not only when it is downloaded: every
+     tool builds its result card through resultCard, so one hook covers them all */
+  function hookResultCard() {
+    if (typeof window.resultCard !== 'function' || window.resultCard.__dkRec) return;
+    var orig = window.resultCard;
+    var wrapped = function (host, opts) {
+      try { if (opts && opts.blob && opts.blob.size) record(opts.blob, opts.name); } catch (e) { /* ignore */ }
+      return orig.apply(this, arguments);
+    };
+    wrapped.__dkRec = true;
+    window.resultCard = wrapped;
+  }
 
   /* every produced file passes through downloadBlob: one hook covers all tools */
   function hookDownload() {
@@ -10687,6 +10744,7 @@ const INSTALL_PROMPTS_ON = true;
     popWire();
     hookSettings();
     if (isDesk()) popMount();
+    hookResultCard();
     hookDownload();
     paintHome();
     /* the app re-applies the mode on resize; the shell follows it */

@@ -1023,6 +1023,15 @@ html[data-mode="desktop"] .install-card{display:none !important}
         <input id="postUrl" type="url" inputmode="url" placeholder="الصق الرابط" autocomplete="off" spellcheck="false">
         <button class="btn btn-primary btn-block" id="fetchBtn" type="button" style="margin-top:9px">نزّل الصور</button>
       </div>
+      <!-- ===== تجربة صور بوست فيسبوك — بداية ===== -->
+      <div class="card" id="fbExpCard" hidden>
+        <div class="card-h"><span class="dot"></span><h2>صور بوست فيسبوك<span style="display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:700;line-height:1;padding:4px 9px;border-radius:999px;background:var(--warn-soft);color:var(--warn);vertical-align:middle">تجريبي</span></h2></div>
+        <p class="card-sub">الصق رابط البوست، والتطبيق يجيب كل صوره بالحجم الأصلي من غير حساب.</p>
+        <input id="fbExpUrl" type="url" inputmode="url" placeholder="الصق رابط البوست" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary btn-block" id="fbExpBtn" type="button" style="margin-top:9px">هات الصور</button>
+        <p class="card-note" id="fbExpNote" hidden></p>
+      </div>
+      <!-- ===== تجربة صور بوست فيسبوك — نهاية ===== -->
 
       <script>
       /* the link is always read from its start: the field holds it left to right and
@@ -1807,7 +1816,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-18T21:27';
+window.MALAFFI_BUILD = '2026-12-19T05:45';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -9121,6 +9130,188 @@ async function selfTest() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
+</script>
+<script>
+'use strict';
+/* ===== تجربة صور بوست فيسبوك — بداية =====
+   كارت تجريبي على الموقع فقط، ومنفصل تمامًا عن مسار «من رابط» اللي فوق: مفيش
+   سطر واحد من الكود القديم بيتغيّر. الطريقة من أداتين مفتوحتين على جيت هب:
+   1) رقم البوست هو اللي بيتبني عليه لينك media/set (اللي بيرجع كل صور البوست)،
+      واللينكات المختصرة (share/p) بتتحل لرقمها من صفحتها نفسها.
+   2) الصورة بترجع بحجمها الأصلي لو اتشال منها ctp: scontent بيدي 640x960 ومعاه
+      ctp=s960x960، ومن غير ctp بيدي 1080x1620 (نفس صورة البوست الأصلية).
+   أي فشل هنا مالوش أثر على باقي الصفحة: الكارت بيتشال والكود كله جوه العلامتين. */
+(function () {
+  'use strict';
+  var FBX_MS = 45000;
+
+  function byId(id) { return document.getElementById(id); }
+  function fbxNote(t) { var n = byId('fbExpNote'); if (!n) return; n.textContent = t || ''; n.hidden = !t; }
+  function fbxAr(n) { try { return arDigits(n); } catch (e) { return String(n); } }
+
+  /* رقم البوست من أي شكل من أشكال لينك فيسبوك */
+  function postIdOf(u) {
+    var s = String(u || '');
+    var m = /[?&](?:fbid|story_fbid|post_id)=(\d{6,})/i.exec(s);
+    if (m) return m[1];
+    m = /\/(?:posts|permalink|videos|reel)\/(?:[^\/?#]+\/)?(\d{6,})/i.exec(s);
+    if (m) return m[1];
+    m = /\/photos\/(?:[a-z]\.[^\/?#]+\/)?(\d{6,})/i.exec(s);
+    if (m) return m[1];
+    m = /^\s*(\d{6,})\s*$/.exec(s);
+    return m ? m[1] : '';
+  }
+
+  /* صفحة فيسبوك مقروءة عبر وسيط: من غيره الصفحة نفسها مش قادرة تفتح فيسبوك */
+  async function relayHtml(u, ms) {
+    try {
+      var r = await timedFetch('https://r.jina.ai/' + u, { headers: { 'x-respond-with': 'html' } }, ms || FBX_MS);
+      if (!r || !r.ok) return '';
+      var t = await r.text();
+      return (t && t.length > 500) ? t : '';
+    } catch (e) { return ''; }
+  }
+
+  /* اللينك المختصر مالوش رقم: بيتفتح مرة، والرقم بيتقرا من اللينك الأساسي اللي
+     الصفحة نفسها بتعلنه (og:url أو canonical) */
+  async function resolveId(u) {
+    var id = postIdOf(u);
+    if (id) return id;
+    var html = await relayHtml(u);
+    if (!html) return '';
+    var m = /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)
+      || /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html);
+    if (m) { id = postIdOf(m[1]); if (id) return id; }
+    m = /"post_id":"?(\d{6,})"?/.exec(html);
+    return m ? m[1] : '';
+  }
+
+  /* كل صور الصفحة، مرة واحدة كل واحدة، وبالترتيب اللي جت بيه */
+  function photosIn(html) {
+    var s = String(html || '')
+      .replace(/\\\//g, '/').replace(/\\u0025/gi, '%').replace(/\\u0026/gi, '&').replace(/&amp;/g, '&');
+    var re = /https?:\/\/[a-z0-9.-]*scontent[a-z0-9.-]*\/[^\s"'\\<>]+/gi;
+    var m, out = [], seen = {};
+    while ((m = re.exec(s))) {
+      var u = m[0];
+      if (!/\.(jpe?g|png|webp)/i.test(u.split('?')[0])) continue;
+      if (/\/t39\.30808-1\//.test(u)) continue;            /* صورة البروفايل */
+      var small = /[?&]ctp=s(\d{1,3})x(\d{1,3})/i.exec(u); /* الأيقونات الصغيرة */
+      if (small && Math.min(+small[1], +small[2]) <= 120) continue;
+      try { if (junkImageUrl(u)) continue; } catch (e) { /* القاعدة مش موجودة: كمّل */ }
+      var key = u.split('?')[0].split('/').pop();
+      if (!key || seen[key]) continue;
+      seen[key] = 1;
+      out.push(u);
+    }
+    return out;
+  }
+
+  /* الصورة الأصلية: ctp هو اللي بيقصّها على العرض، وشيله بيرجّع أقصى دقة متاحة */
+  function fullSize(u) {
+    try {
+      var x = new URL(u);
+      if (x.searchParams.has('ctp')) x.searchParams.delete('ctp');
+      return x.href;
+    } catch (e) { return u; }
+  }
+
+  async function runFbx() {
+    var input = byId('fbExpUrl');
+    var url = normalizeUrl(String((input && input.value) || '').trim());
+    if (!url) { toast('اكتب رابط صحيح'); return; }
+    if (siteOf(url) !== 'facebook') { fbxNote('التجربة دي لروابط فيسبوك بس.'); return; }
+    if (await netIsDown()) { fbxNote('مفيش إنترنت دلوقتي.'); return; }
+    var btn = byId('fbExpBtn');
+    if (btn) btn.disabled = true;
+    fbxNote('');
+    var urls = [], why = '';
+    try {
+      busy(true, 'بفتح البوست…', 'ممكن ياخد شوية ثواني');
+      var id = await resolveId(url);
+      if (id) {
+        busy(true, 'بجيب صور البوست…', '');
+        var setHtml = await relayHtml('https://www.facebook.com/media/set/?set=pcb.' + id + '&type=3');
+        urls = photosIn(setHtml);
+        if (!urls.length) why = setHtml ? 'empty' : 'relay';
+      } else {
+        why = 'id';
+      }
+      if (!urls.length) {
+        /* الخطة البديلة: صفحة البوست نفسها، ولو مفيش، صفحة العرض القديمة */
+        busy(true, 'بحاول طريق تاني…', '');
+        var direct = await relayHtml(url, 30000);
+        urls = photosIn(direct);
+        if (urls.length) why = '';
+      }
+      if (!urls.length) {
+        var embed = 'https://www.facebook.com/plugins/post.php?href=' + encodeURIComponent(url) + '&width=500';
+        var eh = await relayHtml(embed, 30000);
+        var more = photosIn(eh);
+        if (more.length) { urls = more; why = ''; }
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    if (!urls.length) {
+      busy(false);
+      var isVideo = /\/reel\/|\/videos\/|fb\.watch|share\/v\//i.test(url);
+      fbxNote(isVideo
+        ? 'الرابط ده فيديو، والتجربة دي للصور بس.'
+        : (why === 'relay' ? 'الوسيط اللي بيقرا فيسبوك مش راضي يرد دلوقتي. جرّب تاني بعد شوية.'
+          : 'مفيش صور رجعت من الرابط ده. الجروبات المقفولة والحسابات الشخصية مش بترجّع صور.'));
+      toast('مفيش صور في الرابط ده', 4200);
+      return;
+    }
+    /* نفس الصورة ممكن تتكرر بأكتر من عنوان: تتشال مرة واحدة */
+    var seen = {}, list = [];
+    for (var i = 0; i < urls.length; i++) {
+      var f = fullSize(urls[i]);
+      var k = f.split('?')[0].split('/').pop();
+      if (!k || seen[k]) continue;
+      seen[k] = 1;
+      list.push(f);
+    }
+    var files = [], bad = 0;
+    for (var j = 0; j < list.length; j++) {
+      busy(true, 'بنزّل الصور…', fbxAr(j + 1) + ' من ' + fbxAr(list.length));
+      var b = null;
+      try { b = await fetchImageBlob(list[j]); } catch (e) { b = null; }
+      if (!b || !b.size) { bad += 1; continue; }
+      var ext = /png/i.test(b.type || '') ? 'png' : 'jpg';
+      try { files.push(new File([b], 'photo-' + (j + 1) + '.' + ext, { type: b.type || 'image/jpeg' })); }
+      catch (e) { files.push(b); }
+    }
+    busy(false);
+    if (!files.length) { fbxNote('لقيت ' + fbxAr(list.length) + ' صورة، ومقدرتش أنزّل منهم ولا واحدة.'); return; }
+    await addImageFiles(files);
+    fbxNote('لقيت ' + fbxAr(files.length) + ' صورة بالحجم الأصلي'
+      + (bad ? '، و' + fbxAr(bad) + ' مشيت' : '') + '. ضفتهم للمشروع، كمّل من تحت.');
+    if (input) input.value = '';
+  }
+
+  /* الكارت على الموقع بس: جوه التطبيق في مساره الخاص */
+  function paintFbx() {
+    var card = byId('fbExpCard');
+    if (!card) return;
+    card.hidden = !!(window.SESS && SESS.inApp);
+  }
+
+  try {
+    var b0 = byId('fbExpBtn');
+    if (b0) b0.addEventListener('click', runFbx);
+    var i0 = byId('fbExpUrl');
+    if (i0) i0.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runFbx(); } });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintFbx);
+    else paintFbx();
+    /* داخل التطبيق الجلسة بتوصل بعد أول ثانية، فالكارت بيتشال وقتها */
+    setTimeout(paintFbx, 2500);
+  } catch (e) {
+    var c0 = byId('fbExpCard');
+    if (c0) c0.hidden = true;
+  }
+})();
+/* ===== تجربة صور بوست فيسبوك — نهاية ===== */
 </script>
 <div class="dropveil" id="dropVeil" hidden aria-hidden="true">
   <div class="dropbox">

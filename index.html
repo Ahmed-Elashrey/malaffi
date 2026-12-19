@@ -112,6 +112,13 @@ button{font-family:inherit;font-size:inherit;color:inherit}
 .drop-hint{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:9px;
   font-size:12.5px;font-weight:600;color:var(--ink-3);line-height:1.5}
 .drop-hint svg{width:15px;height:15px;flex:none;color:var(--ink-3)}
+/* the pictures just picked, right where he picked them: the card showed a toast and
+   nothing else while the thumbnails sat a screen further down */
+.qpp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.qpp img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--line);
+  display:block;cursor:pointer}
+.qpp .qpp-more{display:grid;place-items:center;border-radius:10px;background:var(--surface-2);
+  border:1px solid var(--line);color:var(--ink-2);font-size:13px;font-weight:700;aspect-ratio:1/1}
 /* inputs */
 .field{display:flex;gap:8px}
 input[type=range]{accent-color:var(--accent);height:34px;margin:0;width:100%}
@@ -1021,6 +1028,7 @@ html[data-mode="desktop"] .install-card{display:none !important}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="M4.5 17.5l4.7-4.3 3.4 3 2.7-2.4 4.2 3.7"/></svg>
           صور
         </button>
+        <div class="qpp" id="quickPickPreview" hidden></div>
         <p class="drop-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M12 16.4V9.2"/><path d="M9 12l3-3 3 3"/></svg><span></span></p>
         <p class="card-note" id="quickErr" hidden></p>
         <p class="card-note">بيستخدم نفس إعدادات الملف اللي تحت (A4، هامش عادي، جودة عالية). هتشوف الصفحات وتختار مرشّح قبل الحفظ.</p>
@@ -3776,6 +3784,32 @@ function renderProject() {
     list.appendChild(el);
   });
   if (!n) list.innerHTML = '<p class="empty">—</p>';
+  renderQuickPickPreview();
+}
+/* the pictures the project holds, drawn in the card they were picked in: three to a
+   row, the last six, and a tile that says how many more are behind them. Before this
+   the pick showed a toast and the thumbnails sat a screen further down the page. */
+function renderQuickPickPreview() {
+  const host = document.getElementById('quickPickPreview');
+  if (!host) return;
+  const n = state.project.length;
+  if (!n) { host.hidden = true; host.innerHTML = ''; return; }
+  const shown = state.project.slice(-6);
+  const first = n - shown.length;
+  const more = n - shown.length;
+  host.innerHTML = shown.map((it, k) =>
+    '<img alt="" data-i="' + (first + k) + '" src="' + esc(trimListUrl(it)) + '">'
+  ).join('') + (more > 0 ? '<div class="qpp-more">+' + more + '</div>' : '');
+  host.hidden = false;
+  host.querySelectorAll('img').forEach(im => {
+    im.onerror = () => im.classList.add('badpic');
+    im.addEventListener('click', () => {
+      /* the same picture the project list opens: the list keeps the one viewer */
+      const i = Number(im.getAttribute('data-i'));
+      const pic = document.querySelector('#orderList .item[data-i="' + i + '"] .pic');
+      if (pic) pic.click();
+    });
+  });
 }
 function renderProjFilters() {
   const host = $('#projFilters');
@@ -10461,7 +10495,11 @@ html.tour-lock{overscroll-behavior:contain}
 /* the save folder. Only the app can open a folder picker, so the row exists only
    inside the app; in a browser there is nothing to choose and it stays hidden. */
 (function () {
-  if (!window.MalaffiNative) return;
+  /* inside the app the answer comes over the bridge: a fetch on file:// never leaves
+     the page, so the old /__savepath paths could never have worked in this WebView */
+  var host = window.MalaffiHost;
+  var bridge = !!(host && host.savePathState);
+  if (!bridge && !window.MalaffiNative) return;
   var card = document.getElementById('saveCard');
   var val = document.getElementById('saveVal');
   var row = document.getElementById('saveRow');
@@ -10474,6 +10512,10 @@ html.tour-lock{overscroll-behavior:contain}
     if (reset) reset.hidden = !(j && j.mode === 'folder');
   }
   function load() {
+    if (bridge) {
+      try { paint(JSON.parse(host.savePathState() || '{}')); } catch (e) { /* the row keeps what it says */ }
+      return;
+    }
     /* a cache-buster: a WebView will happily hand back the first answer it saw, and a
        save location read from a cache is worse than no answer at all */
     fetch('/__savepath?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(paint).catch(function () {});
@@ -10481,9 +10523,15 @@ html.tour-lock{overscroll-behavior:contain}
   window.__savePathChanged = load;
   load();
   if (row) row.addEventListener('click', function () {
+    if (bridge) { try { host.savePathPick(); } catch (e) { /* nothing to open */ } return; }
     fetch('/__savepath/pick', { method: 'POST' }).catch(function () {});
   });
   if (reset) reset.addEventListener('click', function () {
+    if (bridge) {
+      try { host.savePathReset(); } catch (e) { /* ignore */ }
+      load();
+      return;
+    }
     fetch('/__savepath/reset', { method: 'POST' }).then(function (r) { return r.json(); }).then(paint).catch(function () {});
   });
 })();

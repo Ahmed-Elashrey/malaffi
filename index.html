@@ -312,15 +312,9 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 @keyframes sp{to{transform:rotate(360deg)}}
 .sheet .t{font-size:13.5px;font-weight:700}
 .sheet .st{font-size:12px;color:var(--ink-3);margin-top:3px}
-/* the waiting card is glass: a light blur and a light tint, so the page still reads through it */
-#busy{-webkit-backdrop-filter:blur(3px) saturate(1.04);backdrop-filter:blur(3px) saturate(1.04);
-  background:rgba(12,20,18,.20)}
-#busy .box{background:rgba(255,255,255,.60);border:1px solid rgba(255,255,255,.72);
-  box-shadow:0 14px 36px rgba(15,25,22,.18);-webkit-backdrop-filter:blur(16px) saturate(1.2);
-  backdrop-filter:blur(16px) saturate(1.2)}
-[data-theme="dark"] #busy{background:rgba(4,8,8,.32)}
-[data-theme="dark"] #busy .box{background:rgba(24,33,34,.58);border-color:rgba(255,255,255,.16);
-  box-shadow:0 14px 36px rgba(0,0,0,.42)}
+/* the glass is the backdrop, and only just: a hair of blur with no tint over the page,
+   so what is behind the waiting card still reads; the panel itself is a solid card */
+#busy{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);background:transparent}
 #busy .busy-dhikr{font-family:'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic',serif;
   font-weight:700;font-size:.97em;line-height:1.85;color:var(--ink-2);margin:12px 0 0;
   text-align:center;text-wrap:balance;direction:rtl;unicode-bidi:isolate}
@@ -9221,10 +9215,16 @@ else init();
 
   /* ---------- صفحة واحدة عبر الوسيط ---------- */
   async function relay(u, ms) {
+    var cap = ms || ANY_MS;
     try {
-      var r = await timedFetch('https://r.jina.ai/' + u, { headers: { 'x-respond-with': 'html' } }, ms || ANY_MS);
+      var r = await timedFetch('https://r.jina.ai/' + u, { headers: { 'x-respond-with': 'html' } }, cap);
       if (!r || !r.ok) return '';
-      var t = await r.text();
+      /* the abort above covers the headers only: a body that stalls needs its own clock,
+         or the waiting card never closes */
+      var t = await Promise.race([
+        r.text(),
+        new Promise(function (res) { setTimeout(function () { res(''); }, cap); })
+      ]);
       return (t && t.length > 300) ? t : '';
     } catch (e) { return ''; }
   }
@@ -9401,7 +9401,11 @@ else init();
     var got = { urls: [] };
     try {
       busy(true, 'بفتح اللينك…', 'ممكن ياخد شوية ثواني');
-      got = await anyPhotos(url);
+      /* حد أقصى للانتظار: أي موقع بيرد ببطء أو بيمسك الصفحة، الكارت بيتقفل ومش بيفضل معلق */
+      got = await Promise.race([
+        anyPhotos(url),
+        new Promise(function (res) { setTimeout(function () { res({ urls: [] }); }, 50000); })
+      ]);
     } catch (e) { got = { urls: [] }; }
     if (!got || !got.urls || !got.urls.length) {
       busy(false);

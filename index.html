@@ -3203,11 +3203,20 @@ const NET_WORDS = {
   ocr: 'قارئ النص العربي محتاج ينزّل بياناته أول مرة، وده محتاج إنترنت. باقي التطبيق شغال عادي من غيره.'
 };
 async function timedFetch(url, opts, ms) {
+  const cap = ms || 15000;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms || 15000);
+  const timer = setTimeout(() => ctrl.abort(), cap);
+  /* the abort is a request; this is the promise that ends the wait even when the request
+     ignores it — a proxy that accepts the connection and then says nothing cannot hold
+     the page forever */
+  let hard = 0;
+  const guard = new Promise((_, rej) => { hard = setTimeout(() => rej(new Error('timeout')), cap + 300); });
   try {
-    return await fetch(url, Object.assign({ signal: ctrl.signal, redirect: 'follow', credentials: 'omit' }, opts || {}));
-  } finally { clearTimeout(timer); }
+    return await Promise.race([
+      fetch(url, Object.assign({ signal: ctrl.signal, redirect: 'follow', credentials: 'omit' }, opts || {})),
+      guard
+    ]);
+  } finally { clearTimeout(timer); clearTimeout(hard); }
 }
 async function fetchText(u) {
   try {
@@ -9279,6 +9288,12 @@ else init();
   }
 
   /* ---------- كل الصور اللي في صفحة، والأقرب للبوست الأول ---------- */
+  function looksImage(u) {
+    var p = String(u || '').split('?')[0].toLowerCase();
+    if (/\.(jpe?g|png|webp|avif|bmp)$/.test(p)) return true;
+    return /(scontent|fbcdn|cdninstagram|pinimg|pbs\.twimg|telesco|tiktokcdn|sc-cdn)/i.test(u);
+  }
+
   function imagesOn(html, base) {
     var out = [];
     try { out = out.concat(extractImages(html, base) || []); } catch (e) { /* مفيش محلل */ }
@@ -9288,7 +9303,9 @@ else init();
     /* صور من شبكات المحتوى نفسها، مش دايماً في <img> */
     var re2 = /https?:\/\/[a-z0-9.-]*(?:scontent|cdninstagram|pinimg|twimg|telesco|tiktokcdn|sc-cdn|fbcdn)[a-z0-9.-]*\/[^\s"'\\<>)]+/gi;
     while ((m = re2.exec(s))) out.push(m[0]);
-    return out;
+    /* a <script src> or a stylesheet is not a picture, and asking for it as one sends the
+       card into four proxies for a file that was never going to be an image */
+    return out.filter(looksImage);
   }
 
   /* ---------- فيسبوك: رقم البوست هو المفتاح ---------- */

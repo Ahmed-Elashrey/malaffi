@@ -1825,6 +1825,7 @@ const LIB_LABEL = {
 const LIB_URL = {
   pdflib: 'lib/pdf-lib.min.js',
   pdfjs: 'lib/pdf.min.js',
+  pdfjsWorker: 'lib/pdf.worker.min.js',
   tesseract: 'lib/tesseract.min.js',
   heic: 'lib/libheif.min.js',
   jpgjs: 'lib/jpegjs-v2.js'
@@ -1842,6 +1843,12 @@ function ensureLib(id) {
     try { src = libSource(id); } catch (e) { src = ''; }
     const url = src ? URL.createObjectURL(new Blob([src], { type: 'text/javascript' })) : LIB_URL[id];
     if (!url) { reject(new Error('nolib:' + id)); return; }
+    /* the reader asks for its worker only after it has started, and that worker is the
+       heaviest file of the three. Asking for it here means the two download side by
+       side instead of one after the other, so the wait is the longer file, not both. */
+    if (id === 'pdfjs' && !src && LIB_URL.pdfjsWorker) {
+      try { fetch(LIB_URL.pdfjsWorker).catch(() => {}); } catch (e) { /* the reader will ask again */ }
+    }
     const s = document.createElement('script');
     s.src = url;
     s.async = false;
@@ -1856,7 +1863,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-19T06:30';
+window.MALAFFI_BUILD = '2026-12-19T06:48';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -2880,6 +2887,13 @@ function openPicker(input) {
   if (!input) return;
   try { input.value = ''; } catch (e) { /* ignore */ }
   input.click();
+}
+/* A PDF is read by a 377 KB reader plus a 1.1 MB worker, and both are needed the moment
+   the file arrives. Choosing a file takes a moment on a phone, so the two start when the
+   pick button is pressed, not after the file is already in hand. Nothing loads while he
+   only looks at the tools. */
+function prefetchPdfReader() {
+  try { ensureLib('pdfjs').catch(() => {}); } catch (e) { /* the file will ask again */ }
 }
 function pickFiles(input, handler) {
   if (!input) return;
@@ -4621,25 +4635,65 @@ async function pdfPageSizes(pdf) {
   }
   return out;
 }
-function renderPdfThumbs(host, pdf, sizes) {
+/* a page's size is only needed to draw that page, so it is read when the page is
+   drawn, not for the whole document before anything appears on screen */
+async function pdfPageSize(pdf, i) {
+  const s = state.pdfImg;
+  if (s && s.sizes && s.sizes[i - 1]) return s.sizes[i - 1];
+  const p = await pdf.getPage(i);
+  const v = p.getViewport({ scale: 1 });
+  const out = { w: v.width, h: v.height };
+  if (s && s.sizes) s.sizes[i - 1] = out;
+  return out;
+}
+let thumbSeq = 0;
+function renderPdfThumbs(host, pdf) {
+  const s = state.pdfImg;
+  const gen = ++thumbSeq;               /* a newer list cancels the queue of the old one */
   host.innerHTML = '';
+  const btns = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'chip thumb-chip' + (state.pdfImg.picked.indexOf(i) >= 0 ? ' is-on' : '');
+    b.className = 'chip thumb-chip' + (s.picked.indexOf(i) >= 0 ? ' is-on' : '');
     b.setAttribute('data-page', String(i));
     b.innerHTML = '<span class="pg">' + i + '</span>';
     b.addEventListener('click', () => {
-      const k = state.pdfImg.picked.indexOf(i);
-      if (k >= 0) state.pdfImg.picked.splice(k, 1); else state.pdfImg.picked.push(i);
-      renderPdfThumbs(host, pdf, sizes);
+      const k = s.picked.indexOf(i);
+      if (k >= 0) s.picked.splice(k, 1); else s.picked.push(i);
+      /* the page numbers are already on screen: a tap flips one chip, it does not
+         redraw the whole row of pictures */
+      b.classList.toggle('is-on', s.picked.indexOf(i) >= 0);
       updatePdfImgButtons();
     });
     host.appendChild(b);
-    renderPdfPage(pdf, i, Math.min(0.42, 190 / Math.max(sizes[i - 1].w, sizes[i - 1].h)))
-      .then(c => { const im = document.createElement('img'); im.src = c.toDataURL('image/jpeg', 0.7); b.prepend(im); })
-      .catch(() => {});
+    btns.push(b);
   }
+  paintThumbs(pdf, btns, gen);
+}
+function paintThumbs(pdf, btns, gen) {
+  let next = 0, running = 0;
+  const MAX = 2;                        /* two pages at a time keeps the screen usable */
+  const step = () => {
+    if (gen !== thumbSeq) return;
+    while (running < MAX && next < btns.length) {
+      const b = btns[next++];
+      if (b.querySelector('img')) continue;
+      const i = parseInt(b.getAttribute('data-page'), 10);
+      running += 1;
+      pdfPageSize(pdf, i)
+        .then(sz => renderPdfPage(pdf, i, Math.min(0.42, 190 / Math.max(sz.w, sz.h))))
+        .then(c => {
+          if (gen !== thumbSeq) return;
+          const im = document.createElement('img');
+          im.src = c.toDataURL('image/jpeg', 0.7);
+          b.prepend(im);
+        })
+        .catch(() => {})
+        .then(() => { running -= 1; step(); });
+    }
+  };
+  step();
 }
 function updatePdfImgButtons() {
   const n = state.pdfImg.picked.length;
@@ -4656,14 +4710,15 @@ async function loadPdfForImages(file) {
   busy(true, 'بنفتح الملف…', '');
   try {
     const pdf = await openPdfDoc(file);
-    const sizes = await pdfPageSizes(pdf);
-    state.pdfImg = { file: file, pdf: pdf, count: pdf.numPages, sizes: sizes, picked: [] };
+    /* the page count is known the moment the file opens; the per-page sizes are read
+       one at a time as their thumbnails are drawn, so the tools appear straight away */
+    state.pdfImg = { file: file, pdf: pdf, count: pdf.numPages, sizes: [], picked: [] };
     $('#pdfImgInfo').hidden = false;
     $('#pdfImgInfo').textContent = pdf.numPages + ' صفحة. دوس على الصفحات اللي عايزها صور.';
     $('#pdfImgTools').hidden = false;
     const pr = $('#pdfImgPickRow');
     if (pr) pr.hidden = false;
-    renderPdfThumbs($('#pdfImgChips'), pdf, sizes);
+    renderPdfThumbs($('#pdfImgChips'), pdf);
     updatePdfImgButtons();
   } catch (e) {
     busy(false);
@@ -4710,7 +4765,8 @@ async function rasterCompressPdf(targetBytes) {
       busy(true, 'بنضغط الملف…', 'محاولة ' + (attempt + 1) + ' · صفحة ' + i + ' من ' + s.count);
       const canvas = await renderPdfPage(pdf, i, scale);
       const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
-      pages.push({ blob: blob, w: s.sizes[i - 1].w, h: s.sizes[i - 1].h });
+      const sz = await pdfPageSize(pdf, i);
+      pages.push({ blob: blob, w: sz.w, h: sz.h });
       total += blob.size;
     }
     if (total <= targetBytes) { best = { pages: pages, total: total }; break; }
@@ -4826,7 +4882,7 @@ async function loadPdfForEdit(file) {
     EDIT.file = file;
     EDIT.pdf = pdf;
     EDIT.count = pdf.numPages;
-    EDIT.sizes = await pdfPageSizes(pdf);
+    EDIT.sizes = [];
     EDIT.page = 1;
     EDIT.items = [];
     $('#editInfo').hidden = false;
@@ -8752,21 +8808,21 @@ function init() {
   $('#splitExtract').addEventListener('click', () => { void extractPages(); });
   $('#splitRangeBtn').addEventListener('click', splitApplyRange);
   $('#splitRange').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); splitApplyRange(); } });
-  $('#pickPdfImgBtn').addEventListener('click', () => openPicker($('#pdfImgInput')));
+  $('#pickPdfImgBtn').addEventListener('click', () => { prefetchPdfReader(); openPicker($('#pdfImgInput')); });
   pickFiles($('#pdfImgInput'), files => { void loadPdfForImages(files[0]); });
   $('#pdfImgRun').addEventListener('click', () => { void pdfToImages(); });
   $('#pdfImgAll').addEventListener('click', () => {
     const s = state.pdfImg;
     if (!s || !s.count) return;
     s.picked = Array.from({ length: s.count }, (_, i) => i + 1);
-    renderPdfThumbs($('#pdfImgChips'), s.pdf, s.sizes);
+    renderPdfThumbs($('#pdfImgChips'), s.pdf);
     updatePdfImgButtons();
   });
   $('#pdfImgNone').addEventListener('click', () => {
     const s = state.pdfImg;
     if (!s || !s.count) return;
     s.picked = [];
-    renderPdfThumbs($('#pdfImgChips'), s.pdf, s.sizes);
+    renderPdfThumbs($('#pdfImgChips'), s.pdf);
     updatePdfImgButtons();
   });
   $('#pdfImgQuality').addEventListener('input', e => { $('#pdfImgQVal').textContent = e.target.value; });
@@ -8820,7 +8876,7 @@ function init() {
     if (b) scanPagesAction(b.getAttribute('data-a'), parseInt(b.getAttribute('data-i'), 10));
   });
 
-  $('#pickEditBtn').addEventListener('click', () => openPicker($('#editInput')));
+  $('#pickEditBtn').addEventListener('click', () => { prefetchPdfReader(); openPicker($('#editInput')); });
   pickFiles($('#editInput'), files => { void loadPdfForEdit(files[0]); });
   $$('#editModes [data-mode]').forEach(b => b.addEventListener('click', () => {
     EDIT.mode = b.getAttribute('data-mode');
@@ -9013,7 +9069,7 @@ async function selfTest() {
     ok('pdf opened for images', state.pdfImg.count === 3, state.pdfImg.count);
     ok('page chips rendered', $$('#pdfImgChips .chip').length === 3, $$('#pdfImgChips .chip').length);
     state.pdfImg.picked = [2, 1];
-    renderPdfThumbs($('#pdfImgChips'), state.pdfImg.pdf, state.pdfImg.sizes);
+    renderPdfThumbs($('#pdfImgChips'), state.pdfImg.pdf);
     await pdfToImages();
     ok('two page images produced', $$('#pdfImgResult .item').length === 2, $$('#pdfImgResult .item').length);
     captured = null;

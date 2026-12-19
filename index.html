@@ -3280,6 +3280,14 @@ function extractImages(html, baseUrl) {
   while ((m = md.exec(html))) add(m[1]);
   return out;
 }
+/* the abort in timedFetch covers the headers only: a body that stalls would hold the
+   picture — and the card waiting on it — forever. Every read gets its own clock. */
+function blobWithCap(r, ms) {
+  return Promise.race([
+    r.blob(),
+    new Promise(function (res) { setTimeout(function () { res(null); }, ms || 20000); })
+  ]).catch(function () { return null; });
+}
 async function fetchImageBlob(url) {
   /* a picture on Facebook's CDN belongs to the session that loaded the page: the app
      fetches it with that session's cookies and the page as referer */
@@ -3287,7 +3295,7 @@ async function fetchImageBlob(url) {
     try {
       const r = await timedFetch('/__img?u=' + encodeURIComponent(url) + '&ref=' + encodeURIComponent(window.__walkRef || ''), {}, 26000);
       if (r && r.ok) {
-        const b = await r.blob();
+        const b = await blobWithCap(r, 26000);
         if (b && b.size > 512) return b;
       } else if (r) {
         window.__imgWhy = 'http ' + r.status + ' ' + String((await r.text().catch(() => '')) || '').slice(0, 120);
@@ -3297,7 +3305,7 @@ async function fetchImageBlob(url) {
   try {
     const r = await timedFetch(url, {}, 12000);
     if (r && r.ok) {
-      const b = await r.blob();
+      const b = await blobWithCap(r, 12000);
       if (b && b.size > 512 && /^image\//i.test(b.type || '')) return b;
       /* the address answered, and what came back is too small to be a picture: a
          sticker or an icon. It goes, and it does not drag the proxies in behind it. */
@@ -3308,7 +3316,7 @@ async function fetchImageBlob(url) {
     try {
       const r = await timedFetch(IMG_PROXIES[i](url), {}, 18000);
       if (!r || !r.ok) continue;
-      const b = await r.blob();
+      const b = await blobWithCap(r, 18000);
       if (b && b.size > 512) {
         const typed = /^image\//i.test(b.type || '') ? b : new Blob([b], { type: 'image/jpeg' });
         return typed;

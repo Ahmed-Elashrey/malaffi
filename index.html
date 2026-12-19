@@ -196,6 +196,10 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 .mini[disabled]{opacity:.3;pointer-events:none}
 .mini.is-on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .item{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.item.dragging{z-index:6;position:relative;box-shadow:0 16px 32px rgba(15,25,22,.26);
+  border-color:var(--accent);background:var(--surface)}
+.item.shift{transition:transform .18s var(--m-ease)}
+[data-theme="dark"] .item.dragging{box-shadow:0 16px 32px rgba(0,0,0,.5)}
 /* ---- trim bar: one line + a switch at the top of the card ---- */
 .trimbar{display:flex;align-items:flex-start;gap:11px;margin-top:12px;padding:10px 11px;border:1px solid var(--line);
   border-radius:var(--radius-sm);background:var(--surface-2)}
@@ -308,6 +312,18 @@ label.lbl{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 6px 2px;f
 @keyframes sp{to{transform:rotate(360deg)}}
 .sheet .t{font-size:13.5px;font-weight:700}
 .sheet .st{font-size:12px;color:var(--ink-3);margin-top:3px}
+/* the waiting card is glass: a light blur and a light tint, so the page still reads through it */
+#busy{-webkit-backdrop-filter:blur(3px) saturate(1.04);backdrop-filter:blur(3px) saturate(1.04);
+  background:rgba(12,20,18,.20)}
+#busy .box{background:rgba(255,255,255,.60);border:1px solid rgba(255,255,255,.72);
+  box-shadow:0 14px 36px rgba(15,25,22,.18);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+  backdrop-filter:blur(16px) saturate(1.2)}
+[data-theme="dark"] #busy{background:rgba(4,8,8,.32)}
+[data-theme="dark"] #busy .box{background:rgba(24,33,34,.58);border-color:rgba(255,255,255,.16);
+  box-shadow:0 14px 36px rgba(0,0,0,.42)}
+#busy .busy-dhikr{font-family:'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic',serif;
+  font-weight:700;font-size:.97em;line-height:1.85;color:var(--ink-2);margin:12px 0 0;
+  text-align:center;text-wrap:balance;direction:rtl;unicode-bidi:isolate}
 .view[hidden]{display:none}
 .hint{font-size:11.5px;color:var(--ink-3);margin-top:7px}
 .netnote{margin-top:9px;padding:11px 13px;border-radius:13px;background:var(--surface);border:1px solid var(--line);
@@ -418,6 +434,8 @@ html[dir="rtl"] .result .r-h svg{order:2}
 .site{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:19px;height:19px;opacity:1;
   color:var(--ink-3);transition:opacity .18s ease,transform .18s ease}
 .site svg{width:19px;height:19px;display:block}
+.site-row.has-pick .site{opacity:.30}
+.site-row.has-pick .site.is-on{opacity:1}
 /* x and tiktok are drawn in near-black: on a dark card they would vanish, and on the
    cream card they read as the only bare marks in a row of discs. Both themes give them
    the same chip, a 19px disc with the mark at 15px inside it: white with a hairline
@@ -1023,15 +1041,54 @@ html[data-mode="desktop"] .install-card{display:none !important}
         <input id="postUrl" type="url" inputmode="url" placeholder="الصق الرابط" autocomplete="off" spellcheck="false">
         <button class="btn btn-primary btn-block" id="fetchBtn" type="button" style="margin-top:9px">نزّل الصور</button>
       </div>
-      <!-- ===== تجربة صور بوست فيسبوك — بداية ===== -->
-      <div class="card" id="fbExpCard" hidden>
-        <div class="card-h"><span class="dot"></span><h2>صور بوست فيسبوك<span style="display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:700;line-height:1;padding:4px 9px;border-radius:999px;background:var(--warn-soft);color:var(--warn);vertical-align:middle">تجريبي</span></h2></div>
-        <p class="card-sub">الصق رابط البوست، والتطبيق يجيب كل صوره بالحجم الأصلي من غير حساب.</p>
-        <input id="fbExpUrl" type="url" inputmode="url" placeholder="الصق رابط البوست" autocomplete="off" spellcheck="false">
-        <button class="btn btn-primary btn-block" id="fbExpBtn" type="button" style="margin-top:9px">هات الصور</button>
-        <p class="card-note" id="fbExpNote" hidden></p>
+      <!-- ===== من رابط: صور أي لينك — بداية ===== -->
+      <div class="card link-card" id="linkAnyCard">
+        <div class="card-h"><span class="dot"></span><h2>من رابط</h2></div>
+        <p class="card-sub">الصق أي لينك، والتطبيق ينزّل صوره.</p>
+        <div class="site-row" id="linkSites" aria-hidden="true">
+          <span class="site" data-site="telegram" title="Telegram">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10.5" fill="#229ED9"/><path d="M18.6 6.6 6.5 11.3c-.7.3-.7 1.2.1 1.4l3 1 1.2 3.6c.2.6.9.8 1.3.3l1.7-1.8 3.1 2.3c.5.4 1.2.1 1.3-.5l1.9-10.2c.1-.6-.5-1-1.5-.8z" fill="#fff"/></svg>
+          </span>
+          <span class="site" data-site="facebook" title="Facebook">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10.5" fill="#1877F2"/><path d="M15.2 12.7h-2.1v7.2h-3v-7.2H8.5V10h1.6V8.3c0-2 1.1-3.1 3.1-3.1.8 0 1.6.1 1.8.1v2.6h-1.3c-.9 0-1.1.4-1.1 1.1V10h2.5l-.4 2.7z" fill="#fff"/></svg>
+          </span>
+          <span class="site" data-site="instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" fill="none"><defs><linearGradient id="igGrad" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop stop-color="#FEDA75"/><stop offset=".32" stop-color="#FA7E1E"/><stop offset=".62" stop-color="#D62976"/><stop offset="1" stop-color="#962FBF"/></linearGradient></defs><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6" stroke="url(#igGrad)" stroke-width="2.1"/><circle cx="12" cy="12" r="4.3" stroke="url(#igGrad)" stroke-width="2.1"/><circle cx="17.4" cy="6.7" r="1.2" fill="url(#igGrad)"/></svg>
+          </span>
+          <span class="site" data-site="x" title="X">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M17.9 2.4h3.4l-7.4 8.5 8.7 10.7h-6.8l-5-6.5-5.8 6.5H2l7.9-9L1.6 2.4h7l4.6 6.1 4.7-6.1z" fill="#0F1419"/></svg>
+          </span>
+          <span class="site" data-site="tiktok" title="TikTok">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M14.6 2.2h2.6c.2 1.9 1.3 3.4 3.2 3.7v2.6c-1.2 0-2.3-.3-3.3-1v6.2c0 3.4-2.4 5.8-5.6 5.8-3 0-5.4-2.3-5.4-5.3 0-3.1 2.6-5.5 5.9-5.3v2.7c-1.7-.2-3.1.9-3.1 2.5 0 1.5 1.1 2.6 2.6 2.6 1.6 0 2.7-1.2 2.7-3V2.2z" fill="#010101"/><path d="M13.4 2.2h1.2v8.5c0 1.8-1.1 3-2.7 3-1.5 0-2.6-1.1-2.6-2.6 0-1.6 1.4-2.7 3.1-2.5" fill="none"/></svg>
+          </span>
+          <span class="site" data-site="snapchat" title="Snapchat">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10.5" fill="#FFFC00"/><path d="M12 5.2c2.2 0 3.6 1.6 3.6 3.7 0 .8-.1 1.4-.1 2 .2.2.5.2.8.1.3-.1.6.1.6.4 0 .4-.7.7-1.2.8-.2 0-.3.2-.3.4 0 .7 1 1.7 2 1.9.3.1.3.4.1.5-.4.2-.9.3-1.1.4-.1.1-.1.2-.1.4-.1.3-.2.4-.5.4-.4 0-.7-.1-1.2-.1-.6 0-.9.1-1.2.5-.3.4-.7.7-1.4.7s-1.1-.3-1.4-.7c-.3-.4-.6-.5-1.2-.5-.5 0-.8.1-1.2.1-.3 0-.4-.1-.5-.4 0-.2 0-.3-.1-.4-.2-.1-.7-.2-1.1-.4-.2-.1-.2-.4.1-.5 1-.2 2-1.2 2-1.9 0-.2-.1-.4-.3-.4-.5-.1-1.2-.4-1.2-.8 0-.3.3-.5.6-.4.3.1.6.1.8-.1 0-.6-.1-1.2-.1-2 0-2.1 1.4-3.7 3.6-3.7z" fill="#0F0F0F"/></svg>
+          </span>
+          <span class="site" data-site="pinterest" title="Pinterest">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10.5" fill="#E60023"/><path d="M12.3 4.9c-4 0-6.1 2.6-6.1 5.2 0 1.3.6 2.6 1.9 3 .2.1.4 0 .4-.2.1-.3.2-.9.3-1.2 0-.1 0-.2-.1-.3-.3-.4-.5-.9-.5-1.5 0-1.9 1.4-3.6 3.9-3.6 2.1 0 3.5 1.3 3.5 3.2 0 2.4-1 4.3-2.6 4.3-.9 0-1.5-.7-1.3-1.6.3-1.1.8-2.2.8-3 0-.7-.4-1.3-1.2-1.3-.9 0-1.7 1-1.7 2.3 0 .8.3 1.4.3 1.4l-1.1 4.6c-.2.9-.1 2 0 2.1 0 .1.1.1.2 0 .1-.1 1.2-1.5 1.6-2.9l.5-1.8c.3.5 1 1 1.8 1 2.4 0 4.2-2.2 4.2-5.1 0-2.5-2.1-4.6-5.1-4.6z" fill="#fff"/></svg>
+          </span>
+          <span class="site" data-site="other" title="أي موقع تاني">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.3"/><path d="M2.8 12h18.4"/><path d="M12 2.7c2.7 2.7 4 5.8 4 9.3s-1.3 6.6-4 9.3c-2.7-2.7-4-5.8-4-9.3s1.3-6.6 4-9.3z"/></svg>
+          </span>
+        </div>
+        <div class="link-field">
+          <input id="linkAnyUrl" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false">
+          <button class="link-paste" id="linkAnyPaste" type="button">لصق</button>
+        </div>
+        <button class="btn btn-primary btn-block link-go" id="linkAnyGo" type="button">هات الصور</button>
+        <p class="card-note" id="linkAnyNote" hidden></p>
+        <div id="linkAnyResult" hidden>
+          <p class="card-sub" id="linkAnyCount">—</p>
+          <button class="btn btn-primary btn-block" id="linkAnySave" type="button">نزّل الصور</button>
+          <button class="btn btn-line btn-block link-go2" id="linkAnyPdf" type="button">اعمل PDF</button>
+        </div>
+        <p class="card-note">بيجيب الصور من اللينك. بعض المواقع هتسألك تدخل حسابك أول مرة.</p>
+        <details class="link-more"><summary>لينكات صور جاهزة</summary>
+          <textarea id="linkAnyManual" placeholder="لينك صورة في كل سطر" spellcheck="false"></textarea>
+          <button class="btn btn-soft btn-sm" id="linkAnyManualBtn" type="button">أضف اللينكات دي</button>
+        </details>
       </div>
-      <!-- ===== تجربة صور بوست فيسبوك — نهاية ===== -->
+      <!-- ===== من رابط: صور أي لينك — نهاية ===== -->
 
       <script>
       /* the link is always read from its start: the field holds it left to right and
@@ -1764,6 +1821,7 @@ html[data-mode="desktop"] .install-card{display:none !important}
     <p class="t" id="busyTitle">لحظة…</p>
     <p class="st" id="busySub"></p>
     <div class="busy-bar"><i></i></div>
+    <p class="busy-dhikr" dir="rtl" data-dhikr="1">استغل وقتك في ذكر الله والصلاة على النبي ﷺ</p>
   </div>
 </div>
 <script>
@@ -1816,7 +1874,7 @@ function ensureLib(id) {
 </script>
 <script>
 'use strict';
-window.MALAFFI_BUILD = '2026-12-19T05:45';
+window.MALAFFI_BUILD = '2026-12-19T06:05';
 /* An older build stored the name it generated, so a date from another day came back as
    if it were his own choice. A generated name is not a choice: it is dropped here, once,
    before anything reads it. */
@@ -3650,7 +3708,7 @@ function renderProject() {
   const list = $('#orderList');
   const n = state.project.length;
   $('#projSub').textContent = n
-    ? n + ' صورة — رتّبهم بالأسهم، والصفحات هتطلع بنفس الترتيب'
+    ? n + ' صورة — اسحب الصورة لترتيبها، والصفحات هتطلع بنفس الترتيب'
     : 'مفيش صور لسه. أضف من جهازك.';
   $('#projTools').hidden = !n;
   /* the add-more card only makes sense once there is a project to add to */
@@ -9133,23 +9191,99 @@ else init();
 </script>
 <script>
 'use strict';
-/* ===== تجربة صور بوست فيسبوك — بداية =====
-   كارت تجريبي على الموقع فقط، ومنفصل تمامًا عن مسار «من رابط» اللي فوق: مفيش
-   سطر واحد من الكود القديم بيتغيّر. الطريقة من أداتين مفتوحتين على جيت هب:
-   1) رقم البوست هو اللي بيتبني عليه لينك media/set (اللي بيرجع كل صور البوست)،
-      واللينكات المختصرة (share/p) بتتحل لرقمها من صفحتها نفسها.
-   2) الصورة بترجع بحجمها الأصلي لو اتشال منها ctp: scontent بيدي 640x960 ومعاه
-      ctp=s960x960، ومن غير ctp بيدي 1080x1620 (نفس صورة البوست الأصلية).
-   أي فشل هنا مالوش أثر على باقي الصفحة: الكارت بيتشال والكود كله جوه العلامتين. */
+/* ===== من رابط: صور أي لينك — بداية =====
+   كارت «من رابط» بشكل النسخة ١.٢ (نفس الشكل ونفس الشعارات)، والجديد هو اللي تحته:
+   بيقرا أي لينك. فيسبوك بيمشي على رقم البوست (media/set بيرجّع كل صور البوست)،
+   تيليجرام على صفحة الـembed، بينترست على أصل الصورة في pinimg، والباقي على
+   صفحة اللينك نفسها ثم على og:image وJSON-LD وsrcset وأكبر الصور في الصفحة.
+   الكود كله جوه العلامتين، فلو احتاج يتشال بيتشال من غير أثر. */
 (function () {
   'use strict';
-  var FBX_MS = 45000;
+  var ANY_MS = 45000, MAX_IMAGES = 40;
 
   function byId(id) { return document.getElementById(id); }
-  function fbxNote(t) { var n = byId('fbExpNote'); if (!n) return; n.textContent = t || ''; n.hidden = !t; }
-  function fbxAr(n) { try { return arDigits(n); } catch (e) { return String(n); } }
+  function note(t) { var n = byId('linkAnyNote'); if (!n) return; n.textContent = t || ''; n.hidden = !t; }
+  function ar(n) { try { return arDigits(n); } catch (e) { return String(n); } }
+  function plat(u) { try { return siteOf(u) || 'other'; } catch (e) { return 'other'; } }
 
-  /* رقم البوست من أي شكل من أشكال لينك فيسبوك */
+  /* ---------- الشعارات: اللي يخص اللينك اللي في الخانة هو اللي يبان ---------- */
+  function paintPick() {
+    var row = byId('linkSites'), inp = byId('linkAnyUrl');
+    if (!row || !inp) return;
+    var raw = String(inp.value || '').trim();
+    var p = raw ? plat(normalizeUrl(raw) || raw) : '';
+    row.classList.toggle('has-pick', !!raw);
+    var all = row.querySelectorAll('.site');
+    for (var i = 0; i < all.length; i++) {
+      all[i].classList.toggle('is-on', !!raw && all[i].getAttribute('data-site') === p);
+    }
+  }
+
+  /* ---------- صفحة واحدة عبر الوسيط ---------- */
+  async function relay(u, ms) {
+    try {
+      var r = await timedFetch('https://r.jina.ai/' + u, { headers: { 'x-respond-with': 'html' } }, ms || ANY_MS);
+      if (!r || !r.ok) return '';
+      var t = await r.text();
+      return (t && t.length > 300) ? t : '';
+    } catch (e) { return ''; }
+  }
+
+  /* ---------- أكبر نسخة من نفس الصورة ---------- */
+  function biggest(u) {
+    var s = String(u || '');
+    try {
+      if (/scontent|fbcdn/i.test(s)) {
+        var a = new URL(s);
+        if (a.searchParams.has('ctp')) a.searchParams.delete('ctp');
+        return a.href;
+      }
+      if (/pinimg\.com/i.test(s)) return s.replace(/\/(?:\d+x\d*|originals)\//i, '/originals/');
+      var x = new URL(s);
+      ['w', 'width', 'h', 'height', 'resize', 'fit', 'quality', 'q', 'auto', 'dpr', 'maxwidth', 'maxheight', 'crop'].forEach(function (k) {
+        if (x.searchParams.has(k)) x.searchParams.delete(k);
+      });
+      x.pathname = x.pathname.replace(/[-_]\d{2,4}x\d{0,4}(\.[a-z0-9]+)$/i, '$1');
+      return x.href;
+    } catch (e) { return s; }
+  }
+
+  function junk(u) {
+    var s = String(u || '');
+    if (!s || /^data:/i.test(s)) return true;
+    if (/\.svg($|\?)/i.test(s)) return true;
+    if (/\.gif($|\?)/i.test(s)) return true;
+    try { if (junkImageUrl(s)) return true; } catch (e) { /* القاعدة مش موجودة */ }
+    if (/(^|[\/_.-])(sprite|icons?|logo|avatar|favicon|badge|pixel|spacer|blank|placeholder|emoji)([\/_.-]|$)/i.test(s.split('?')[0])) return true;
+    return false;
+  }
+
+  function dedupe(list) {
+    var out = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var u = biggest(list[i]);
+      var k = u.split('?')[0].split('/').pop();
+      if (!k || seen[k] || junk(u)) continue;
+      seen[k] = 1;
+      out.push(u);
+    }
+    return out;
+  }
+
+  /* ---------- كل الصور اللي في صفحة، والأقرب للبوست الأول ---------- */
+  function imagesOn(html, base) {
+    var out = [];
+    try { out = out.concat(extractImages(html, base) || []); } catch (e) { /* مفيش محلل */ }
+    var s = String(html || '').replace(/\\\//g, '/').replace(/\\u0025/gi, '%').replace(/\\u0026/gi, '&').replace(/&amp;/g, '&');
+    var re = /(?:background-image\s*:\s*url\(["']?|data-src=["']|data-original=["']|src=["'])(https?:\/\/[^"')\s<>]+)/gi, m;
+    while ((m = re.exec(s))) out.push(m[1]);
+    /* صور من شبكات المحتوى نفسها، مش دايماً في <img> */
+    var re2 = /https?:\/\/[a-z0-9.-]*(?:scontent|cdninstagram|pinimg|twimg|telesco|tiktokcdn|sc-cdn|fbcdn)[a-z0-9.-]*\/[^\s"'\\<>)]+/gi;
+    while ((m = re2.exec(s))) out.push(m[0]);
+    return out;
+  }
+
+  /* ---------- فيسبوك: رقم البوست هو المفتاح ---------- */
   function postIdOf(u) {
     var s = String(u || '');
     var m = /[?&](?:fbid|story_fbid|post_id)=(\d{6,})/i.exec(s);
@@ -9162,156 +9296,267 @@ else init();
     return m ? m[1] : '';
   }
 
-  /* صفحة فيسبوك مقروءة عبر وسيط: من غيره الصفحة نفسها مش قادرة تفتح فيسبوك */
-  async function relayHtml(u, ms) {
-    try {
-      var r = await timedFetch('https://r.jina.ai/' + u, { headers: { 'x-respond-with': 'html' } }, ms || FBX_MS);
-      if (!r || !r.ok) return '';
-      var t = await r.text();
-      return (t && t.length > 500) ? t : '';
-    } catch (e) { return ''; }
-  }
-
-  /* اللينك المختصر مالوش رقم: بيتفتح مرة، والرقم بيتقرا من اللينك الأساسي اللي
-     الصفحة نفسها بتعلنه (og:url أو canonical) */
-  async function resolveId(u) {
-    var id = postIdOf(u);
-    if (id) return id;
-    var html = await relayHtml(u);
-    if (!html) return '';
-    var m = /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)
-      || /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html);
-    if (m) { id = postIdOf(m[1]); if (id) return id; }
-    m = /"post_id":"?(\d{6,})"?/.exec(html);
-    return m ? m[1] : '';
-  }
-
-  /* كل صور الصفحة، مرة واحدة كل واحدة، وبالترتيب اللي جت بيه */
-  function photosIn(html) {
-    var s = String(html || '')
-      .replace(/\\\//g, '/').replace(/\\u0025/gi, '%').replace(/\\u0026/gi, '&').replace(/&amp;/g, '&');
-    var re = /https?:\/\/[a-z0-9.-]*scontent[a-z0-9.-]*\/[^\s"'\\<>]+/gi;
-    var m, out = [], seen = {};
+  /* صور البوست نفسه بس: كلها scontent، ومفيش أفاتار ولا أيقونة صغيرة */
+  function fbStrict(html) {
+    var s = String(html || '').replace(/\\\//g, '/').replace(/\\u0025/gi, '%').replace(/\\u0026/gi, '&').replace(/&amp;/g, '&');
+    var re = /https?:\/\/[a-z0-9.-]*scontent[a-z0-9.-]*\/[^\s"'\\<>]+/gi, m, out = [];
     while ((m = re.exec(s))) {
       var u = m[0];
       if (!/\.(jpe?g|png|webp)/i.test(u.split('?')[0])) continue;
-      if (/\/t39\.30808-1\//.test(u)) continue;            /* صورة البروفايل */
-      var small = /[?&]ctp=s(\d{1,3})x(\d{1,3})/i.exec(u); /* الأيقونات الصغيرة */
-      if (small && Math.min(+small[1], +small[2]) <= 120) continue;
-      try { if (junkImageUrl(u)) continue; } catch (e) { /* القاعدة مش موجودة: كمّل */ }
-      var key = u.split('?')[0].split('/').pop();
-      if (!key || seen[key]) continue;
-      seen[key] = 1;
+      if (/\/t39\.30808-1\//.test(u)) continue;
+      var q = /[?&]ctp=s(\d{1,3})x(\d{1,3})/i.exec(u);
+      if (q && Math.min(+q[1], +q[2]) <= 120) continue;
       out.push(u);
     }
     return out;
   }
 
-  /* الصورة الأصلية: ctp هو اللي بيقصّها على العرض، وشيله بيرجّع أقصى دقة متاحة */
-  function fullSize(u) {
-    try {
-      var x = new URL(u);
-      if (x.searchParams.has('ctp')) x.searchParams.delete('ctp');
-      return x.href;
-    } catch (e) { return u; }
-  }
-
-  async function runFbx() {
-    var input = byId('fbExpUrl');
-    var url = normalizeUrl(String((input && input.value) || '').trim());
-    if (!url) { toast('اكتب رابط صحيح'); return; }
-    if (siteOf(url) !== 'facebook') { fbxNote('التجربة دي لروابط فيسبوك بس.'); return; }
-    if (await netIsDown()) { fbxNote('مفيش إنترنت دلوقتي.'); return; }
-    var btn = byId('fbExpBtn');
-    if (btn) btn.disabled = true;
-    fbxNote('');
-    var urls = [], why = '';
-    try {
-      busy(true, 'بفتح البوست…', 'ممكن ياخد شوية ثواني');
-      var id = await resolveId(url);
-      if (id) {
-        busy(true, 'بجيب صور البوست…', '');
-        var setHtml = await relayHtml('https://www.facebook.com/media/set/?set=pcb.' + id + '&type=3');
-        urls = photosIn(setHtml);
-        if (!urls.length) why = setHtml ? 'empty' : 'relay';
-      } else {
-        why = 'id';
+  async function facebookPhotos(url) {
+    var id = postIdOf(url), html = '', urls = [];
+    if (!id) {
+      html = await relay(url);
+      if (html) {
+        var m = /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)
+          || /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html);
+        if (m) id = postIdOf(m[1]);
+        if (!id) { m = /"post_id":"?(\d{6,})"?/.exec(html); if (m) id = m[1]; }
       }
-      if (!urls.length) {
-        /* الخطة البديلة: صفحة البوست نفسها، ولو مفيش، صفحة العرض القديمة */
-        busy(true, 'بحاول طريق تاني…', '');
-        var direct = await relayHtml(url, 30000);
-        urls = photosIn(direct);
-        if (urls.length) why = '';
-      }
-      if (!urls.length) {
-        var embed = 'https://www.facebook.com/plugins/post.php?href=' + encodeURIComponent(url) + '&width=500';
-        var eh = await relayHtml(embed, 30000);
-        var more = photosIn(eh);
-        if (more.length) { urls = more; why = ''; }
-      }
-    } finally {
-      if (btn) btn.disabled = false;
+    }
+    if (id) {
+      var setHtml = await relay('https://www.facebook.com/media/set/?set=pcb.' + id + '&type=3');
+      urls = fbStrict(setHtml);
+      if (!urls.length) urls = imagesOn(setHtml, url);
     }
     if (!urls.length) {
-      busy(false);
-      var isVideo = /\/reel\/|\/videos\/|fb\.watch|share\/v\//i.test(url);
-      fbxNote(isVideo
-        ? 'الرابط ده فيديو، والتجربة دي للصور بس.'
-        : (why === 'relay' ? 'الوسيط اللي بيقرا فيسبوك مش راضي يرد دلوقتي. جرّب تاني بعد شوية.'
-          : 'مفيش صور رجعت من الرابط ده. الجروبات المقفولة والحسابات الشخصية مش بترجّع صور.'));
-      toast('مفيش صور في الرابط ده', 4200);
-      return;
+      var postHtml = html || await relay(url, 30000);
+      urls = fbStrict(postHtml);
+      if (!urls.length) urls = imagesOn(postHtml, url);
     }
-    /* نفس الصورة ممكن تتكرر بأكتر من عنوان: تتشال مرة واحدة */
-    var seen = {}, list = [];
-    for (var i = 0; i < urls.length; i++) {
-      var f = fullSize(urls[i]);
-      var k = f.split('?')[0].split('/').pop();
-      if (!k || seen[k]) continue;
-      seen[k] = 1;
-      list.push(f);
+    return { urls: dedupe(urls) };
+  }
+
+  /* ---------- تيليجرام: صفحة الـembed فيها كل صور البوست ---------- */
+  async function telegramPhotos(url) {
+    var u = String(url).replace(/\/+$/, ''), urls = [];
+    var html = await relay(u + '?embed=1');
+    if (html) {
+      var re = /background-image:url\('([^']+)'\)/gi, m;
+      while ((m = re.exec(html))) if (!/\.mp4/i.test(m[1])) urls.push(m[1]);
+      urls = urls.concat(html.match(/https?:\/\/[a-z0-9.-]*telesco\.pe\/[^\s"'\\<>)]+\.(?:jpe?g|png|webp)/gi) || []);
     }
-    var files = [], bad = 0;
-    for (var j = 0; j < list.length; j++) {
-      busy(true, 'بنزّل الصور…', fbxAr(j + 1) + ' من ' + fbxAr(list.length));
+    if (!urls.length) urls = imagesOn(html || await relay(u), u);
+    return { urls: dedupe(urls) };
+  }
+
+  /* ---------- بينترست: البن الواحد وأصله ---------- */
+  async function pinterestPhotos(url) {
+    return { urls: dedupe(imagesOn(await relay(url), url)) };
+  }
+
+  /* ---------- إنستجرام وإكس وتيك توك وسناب: الصفحة، وبعدها الغلاف ---------- */
+  async function socialPhotos(url) {
+    return { urls: dedupe(imagesOn(await relay(url, 35000), url)) };
+  }
+
+  async function anyPhotos(url) {
+    var p = plat(url);
+    if (p === 'facebook') return facebookPhotos(url);
+    if (p === 'telegram') return telegramPhotos(url);
+    if (p === 'pinterest') return pinterestPhotos(url);
+    if (p === 'instagram' || p === 'x' || p === 'tiktok' || p === 'snapchat' || p === 'threads') return socialPhotos(url);
+    return { urls: dedupe(imagesOn(await relay(url), url)) };
+  }
+
+  function emptyWords(p) {
+    if (p === 'instagram' || p === 'x' || p === 'tiktok' || p === 'snapchat' || p === 'threads') {
+      return 'الموقع ده مش بيرجّع الصور من غير حساب. افتح اللينك في المتصفح، نزّل الصور، وضيفها من جهازك.';
+    }
+    if (p === 'facebook') return 'مفيش صور رجعت من الرابط ده. الجروبات المقفولة والحسابات الشخصية مش بترجّع صور.';
+    return 'مفيش صور رجعت من اللينك ده. جرّب لينك البوست نفسه مش الصفحة الرئيسية.';
+  }
+
+  /* ---------- التنزيل: نفس مسار الصور في التطبيق ---------- */
+  async function grab(urls) {
+    var files = [], bad = 0, cap = Math.min(urls.length, MAX_IMAGES);
+    for (var i = 0; i < cap; i++) {
+      busy(true, 'بنزّل الصور…', ar(i + 1) + ' من ' + ar(cap));
       var b = null;
-      try { b = await fetchImageBlob(list[j]); } catch (e) { b = null; }
+      try { b = await fetchImageBlob(urls[i]); } catch (e) { b = null; }
       if (!b || !b.size) { bad += 1; continue; }
       var ext = /png/i.test(b.type || '') ? 'png' : 'jpg';
-      try { files.push(new File([b], 'photo-' + (j + 1) + '.' + ext, { type: b.type || 'image/jpeg' })); }
+      try { files.push(new File([b], 'photo-' + (i + 1) + '.' + ext, { type: b.type || 'image/jpeg' })); }
       catch (e) { files.push(b); }
     }
+    return { files: files, bad: bad, cap: cap };
+  }
+
+  async function run() {
+    var inp = byId('linkAnyUrl'), go = byId('linkAnyGo'), res = byId('linkAnyResult');
+    var url = normalizeUrl(String((inp && inp.value) || '').trim());
+    if (!url) { toast('اكتب رابط صحيح'); return; }
+    if (await netIsDown()) { note('مفيش إنترنت دلوقتي.'); return; }
+    if (go) go.disabled = true;
+    if (res) res.hidden = true;
+    note('');
+    var got = { urls: [] };
+    try {
+      busy(true, 'بفتح اللينك…', 'ممكن ياخد شوية ثواني');
+      got = await anyPhotos(url);
+    } catch (e) { got = { urls: [] }; }
+    if (!got || !got.urls || !got.urls.length) {
+      busy(false);
+      if (go) go.disabled = false;
+      note(emptyWords(plat(url)));
+      toast('مفيش صور في اللينك ده', 4200);
+      return;
+    }
+    var out = await grab(got.urls);
     busy(false);
-    if (!files.length) { fbxNote('لقيت ' + fbxAr(list.length) + ' صورة، ومقدرتش أنزّل منهم ولا واحدة.'); return; }
-    await addImageFiles(files);
-    fbxNote('لقيت ' + fbxAr(files.length) + ' صورة بالحجم الأصلي'
-      + (bad ? '، و' + fbxAr(bad) + ' مشيت' : '') + '. ضفتهم للمشروع، كمّل من تحت.');
-    if (input) input.value = '';
+    if (go) go.disabled = false;
+    if (!out.files.length) {
+      note('لقيت ' + ar(got.urls.length) + ' صورة، ومقدرتش أنزّل منهم ولا واحدة.');
+      return;
+    }
+    await addImageFiles(out.files);
+    var cnt = byId('linkAnyCount');
+    if (cnt) {
+      cnt.textContent = 'لقيت ' + ar(out.files.length) + ' صورة'
+        + (out.bad ? ' (' + ar(out.bad) + ' مشيت)' : '')
+        + '. نزّلهم زي ما هما، أو اعملهم PDF.';
+    }
+    if (res) res.hidden = false;
+    if (inp) inp.value = '';
+    paintPick();
   }
 
-  /* الكارت على الموقع بس: جوه التطبيق في مساره الخاص */
-  function paintFbx() {
-    var card = byId('fbExpCard');
-    if (!card) return;
-    card.hidden = !!(window.SESS && SESS.inApp);
+  /* ---------- الأزرار ---------- */
+  function wire() {
+    var go = byId('linkAnyGo');
+    if (go) go.addEventListener('click', run);
+    var inp = byId('linkAnyUrl');
+    if (inp) {
+      inp.addEventListener('input', paintPick);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+    }
+    var paste = byId('linkAnyPaste');
+    if (paste) paste.addEventListener('click', async function () {
+      var t = null;
+      try { t = await navigator.clipboard.readText(); } catch (e) { t = null; }
+      if (t === null) {
+        if (inp) { inp.focus(); try { inp.select(); } catch (e) { /* ignore */ } }
+        toast('المتصفح مش راضي يقرا من الحافظة، دوس مطوّل على الخانة واختار لصق.', 5200);
+        return;
+      }
+      if (inp) { inp.value = String(t || '').trim(); }
+      paintPick();
+    });
+    var save = byId('linkAnySave');
+    if (save) save.addEventListener('click', async function () {
+      var n = await savePageFiles();
+      toast(n ? (isEnNow() ? ('Downloaded ' + saidCount(n, 'image') + '.') : ('تم تنزيل ' + saidCount(n, 'image') + '.'))
+        : (isEnNow() ? 'Could not download the images. Try again.' : 'تعذّر تنزيل الصور. حاول مرة أخرى.'), 4600);
+    });
+    var pdf = byId('linkAnyPdf');
+    if (pdf) pdf.addEventListener('click', function () { try { makePdf(); } catch (e) { /* الشاشة بتقول */ } });
+    var mb = byId('linkAnyManualBtn');
+    if (mb) mb.addEventListener('click', async function () {
+      var ta = byId('linkAnyManual');
+      var list = String((ta && ta.value) || '').split(/[\s,]+/).filter(function (x) { return /^https?:\/\//i.test(x); });
+      if (!list.length) { toast('مفيش لينكات'); return; }
+      busy(true, 'بنزّل الصور…', '');
+      var files = [];
+      for (var i = 0; i < list.length; i++) {
+        var b = await fetchImageBlob(list[i]);
+        if (b && b.size) { try { files.push(new File([b], 'photo-' + (i + 1) + '.jpg', { type: b.type || 'image/jpeg' })); } catch (e) { files.push(b); } }
+      }
+      busy(false);
+      if (files.length) { await addImageFiles(files); if (ta) ta.value = ''; }
+      else toast('مفيش صورة نزلت من اللينكات دي', 4200);
+    });
+    paintPick();
   }
 
-  try {
-    var b0 = byId('fbExpBtn');
-    if (b0) b0.addEventListener('click', runFbx);
-    var i0 = byId('fbExpUrl');
-    if (i0) i0.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runFbx(); } });
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintFbx);
-    else paintFbx();
-    /* داخل التطبيق الجلسة بتوصل بعد أول ثانية، فالكارت بيتشال وقتها */
-    setTimeout(paintFbx, 2500);
-  } catch (e) {
-    var c0 = byId('fbExpCard');
-    if (c0) c0.hidden = true;
+  try { wire(); } catch (e) {
+    var c = byId('linkAnyCard');
+    if (c) c.hidden = true;
   }
 })();
-/* ===== تجربة صور بوست فيسبوك — نهاية ===== */
+
+/* ---------- اسحب الصورة ورتّبها ---------- */
+(function dragReorder() {
+  'use strict';
+  var list = document.getElementById('orderList');
+  if (!list) return;
+  var d = null, quietUntil = 0;
+
+  function rows() { return Array.prototype.slice.call(list.querySelectorAll('.item')); }
+  function clearShifts() {
+    rows().forEach(function (el) { el.classList.remove('shift'); el.style.transform = ''; });
+  }
+
+  list.addEventListener('pointerdown', function (e) {
+    if (e.button && e.button !== 0) return;
+    if (e.target.closest('button')) return;
+    var el = e.target.closest('.item');
+    if (!el) return;
+    d = { el: el, i: parseInt(el.getAttribute('data-i'), 10), y: e.clientY, on: false, h: 0, target: 0, pid: e.pointerId };
+    var mine = d;
+    setTimeout(function () {
+      if (!d || d !== mine || d.on) return;
+      d.on = true;
+      d.h = d.el.getBoundingClientRect().height + 8;
+      d.target = d.i;
+      d.el.classList.add('dragging');
+      list.style.touchAction = 'none';
+      try { list.setPointerCapture(d.pid); } catch (err) { /* مش متاح */ }
+    }, 220);
+  });
+
+  list.addEventListener('pointermove', function (e) {
+    if (!d) return;
+    var dy = e.clientY - d.y;
+    if (!d.on) { if (Math.abs(dy) > 12) { d = null; } return; }
+    if (e.cancelable) e.preventDefault();
+    d.el.style.transform = 'translateY(' + dy + 'px)';
+    var t = Math.max(0, Math.min(state.project.length - 1, d.i + Math.round(dy / d.h)));
+    if (t === d.target) return;
+    d.target = t;
+    rows().forEach(function (el) {
+      var k = parseInt(el.getAttribute('data-i'), 10);
+      if (k === d.i) return;
+      el.classList.add('shift');
+      var shift = 0;
+      if (d.i < t && k > d.i && k <= t) shift = -d.h;
+      else if (d.i > t && k < d.i && k >= t) shift = d.h;
+      el.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+    });
+  });
+
+  function end() {
+    if (!d) return;
+    var el = d.el, from = d.i, to = d.target, moved = d.on;
+    d = null;
+    list.style.touchAction = '';
+    clearShifts();
+    el.classList.remove('dragging');
+    el.style.transform = '';
+    if (!moved) return;
+    quietUntil = Date.now() + 400;
+    if (from === to) return;
+    var item = state.project.splice(from, 1)[0];
+    if (!item) return;
+    state.project.splice(to, 0, item);
+    renderProject();
+    try { sndMove(); } catch (e) { /* الصوت تحسين */ }
+  }
+  list.addEventListener('pointerup', end);
+  list.addEventListener('pointercancel', end);
+  /* سحب انتهى يعني الضغط ده مش فتح للصورة */
+  list.addEventListener('click', function (e) {
+    if (Date.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+})();
+/* ===== من رابط: صور أي لينك — نهاية ===== */
 </script>
 <div class="dropveil" id="dropVeil" hidden aria-hidden="true">
   <div class="dropbox">

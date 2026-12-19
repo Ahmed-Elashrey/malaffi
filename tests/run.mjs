@@ -252,6 +252,7 @@ test('English mode shows no Arabic on the board, settings and a tool', async () 
     function scan(){var out=[];var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);var n;
       while(n=w.nextNode()){var t=(n.nodeValue||'').trim();if(!t)continue;
         if(!/[\\u0600-\\u06FF]/.test(t))continue;var el=n.parentElement;
+        if(el&&el.closest&&el.closest('[data-dhikr]'))continue;
         if(el&&!/script|style/i.test(el.tagName)&&el.offsetParent!==null)out.push(t.slice(0,30));}
       return out;}
     var bad=scan();

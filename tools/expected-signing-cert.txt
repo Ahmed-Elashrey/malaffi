@@ -1,0 +1,6 @@
+# ملفّي — the one certificate every release must carry.
+# SHA-256 of the certificate, not of the key. Android refuses an update signed with
+# anything else, so a build with a different certificate means every installed copy
+# has to be uninstalled first. Never edit this line to make a build pass.
+# reference: 1.4, versionCode 23, 2026-12-22
+DE:4B:6C:89:10:A1:2D:68:8E:D3:2B:FA:97:F5:C1:17:7A:1F:48:0D:8C:24:D2:87:4E:CB:9B:95:03:1B:0C:84
